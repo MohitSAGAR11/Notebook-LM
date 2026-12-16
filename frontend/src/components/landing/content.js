@@ -1,7 +1,7 @@
 // Landing copy. Pipeline facts mirror backend/src; every link points at real code.
 
 export const REPO_URL = "https://github.com/MohitSAGAR11/Notebook-LM";
-export const DEMO_URL = "https://mohitsagar11.github.io/videos/notebooklm.mp4";
+export const DEMO_URL = "https://cdn.jsdelivr.net/gh/MohitSAGAR11/Notebook-LM@9e6674b0091c50fd2a4fff87b14d208d93cfae5e/docs/demo.mp4";
 const SRC = `${REPO_URL}/blob/main/backend/src`;
 
 export const STATS = [

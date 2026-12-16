@@ -5,7 +5,7 @@
 🔗 **Live Demo:** [rag-notebook-lm.netlify.app](https://rag-notebook-lm.netlify.app/)
 
 <p align="center">
-  <a href="https://mohitsagar11.github.io/videos/notebooklm.mp4">
+  <a href="https://cdn.jsdelivr.net/gh/MohitSAGAR11/Notebook-LM@9e6674b0091c50fd2a4fff87b14d208d93cfae5e/docs/demo.mp4">
     <img src="docs/demo.jpg" alt="Notebook LM: 20-second demo video, click to play" width="760">
   </a>
   <br>
