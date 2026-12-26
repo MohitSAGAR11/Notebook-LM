@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { availableParallelism } from "node:os";
 import { z } from "zod";
 
 const MIN_SECRET_LENGTH = 32;
@@ -36,7 +37,7 @@ const EnvSchema = z.object({
   SLACK_BOT_TOKEN: optionalText,
   SLACK_SIGNING_SECRET: optionalText,
   SYNC_INTERVAL_MINUTES: z.coerce.number().int().min(0).default(30),
-  RERANK_ENABLED: flag(true),
+  RERANK_ENABLED: flag(undefined),
   MIN_RERANK_SCORE: z.coerce.number().optional(),
   OPENROUTER_API_KEY: optionalText,
   OPENROUTER_MODEL: optionalText,
@@ -83,7 +84,9 @@ export function loadConfig(env = process.env) {
     demoMode: e.DEMO_MODE,
     slack: Object.freeze({ botToken: e.SLACK_BOT_TOKEN, signingSecret: e.SLACK_SIGNING_SECRET }),
     syncIntervalMinutes: e.SYNC_INTERVAL_MINUTES,
-    rerankEnabled: e.RERANK_ENABLED,
+    // Reranking one question takes about 3 CPU-seconds, so half a minute on a
+    // tenth of a CPU. Servers with a single CPU or less go without it.
+    rerankEnabled: e.RERANK_ENABLED ?? availableParallelism() > 1,
     minRerankScore: e.MIN_RERANK_SCORE,
     llm: Object.freeze({
       openrouter: { apiKey: e.OPENROUTER_API_KEY, model: e.OPENROUTER_MODEL },

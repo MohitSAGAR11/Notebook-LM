@@ -3,6 +3,8 @@
  * (quantized ONNX): 384-dim, mean-pooled, normalized vectors, no API key.
  * The model (~23 MB) downloads from the Hugging Face Hub on first use.
  */
+import { availableParallelism } from "node:os";
+
 export const EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2";
 export const EMBEDDING_DIMENSIONS = 384;
 const ONNX_MODEL = "Xenova/all-MiniLM-L6-v2";
@@ -10,12 +12,18 @@ const BATCH_SIZE = 16; // bounds peak memory on a 512 MB server
 
 /**
  * ONNX Runtime settings for a small server, shared with the reranker. No large
- * memory arenas, and one thread: by default it starts one per host core, and on
- * a tenth of a CPU they spin against each other (measured 5 times slower).
+ * memory arenas, and at most two threads: by default it starts one per host
+ * core, and they spin against each other. For models this small that burned 10
+ * times the CPU, and on a tenth of a CPU it was 5 times slower.
  */
+const MAX_THREADS = 2;
 export const SMALL_SESSION = Object.freeze({
   dtype: "q8",
-  session_options: { enableCpuMemArena: false, intraOpNumThreads: 1, interOpNumThreads: 1 },
+  session_options: {
+    enableCpuMemArena: false,
+    intraOpNumThreads: Math.min(MAX_THREADS, availableParallelism()),
+    interOpNumThreads: 1,
+  },
 });
 
 const clean = (text) => text.replace(/\s+/g, " ").trim();
