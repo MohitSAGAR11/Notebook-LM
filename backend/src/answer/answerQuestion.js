@@ -5,6 +5,7 @@ import { suggestionsFor } from "../demo/suggestions.js";
 import { VISITOR_SHARE_USED } from "../llm/gateway.js";
 import { searchChunks } from "../search/searchChunks.js";
 import { resolveCitations, toCitation } from "./citations.js";
+import { BEST_PASSAGES, passagesForModel } from "./contextSize.js";
 import { dependsOnHistory, rewriteQuestion } from "./followUp.js";
 import { preparedKey, readPrepared, savePrepared } from "./prepared.js";
 import { buildAnswerMessages, isNoAnswer } from "./prompt.js";
@@ -35,18 +36,19 @@ const DEFAULT_DEPS = { searchChunks, conflictsForDocuments, suggestionsFor };
 /**
  * Answer from the documents this person may see, and from nothing else.
  * @param {object} ctx see docs/ARCHITECTURE.md
- * @param {{ user: object, principals: string[], question: string, history?: { role: "user" | "assistant", content: string }[] }} input
+ * @param {{ user: object, principals: string[], question: string, history?: { role: "user" | "assistant", content: string }[], maxPassages?: number }} input
+ *   maxPassages: the most passages the model may be given
  * @param {Partial<typeof DEFAULT_DEPS>} [deps] replaced in tests
  * @returns {Promise<object>} the contract's ChatResponse
  */
-export async function answerQuestion(ctx, { user, principals, question, history = [] }, deps = {}) {
+export async function answerQuestion(ctx, { user, principals, question, history = [], maxPassages = passagesForModel(ctx.config) }, deps = {}) {
   assertPrincipals(principals);
   const services = { ...DEFAULT_DEPS, ...deps };
   const tracker = createTracker();
   const id = randomUUID();
   const log = (entry) => logQuery(ctx, { id, user, question, ...tracker.snapshot(), ...entry });
   try {
-    const result = await preparedOrFresh(ctx, { user, principals, question, history }, services, tracker);
+    const result = await preparedOrFresh(ctx, { user, principals, question, history, maxPassages }, services, tracker);
     const documentIds = [...new Set(result.citations.map((citation) => citation.documentId))];
     const conflicts = await conflictNotices(ctx, { principals, documentIds }, services);
     await log({ outcome: result.status, rewritten: result.rewritten, topScore: result.topScore, citedDocumentIds: documentIds });
@@ -72,11 +74,12 @@ async function preparedOrFresh(ctx, asked, services, tracker) {
   return result;
 }
 
-async function answerFresh(ctx, { user, principals, question, history }, services, tracker) {
+async function answerFresh(ctx, { user, principals, question, history, maxPassages }, services, tracker) {
   const isVisitor = isVisitorTo(ctx.config, user);
   const isFollowUp = dependsOnHistory(question, history);
   const rewritten = isFollowUp ? await tryRewrite(ctx, { question, history, isVisitor }, tracker) : null;
-  const { passages, candidates, timings } = await services.searchChunks(ctx, { principals, query: rewritten ?? question });
+  const query = rewritten ?? question;
+  const { passages, candidates, timings } = await services.searchChunks(ctx, { principals, query, limit: maxPassages });
   tracker.addSearch(timings);
 
   const topScore = bestRerankScore(passages);
@@ -88,8 +91,9 @@ async function answerFresh(ctx, { user, principals, question, history }, service
   const earlierQuestions = isFollowUp ? questionsIn(history) : [];
   const messages = buildAnswerMessages({ question, rewritten, earlierQuestions, passages });
   const { reply, notice } = await tryGenerate(ctx, { messages, isVisitor }, tracker);
-  const outcome = reply ? readReply(reply.text, passages) : passagesOnly(passages, notice);
-  return { ...found, model: reply?.model ?? null, ...outcome, candidates: toTrace(candidates, passages) };
+  if (reply) return { ...found, model: reply.model, ...readReply(reply.text, passages), candidates: toTrace(candidates, passages) };
+  const best = passages.slice(0, BEST_PASSAGES);
+  return { ...found, ...passagesOnly(best, notice), candidates: toTrace(candidates, best) };
 }
 
 const refusal = Object.freeze({ status: "refused", answer: REFUSAL, citations: [] });

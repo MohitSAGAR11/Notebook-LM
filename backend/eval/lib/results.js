@@ -10,7 +10,7 @@ const RESULTS_DIR = new URL("../results/", import.meta.url);
  * on other CPUs, so a check on another machine can flip a close call.
  */
 export const HIT_RATE_TOLERANCE = 0.04;
-const CHECKED_METRICS = ["hitRate5", "hitRate5All"];
+const CHECKED_METRICS = ["hitRate5", "hitRate5All", "givenRate", "givenRateAll"];
 
 const run = promisify(execFile);
 const fileName = (version, kind) => (kind === "conflicts" ? "conflicts.json" : `${version}-${kind}.json`);

@@ -9,11 +9,11 @@ function table(header, rows) {
 }
 
 export function retrievalReport({ label, metrics }) {
-  const row = (name, m) => [name, m.questions, percent(m.hitRate5), percent(m.hitRate5All), number(m.mrr)];
+  const row = (name, m) => [name, m.questions, percent(m.hitRate5), percent(m.hitRate5All), number(m.mrr), percent(m.givenRate), percent(m.givenRateAll)];
   const parts = [
     label,
     table(
-      ["questions", "n", "hit@5 (any source)", "hit@5 (all sources)", "MRR"],
+      ["questions", "n", "hit@5 (any source)", "hit@5 (all sources)", "MRR", `given ${metrics.passagesGiven} (any)`, `given ${metrics.passagesGiven} (all)`],
       [row("all answerable", metrics), ...Object.entries(metrics.byType).map(([type, m]) => row(type, m))],
     ),
     `Search time: ${metrics.latencyMsP50} ms typical, ${metrics.latencyMsP95} ms at the 95th percentile.`,

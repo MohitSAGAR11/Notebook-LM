@@ -1,4 +1,5 @@
 import { DEFAULT_MIN_RERANK_SCORE } from "../../src/answer/answerQuestion.js";
+import { passagesForModel } from "../../src/answer/contextSize.js";
 import { principalsForEmail } from "../../src/auth/principals.js";
 import { searchChunks } from "../../src/search/searchChunks.js";
 import { createV1Search } from "../v1/search.js";
@@ -13,7 +14,7 @@ const FAIRNESS =
 export const LABELS = {
   v1: `v1 retrieval, without its LLM query expansion and reranking: v1's own chunker, the same embedding model, cosine top 5 across all documents (v1 searched one document at a time). ${FAIRNESS}`,
   v2: `v2 retrieval: vector and full-text search merged by rank, then a local reranker, top 5, no LLM. ${FAIRNESS}`,
-  "v2-small": `v2 retrieval as the free server runs it: vector and full-text search merged by rank, top 5, without the reranker, which needs more CPU than that server has. No LLM. ${FAIRNESS} They are not from the free server.`,
+  "v2-small": `v2 retrieval as the free server runs it: vector and full-text search merged by rank, without the reranker, which needs more CPU than that server has. Instead the language model is given 12 passages, not 5. No LLM. ${FAIRNESS} They are not from the free server.`,
 };
 
 export const isAnswerable = (question) => question.expect.length > 0;
@@ -40,7 +41,7 @@ async function v2Search(ctx) {
   const docById = new Map(rows.map((row) => [row.id, row.external_id]));
   return async ({ question }, persona) => {
     const principals = await principalsForEmail(ctx, persona.email);
-    const { passages } = await searchChunks(ctx, { principals, query: question });
+    const { passages } = await searchChunks(ctx, { principals, query: question, limit: passagesForModel(ctx.config) });
     // Search keeps working when the reranker fails. A measurement must not:
     // it would report something else under this label.
     if (ctx.config.rerankEnabled && passages.some((p) => p.rerankScore === null)) {

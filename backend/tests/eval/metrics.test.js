@@ -59,6 +59,14 @@ test("multi-document questions separate any from all", () => {
   assert.deepEqual([both.hitAny, both.hitAll, both.reciprocalRank], [true, true, 1]);
 });
 
+test("a passage below the top five counts only as given to the model", () => {
+  const filler = Array.from({ length: 6 }, () => passage("travel", "nothing"));
+  const scored = scoreQuestion(question(), [...filler, passage("leave", QUOTE)]);
+  assert.deepEqual([scored.hitAny, scored.isGivenAny, scored.isGivenAll, scored.given], [false, true, true, 7]);
+  const metrics = summariseRetrieval([{ type: "single", isAnswerable: true, latencyMs: 1, ...scored }]);
+  assert.deepEqual([metrics.hitRate5, metrics.givenRate, metrics.givenRateAll, metrics.passagesGiven], [0, 1, 1, 7]);
+});
+
 test("percentiles use the nearest rank and an empty list has none", () => {
   assert.equal(percentile([5, 1, 3, 2, 4], 0.5), 3);
   assert.equal(percentile([1, 2, 3, 4, 100], 0.95), 100);

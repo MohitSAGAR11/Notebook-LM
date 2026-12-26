@@ -275,3 +275,24 @@ test("a failed log line never fails the answer", async (t) => {
 test("refuses to run without principals", async () => {
   await assert.rejects(ask("What is the hotel limit?", { principals: [] }), /without a list of principals/);
 });
+
+test("without a reranker the model gets more passages, but people are shown only the best five", async (t) => {
+  captureLogs(t);
+  const texts = Array.from({ length: 14 }, (_, i) => `The hotel limit in city number ${i} is ${100 + i} pounds per night.`);
+  await add("Travel policy", texts);
+  const plain = testConfig({ RERANK_ENABLED: "false" });
+  const question = "What is the hotel limit per night?";
+  const given = ({ response }) => response.trace.candidates.filter((c) => c.isUsed).length;
+
+  assert.equal(given(await ask(question)), 5);
+  assert.equal(given(await ask(question, { config: plain })), 12);
+  const shown = await ask(question, { config: plain, llm: createFakeLlm([new Error("down")]) });
+  assert.deepEqual([shown.response.status, shown.response.citations.length, given(shown)], ["passages", 5, 5]);
+});
+
+test("a caller can ask for fewer passages", async () => {
+  await add("Travel policy", Array.from({ length: 8 }, (_, i) => `The hotel limit in city number ${i} is ${100 + i} pounds.`));
+  const ctx = testCtx({ db, llm: createFakeLlm(["100 pounds [1]."]), config: testConfig({ RERANK_ENABLED: "false" }) });
+  const response = await answerQuestion(ctx, { user, principals: [EVERYONE], question: "What is the hotel limit?", maxPassages: 3 });
+  assert.equal(response.trace.candidates.filter((c) => c.isUsed).length, 3);
+});

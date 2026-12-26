@@ -50,13 +50,16 @@ export function containsQuote(passage, quote) {
  * @param {{ doc: string, text: string }[]} passages best first
  */
 export function scoreQuestion(question, passages) {
-  const top = passages.slice(0, TOP_K);
-  const ranks = question.expect.map(({ doc, quote }) => {
-    const index = top.findIndex((p) => p.doc === doc && containsQuote(p.text, quote));
+  const places = question.expect.map(({ doc, quote }) => {
+    const index = passages.findIndex((p) => p.doc === doc && containsQuote(p.text, quote));
     return index === -1 ? null : index + 1;
   });
+  const ranks = places.map((place) => (place !== null && place <= TOP_K ? place : null));
   const found = ranks.filter((rank) => rank !== null);
   return {
+    given: passages.length,
+    isGivenAny: places.some((place) => place !== null),
+    isGivenAll: places.every((place) => place !== null),
     ranks,
     hitAny: found.length > 0,
     hitAll: found.length === ranks.length,
@@ -76,11 +79,15 @@ const rates = (rows) => ({
   hitRate5: round(mean(rows.map((r) => (r.hitAny ? 1 : 0)))),
   hitRate5All: round(mean(rows.map((r) => (r.hitAll ? 1 : 0)))),
   mrr: round(mean(rows.map((r) => r.reciprocalRank))),
+  givenRate: round(mean(rows.map((r) => (r.isGivenAny ? 1 : 0)))),
+  givenRateAll: round(mean(rows.map((r) => (r.isGivenAll ? 1 : 0)))),
 });
 
 /**
  * `hitRate5`: at least one expected passage in the top 5. `hitRate5All`: every
  * expected passage. They differ only for questions with several sources.
+ * `givenRate` and `givenRateAll` are the same for everything the model would be
+ * given (`passagesGiven`), which is more than five when there is no reranker.
  * @param {Array<object>} rows one per question
  */
 export function summariseRetrieval(rows) {
@@ -90,6 +97,7 @@ export function summariseRetrieval(rows) {
   return {
     ...rates(answerable),
     unanswerableQuestions: rows.length - answerable.length,
+    passagesGiven: Math.max(...answerable.map((row) => row.given)),
     latencyMsP50: round(percentile(latencies, 0.5), 1),
     latencyMsP95: round(percentile(latencies, 0.95), 1),
     byType: Object.fromEntries(types.map((type) => [type, rates(answerable.filter((row) => row.type === type))])),

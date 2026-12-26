@@ -76,6 +76,7 @@ export const testConfig = (env = {}) =>
     SESSION_SECRET: "test-session-secret-that-is-long-enough",
     ENCRYPTION_KEY: "test-encryption-key-that-is-long-enough",
     SYNC_INTERVAL_MINUTES: "0",
+    RERANK_ENABLED: "true", // otherwise it depends on this machine's CPUs
     ...env,
   });
 

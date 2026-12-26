@@ -5,10 +5,12 @@ import { listConflicts } from "../../src/conflicts/read.js";
 import { listDocuments, readDocument } from "../../src/documents/read.js";
 import { searchChunks } from "../../src/search/searchChunks.js";
 
+const CITE_ALL = Array.from({ length: 20 }, (_, i) => `[${i + 1}]`).join(""); // numbers without a passage are ignored
+
 /** Stands in for the LLM in the leak test: cites every passage it was given. */
 export const createCitingLlm = () => ({
   isConfigured: () => true,
-  complete: async () => ({ text: "This is what I was given. [1][2][3][4][5]", provider: "stand-in", model: "stand-in" }),
+  complete: async () => ({ text: `This is what I was given. ${CITE_ALL}`, provider: "stand-in", model: "stand-in" }),
 });
 
 const fromPassage = (surface) => ({ documentId, chunkId, title, text }) => ({ surface, documentId, chunkId, title, text });

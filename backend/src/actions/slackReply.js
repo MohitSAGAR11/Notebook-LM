@@ -1,4 +1,5 @@
 import { answerQuestion } from "../answer/answerQuestion.js";
+import { BEST_PASSAGES } from "../answer/contextSize.js";
 import { SlackError } from "../connectors/slack/client.js";
 import { mentionedUserIds, questionIn, renderThread } from "../connectors/slack/renderThread.js";
 import { openWorkspace } from "../connectors/slack/workspace.js";
@@ -53,7 +54,8 @@ export async function proposeReply(ctx, request, deps = {}) {
   const thread = await readThread(ctx, source, channel, threadTs);
   const question = questionIn(thread);
   const answer = deps.answerQuestion ?? answerQuestion;
-  const response = await answer(ctx, { user, principals, question, history: [] });
+  // Every passage the model gets must be open to the whole channel, so more of them would block more replies.
+  const response = await answer(ctx, { user, principals, question, history: [], maxPassages: BEST_PASSAGES });
   const { draft, citations } = draftFrom(response, found.documentId);
 
   const used = await documentsBehind(ctx, response, citations);
