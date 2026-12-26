@@ -129,6 +129,15 @@ test("files that couldn't be read are mentioned even though the sync worked", as
   assert.match(source.lastError, /^2 files couldn't be read\. That PDF has no text/);
 });
 
+test("a subfolder that couldn't be listed is mentioned, with what that means for its files", async () => {
+  const { id } = await addDrive();
+  const source = await syncSource(ctx, id, using(async () => ({ ...STATS, unreadableFolders: 1 })));
+  assert.equal(source.status, "idle");
+  assert.match(source.lastError, /^1 folder couldn't be opened, so only admins can see its files/);
+  const both = await syncSource(ctx, id, using(async () => ({ ...STATS, unreadableFolders: 2, failed: 1, failures: [{ reason: "No text." }] })));
+  assert.match(both.lastError, /^2 folders couldn't be opened, so only admins can see their files.* 1 file couldn't be read\. No text\./);
+});
+
 test("unknown and malformed ids are a 404", async () => {
   for (const id of ["nope", "11111111-1111-4111-8111-111111111111"]) {
     await assert.rejects(syncSource(ctx, id), (err) => err.status === 404);

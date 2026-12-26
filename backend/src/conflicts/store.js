@@ -8,14 +8,21 @@ const INSERT = `insert into conflicts
 /** What a finding says before an LLM has described it. */
 export const candidateSummary = (titleA, titleB) => `“${titleA}” and “${titleB}” may disagree.`;
 
-/** Local model only: worth a look, not established. Never overwrites a stronger row. */
+/**
+ * Local model only: worth a look, not established. Never overwrites a stronger
+ * row. Comparing takes minutes, so a sync may have replaced a passage since:
+ * then there is nothing to store.
+ */
 export async function saveCandidate(db, pair) {
   const topic = pair.a.heading ?? pair.b.heading;
   const summary = candidateSummary(pair.a.title, pair.b.title);
   await db.query(
-    `${INSERT} values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'candidate')
+    `${INSERT}
+     select a.id, b.id, a.document_id, b.document_id, $3, $4, $5, $6, $7, 'candidate'
+     from chunks a, chunks b where a.id = $1 and b.id = $2
+     for key share
      on conflict (chunk_a, chunk_b) do nothing`,
-    [pair.a.chunkId, pair.b.chunkId, pair.a.documentId, pair.b.documentId, topic, summary, pair.claimA, pair.claimB, pair.contradiction],
+    [pair.a.chunkId, pair.b.chunkId, topic, summary, pair.claimA, pair.claimB, pair.contradiction],
   );
 }
 

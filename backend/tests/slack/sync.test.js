@@ -30,6 +30,21 @@ test("one document per thread, granted to its channel only", async () => {
   assert.deepEqual({ added: stats.added, removed: stats.removed, restricted: stats.restricted }, { added: 3, removed: 0, restricted: 0 });
 });
 
+test("a channel the bot joins while a sync runs keeps the members it just got", async () => {
+  const { ctx, source } = await connect(db, workspace());
+  const real = ctx.slackClientFor(source);
+  let calls = 0;
+  const listChannels = async () => {
+    calls += 1;
+    const channels = await real.listChannels();
+    return calls === 1 ? channels.filter((c) => c.id !== "C2") : channels; // the first list is from before the bot joined C2
+  };
+  const slackClientFor = () => ({ ...real, listChannels });
+  await syncSlackSource(ctx, source); // stands in for the join event: C2 has its members and threads
+  await syncSlackSource({ ...ctx, slackClientFor }, source);
+  assert.equal((await sees(ctx, "ada@x.com")).length, 3);
+});
+
 test("people see only the channels they are in", async () => {
   const { ctx, source } = await connect(db, workspace());
   await syncSlackSource(ctx, source);

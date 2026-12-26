@@ -5,8 +5,6 @@ import { createUsage } from "./usage.js";
 
 const DEFAULT_MAX_TOKENS = 1024;
 const DEFAULT_TEMPERATURE = 0.1;
-// Problems with this provider or key, not with the request. Plus every 5xx.
-const NEXT_PROVIDER_STATUSES = new Set([401, 402, 403, 404, 408, 429]);
 
 /** Error code when a visitor is refused so that the company's own people still get answers. */
 export const VISITOR_SHARE_USED = "llm_visitor_share_used";
@@ -70,9 +68,7 @@ export function createLlm({ config, db, now, fetchImpl = globalThis.fetch, timeo
       requestsSent += 1;
       const outcome = await tryProvider(entry, { messages, maxTokens, temperature }, isVisitor);
       if (outcome.text !== undefined) return { text: outcome.text, provider: entry.name, model: outcome.model };
-      const next = outcome.isFinal ? "stopping" : "trying the next provider";
-      console.warn(`[llm] ${entry.name}/${entry.model} failed for ${purpose}: ${outcome.reason}, ${next}`);
-      if (outcome.isFinal) break;
+      console.warn(`[llm] ${entry.name}/${entry.model} failed for ${purpose}: ${outcome.reason}`);
     }
     throw new NoReplyError({ isVisitorShareUsed, requestsSent });
   }
@@ -91,7 +87,7 @@ class NoReplyError extends HttpError {
   }
 }
 
-/** One request. Never throws: resolves to { text, model } or { reason, isFinal }. */
+/** One request. Never throws: resolves to { text, model } or { reason }. */
 async function send(entry, request, { fetchImpl, timeoutMs }) {
   try {
     const response = await fetchImpl(entry.url, {
@@ -106,26 +102,23 @@ async function send(entry, request, { fetchImpl, timeoutMs }) {
   } catch (err) {
     // Only the error's type: a message such as "invalid header value" repeats the key.
     const cause = typeof err.cause?.code === "string" ? ` (${err.cause.code})` : "";
-    return { reason: `${err.name}${cause}`, isFinal: false };
+    return { reason: `${err.name}${cause}` };
   }
 }
 
 function failedStatus(status) {
   const hint = STATUS_HINTS[status];
-  return {
-    reason: `HTTP ${status}${hint ? ` ${hint}` : ""}`,
-    isFinal: status < 500 && !NEXT_PROVIDER_STATUSES.has(status),
-  };
+  return { reason: `HTTP ${status}${hint ? ` ${hint}` : ""}` };
 }
 
 function readReply(body, entry) {
   const parsed = ReplySchema.safeParse(body);
-  if (!parsed.success) return { reason: "unreadable reply", isFinal: false };
+  if (!parsed.success) return { reason: "unreadable reply" };
   const [choice] = parsed.data.choices;
-  if (choice.error) return { reason: "error while generating", isFinal: false };
+  if (choice.error) return { reason: "error while generating" };
 
   const text = withoutThinking(choice.message.content ?? "");
-  if (!text) return { reason: "empty reply", isFinal: false };
+  if (!text) return { reason: "empty reply" };
   if (choice.finish_reason === "length") console.warn(`[llm] ${entry.name}/${entry.model} reply was cut off at the token limit`);
   return { text, model: parsed.data.model ?? entry.model };
 }

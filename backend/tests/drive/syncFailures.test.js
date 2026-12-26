@@ -101,7 +101,7 @@ test("a folder that can't be listed hides its files instead of deleting or trust
   await brain.sync();
   brain.drive.fail((path, params) => path === "files" && params.get("q").includes("'sub'"));
   const { result: stats } = await quietly(() => brain.sync());
-  assert.deepEqual([stats.removed, stats.restricted], [0, 1]);
+  assert.deepEqual([stats.removed, stats.restricted, stats.unreadableFolders], [0, 1, 1]);
   assert.deepEqual(await brain.seenBy(ANA), ["beside"]);
   assert.deepEqual(await brain.seenBy("admin"), ["inside"]);
 
@@ -115,6 +115,7 @@ const WHOLE_FOLDER_FAILURES = {
   "the folder was deleted": (drive) => drive.delete("root-folder"),
   "the folder is in the trash": (drive) => drive.trash("root-folder"),
   "the app can't look inside any more": (drive) => drive.set("root-folder", { isClosed: true }),
+  "the folder can't be listed": (drive) => drive.fail((path, params) => path === "files" && params.get("q").includes("'root-folder'")),
   "the key was revoked": (drive) => drive.revokeKey(),
   "Google is unreachable": (drive) => drive.fail(() => true, { networkError: true }),
 };

@@ -95,12 +95,12 @@ test("an error reported inside a 200 is not treated as an answer", async (t) => 
   assert.equal((await ask(llm)).text, "whole answer");
 });
 
-test("a request the provider calls malformed stops the chain: the next one would reject it too", async (t) => {
+test("a rejected request goes to the next provider: some answer 400 to a bad key or a retired model", async (t) => {
   captureLogs(t);
   for (const status of [400, 413, 422]) {
     const { llm, names } = gateway({ openrouter: failure(status), groq: reply("ok") });
-    await assert.rejects(ask(llm), { status: 503, code: "llm_unavailable" });
-    assert.deepEqual(names(), ["openrouter"]);
+    assert.equal((await ask(llm)).provider, "groq");
+    assert.deepEqual(names(), ["openrouter", "groq"]);
   }
 });
 

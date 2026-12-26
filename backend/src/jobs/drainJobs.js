@@ -25,11 +25,11 @@ export async function addJob(ctx, { kind, dedupeKey, payload }) {
 /**
  * Work through the queued jobs, then stop. Called once at startup and after
  * each new job. There is no polling, so the free database can go to sleep;
- * only a failed job sets a timer.
+ * only a failed job or a lost database sets a timer.
  * @returns {Promise<{ done: number, failed: number, retrying: number }>}
  */
 export function drainJobs(ctx) {
-  const worker = workers.get(ctx) ?? { isWanted: false, running: null, hasStarted: false, waiting: new Set() };
+  const worker = workers.get(ctx) ?? { isWanted: false, running: null, hasStarted: false, waiting: new Set(), restart: null };
   workers.set(ctx, worker);
   worker.isWanted = true;
   worker.running ??= run(ctx, worker);
@@ -49,6 +49,11 @@ async function run(ctx, worker) {
       }
     }
     return totals;
+  } catch (err) {
+    // The database went away, and the job in hand is still marked "running": start over like a new server.
+    worker.hasStarted = false;
+    tryAgainLater(ctx, worker);
+    throw err;
   } finally {
     worker.running = null;
   }
@@ -103,11 +108,25 @@ async function giveBack(ctx, worker, job, err) {
   return "retrying";
 }
 
+const delaysOf = (ctx) => ctx.jobRetryDelaysMs ?? RETRY_DELAYS_MS;
+
+function drainAfter(ctx, delay, prepare) {
+  const timer = setTimeout(() => {
+    prepare();
+    drainJobs(ctx).catch((err) => console.error(`[jobs] couldn't retry: ${err.message}`));
+  }, delay);
+  timer.unref();
+  return timer;
+}
+
 function retryLater(ctx, worker, job) {
   worker.waiting.add(job.id);
-  const delay = ctx.jobRetryDelaysMs?.[job.attempts - 1] ?? RETRY_DELAYS_MS[job.attempts - 1];
-  setTimeout(() => {
-    worker.waiting.delete(job.id);
-    drainJobs(ctx).catch((err) => console.error(`[jobs] couldn't retry: ${err.message}`));
-  }, delay).unref();
+  drainAfter(ctx, delaysOf(ctx)[job.attempts - 1], () => worker.waiting.delete(job.id));
+}
+
+/** One timer at most, however many events arrive while the database is away. */
+function tryAgainLater(ctx, worker) {
+  worker.restart ??= drainAfter(ctx, delaysOf(ctx).at(-1), () => {
+    worker.restart = null;
+  });
 }

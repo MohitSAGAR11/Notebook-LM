@@ -6,10 +6,12 @@ import { startSyncSchedule } from "./connectors/sync.js";
 import { migrate } from "./db/migrate.js";
 import { seedDemo } from "./demo/seed.js";
 import { drainJobs } from "./jobs/drainJobs.js";
+import { retryUntilDone } from "./lib/retry.js";
 import { importEvalResults } from "./quality/importResults.js";
 
 const KEEP_ALIVE_MS = 10 * 60 * 1000;
 const SHUTDOWN_GRACE_MS = 10_000;
+const DATABASE_RETRY_MS = [5_000, 15_000, 60_000, 5 * 60_000];
 
 /** Run one startup step; a failure is logged and the server stays up. */
 async function step(name, work) {
@@ -57,17 +59,22 @@ function stopCleanly(server, ctx) {
 async function main() {
   const config = loadConfig();
   const ctx = await createContext(config);
-  const isReady = ctx.db.kind !== "none" && (await step("migrate", () => migrate(ctx.db)));
+  const hasDatabase = ctx.db.kind !== "none";
+  const setUpDatabase = () => step("migrate", () => migrate(ctx.db));
+  const isReady = hasDatabase && (await setUpDatabase());
 
   const server = createApp(ctx).listen(config.port, () => {
     console.log(`[start] listening on ${config.port}, database: ${ctx.db.kind}, llm: ${ctx.llm.isConfigured()}`);
     if (!config.hasStableSessions) console.warn("[start] SESSION_SECRET isn't set: sessions end on restart.");
-    if (!isReady) console.warn("[start] no usable database: only /api/health and /api/config will work.");
+    if (!hasDatabase) console.warn("[start] DATABASE_URL isn't set: only /api/health and /api/config will work.");
+    else if (!isReady) console.warn("[start] the database can't be reached yet, trying again.");
   });
   keepAwake(config.externalUrl);
   stopCleanly(server, ctx);
 
-  if (!isReady) return;
+  if (!hasDatabase) return;
+  // Giving up here would leave a server that answers but never syncs, so people would keep access they lost.
+  if (!isReady) await retryUntilDone(setUpDatabase, { delaysMs: DATABASE_RETRY_MS });
   await prepare(ctx);
   startSyncSchedule(ctx);
 }

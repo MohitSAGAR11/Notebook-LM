@@ -166,6 +166,19 @@ test("a candidate the admin dismissed is not judged or reopened", async () => {
   assert.deepEqual((await conflicts()).map((r) => [r.stage, r.status]), [["candidate", "dismissed"]]);
 });
 
+test("a passage replaced while the scan runs is skipped, and the rest is still stored", async () => {
+  const [first] = await addHotelPair();
+  await add("Parking 2024", ["Parking costs staff 10 dollars per month."]);
+  await add("Parking 2025", ["Parking costs staff 30 dollars per month."]);
+  const nli = createFakeNli();
+  const slowNli = { ...nli, score: async (...args) => {
+    await db.query("delete from chunks where document_id = $1", [first.id]); // a sync got there first
+    return nli.score(...args);
+  } };
+  await scanConflicts(testCtx({ db, llm: noLlm }), { nli: slowNli });
+  assert.deepEqual((await conflicts()).map((c) => c.claim_a.startsWith("Parking")), [true]);
+});
+
 test("scanning twice does not store a conflict twice", async () => {
   await addHotelPair();
   const ctx = testCtx({ db, llm: noLlm });

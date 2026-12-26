@@ -52,6 +52,14 @@ async function createPostgres(connectionString) {
     ...wrap(pool),
     async tx(work) {
       const client = await pool.connect();
+      // The pool only listens to idle clients. Without this, a connection lost
+      // during a transaction is an unhandled event and ends the process.
+      let lost;
+      const onError = (err) => {
+        lost = err;
+        console.error(`[db] connection lost during a transaction: ${err.message}`);
+      };
+      client.on("error", onError);
       try {
         await client.query("begin");
         const result = await work(wrap(client));
@@ -61,7 +69,8 @@ async function createPostgres(connectionString) {
         await client.query("rollback").catch((e) => console.error(`[db] rollback failed: ${e.message}`));
         throw err;
       } finally {
-        client.release();
+        client.removeListener("error", onError);
+        client.release(lost); // with an error the pool throws the connection away
       }
     },
     close: () => pool.end(),

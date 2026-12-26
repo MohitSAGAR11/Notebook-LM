@@ -155,12 +155,19 @@ const withLease = (runId, ms) =>
   `coalesce(last_sync_stats, '{}') || jsonb_build_object('lease',
      jsonb_build_object('runId', ${runId}::text, 'until', now() + ${ms} * interval '1 millisecond'))`;
 
+/** What to tell the admin when the sync worked but not for everything. */
 function partialFailure(stats) {
-  const failed = stats?.failed ?? 0;
-  if (failed === 0) return null;
-  const files = failed === 1 ? "1 file" : `${failed} files`;
-  return `${files} couldn't be read. ${stats.failures?.[0]?.reason ?? "The server log has the details."}`;
+  const folders = stats?.unreadableFolders ?? 0;
+  const files = stats?.failed ?? 0;
+  const problems = [
+    folders > 0 &&
+      `${count(folders, "folder")} couldn't be opened, so only admins can see ${folders === 1 ? "its" : "their"} files until a sync works again.`,
+    files > 0 && `${count(files, "file")} couldn't be read. ${stats.failures?.[0]?.reason ?? "The server log has the details."}`,
+  ];
+  return problems.filter(Boolean).join(" ") || null;
 }
+
+const count = (n, noun) => (n === 1 ? `1 ${noun}` : `${n} ${noun}s`);
 
 /** Our own errors are written for people. Anything else could hold internals, so it stays in the log. */
 function safeMessage(err) {

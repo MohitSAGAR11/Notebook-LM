@@ -221,6 +221,30 @@ test("jobs left by a stopped server are finished at the next start, but not for 
   assert.deepEqual(await docIds(db), [`C2:${ts(10)}`]);
 });
 
+test("a job survives losing the database while it runs, without waiting for another event", async (t) => {
+  t.mock.method(console, "error", () => {});
+  await db.query("insert into jobs (kind, dedupe_key, payload) values ('slack_event', 'k', $1)", [
+    JSON.stringify({ teamId: TEAM, change: "channel_gone", channelId: "C1" }),
+  ]);
+  let isDown = false;
+  const flaky = {
+    ...db,
+    query: async (sql, params) => {
+      const result = isDown ? null : await db.query(sql, params);
+      if (sql.includes("attempts = attempts + 1") && result?.rows.length > 0 && !flaky.hasFailed) {
+        isDown = true;
+        flaky.hasFailed = true;
+        setTimeout(() => (isDown = false), 30);
+      }
+      if (!result) throw new Error("connection lost");
+      return result;
+    },
+    tx: async (work) => { if (isDown) throw new Error("connection lost"); return db.tx(work); },
+  };
+  await assert.rejects(drainJobs({ ...ctx, db: flaky, jobRetryDelaysMs: [60, 60] }), /connection lost/);
+  assert.deepEqual((await settled()).map((j) => j.status), ["done"]);
+});
+
 test("without a signing secret the endpoint says so instead of accepting anything", async () => {
   const app = express();
   const bare = { ...ctx, config: { ...ctx.config, slack: {} } };

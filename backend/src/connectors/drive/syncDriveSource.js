@@ -25,7 +25,7 @@ const MAX_LISTED_FAILURES = 20;
  */
 export async function syncDriveSource(ctx, source, { checkpoint = () => {}, ingest = ingestModule } = {}) {
   const run = { ctx, source, checkpoint, ingest, knownGroups: await loadKnownGroups(ctx.db) };
-  const { cursor, client, items, removed, skipped } = await settleOrHide(run);
+  const { cursor, client, items, removed, skipped, unreadableFolders } = await settleOrHide(run);
   const { counts, embedded, failures } = await indexFiles({ ...run, client }, items);
 
   // Last on purpose: after a crash the next run reads the same changes again.
@@ -35,6 +35,7 @@ export async function syncDriveSource(ctx, source, { checkpoint = () => {}, inge
     ...counts,
     removed,
     skipped,
+    unreadableFolders,
     embedded,
     restricted: await countRestricted(ctx.db, source.id),
     failures: failures.slice(0, MAX_LISTED_FAILURES),
@@ -56,8 +57,10 @@ async function settle(base) {
   const root = await openRoot(run.client, source.config.folderId);
   const { changes, cursor } = await readChanges(run.client, { cursor: source.sync_cursor, driveId: root.driveId });
   const early = await applyChanges(run, changes, await loadKnownDocuments(ctx.db, source.id));
-  const settled = await settleAccess(run, await walkFolder(run.client, root.id), early.known);
-  return { client: run.client, cursor, ...settled, removed: early.removed + settled.removed };
+  const walk = await walkFolder(run.client, root.id);
+  const settled = await settleAccess(run, walk, early.known);
+  const { unreadableFolders } = walk;
+  return { client: run.client, cursor, ...settled, unreadableFolders, removed: early.removed + settled.removed };
 }
 
 /** Listing a folder the app has lost can come back empty, which would look like "everything was deleted". */

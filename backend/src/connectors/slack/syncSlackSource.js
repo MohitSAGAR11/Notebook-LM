@@ -34,7 +34,7 @@ export async function syncSlackSource(ctx, source, { checkpoint = always } = {})
     checkpoint();
     const results = [];
     for (const channel of channels) results.push(await syncChannel(ctx, workspace, channel, watch));
-    results.push(await dropOtherChannels(ctx, workspace, channels, watch));
+    results.push(await dropOtherChannels(ctx, workspace, watch));
 
     const stats = results.map((r) => r.stats).reduce(add, NO_CHANGES);
     const problems = results.flatMap((r) => r.problems);
@@ -106,7 +106,9 @@ async function syncThreads(ctx, workspace, channel, watch) {
 }
 
 /** Channels that were archived, deleted, or that the bot was removed from. */
-async function dropOtherChannels(ctx, { source, teamId }, channels, watch) {
+async function dropOtherChannels(ctx, { client, source, teamId }, watch) {
+  // Asked again: reading everything takes minutes, and the bot may have joined a channel meanwhile.
+  const channels = await client.listChannels();
   const current = new Set(channels.map((c) => c.id));
   await keepOnlyChannels(ctx, source, channels.map((c) => channelPrincipal(teamId, c.id)));
   const gone = (await storedThreads(ctx, source)).filter((id) => !current.has(parseThreadId(id).channelId));

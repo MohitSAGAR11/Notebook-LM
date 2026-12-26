@@ -20,7 +20,7 @@ test("the first sync brings in every supported file with its own permissions", a
 
   const stats = await brain.sync();
   assert.deepEqual(stats, {
-    added: 3, updated: 0, unchanged: 0, failed: 0, removed: 0, skipped: 2, embedded: 3, restricted: 0, failures: [],
+    added: 3, updated: 0, unchanged: 0, failed: 0, removed: 0, skipped: 2, unreadableFolders: 0, embedded: 3, restricted: 0, failures: [],
   });
   assert.deepEqual(await brain.seenBy(ANA), ["Handbook"]);
   assert.deepEqual(await brain.seenBy(BEN), ["notes.txt", "readme.md"]); // inherited from the folder
