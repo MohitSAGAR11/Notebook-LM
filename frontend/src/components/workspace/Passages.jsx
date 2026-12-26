@@ -1,17 +1,20 @@
 import { placeLabel } from "../../lib/sources.js";
+import ActionButton from "../pages/shared/ActionButton.jsx";
 import { RetryIcon } from "../ui/Icons";
 import AnswerTrace from "./AnswerTrace";
+import ConflictNotice from "./ConflictNotice";
+import { NO_ANSWER } from "./announce.js";
 import "./library.css";
 
 /** What we show when no language model could write an answer: the passages themselves. */
-export default function Passages({ turn, register, onOpenSource, onRetry }) {
+export default function Passages({ turn, register, isAsking, onOpenSource, onRetry }) {
   const found = [...new Set(Object.values(turn.numbers))].map((n) => register.find((s) => s.number === n));
   return (
     <div className="turn__more">
-      <p className="turn__note">
-        No language model is free right now, so there is no written answer. These are the passages that match your
-        question best.
-      </p>
+      <p className="turn__note">{turn.answer || NO_ANSWER}</p>
+      {turn.conflicts.map((c) => (
+        <ConflictNotice key={c.id} conflict={c} />
+      ))}
       <ol className="passages">
         {found.map((s) => (
           <li key={s.chunkId} className="passage">
@@ -29,9 +32,11 @@ export default function Passages({ turn, register, onOpenSource, onRetry }) {
           </li>
         ))}
       </ol>
-      <button type="button" className="btn btn--plate btn--small turn__retry" onClick={onRetry}>
-        <RetryIcon size={14} /> Try for a written answer
-      </button>
+      <div className="turn__retry">
+        <ActionButton isSmall isUnavailable={isAsking} onClick={onRetry}>
+          <RetryIcon size={14} /> Ask again
+        </ActionButton>
+      </div>
       {turn.trace && <AnswerTrace trace={turn.trace} usedLabel="Shown here" />}
     </div>
   );

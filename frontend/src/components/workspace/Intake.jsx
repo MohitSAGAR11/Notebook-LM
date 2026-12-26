@@ -1,51 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useElapsed } from "../../hooks/useElapsed.js";
-import { canSendAgain, formatBytes, listExtensions, uploadDocument, validateFile } from "../../lib/api.js";
-import { Failed } from "../pages/shared/States.jsx";
+import { isUploading } from "../../hooks/upload.js";
+import { formatBytes, listExtensions } from "../../lib/api.js";
+import { Failed, ResourceView } from "../pages/shared/States.jsx";
+import { useRefocus } from "../pages/shared/useRefocus.js";
 import { FileIcon, UploadIcon } from "../ui/Icons";
 
 const SLOW_AFTER_S = 12;
-const IDLE = { name: "idle" };
-const ONE_AT_A_TIME = "That was more than one file. Send them one after another.";
-
-/**
- * One upload at a time, which is also the server's rule: idle, sending (real
- * byte progress), reading (the server extracts, splits and indexes), then done
- * or failed.
- */
-function useUpload(limits, onFiled) {
-  const [phase, setPhase] = useState(IDLE);
-  const controllerRef = useRef(null);
-  useEffect(() => () => controllerRef.current?.abort(), []);
-
-  const send = async (files) => {
-    const [file] = files;
-    if (!file) return;
-    const problem = files.length > 1 ? ONE_AT_A_TIME : validateFile(file, limits);
-    if (problem) {
-      setPhase({ name: "failed", error: problem });
-      return;
-    }
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    setPhase({ name: "sending", file, progress: 0 });
-    try {
-      const { document } = await uploadDocument(file, {
-        signal: controller.signal,
-        onProgress: (progress) => setPhase((cur) => (cur.name === "sending" ? { ...cur, progress } : cur)),
-        onSent: () => setPhase({ name: "reading", file, since: Date.now() }),
-      });
-      if (controller.signal.aborted) return;
-      setPhase({ name: "done", document });
-      onFiled(document);
-    } catch (err) {
-      if (err.name === "AbortError") setPhase(IDLE);
-      else setPhase({ name: "failed", error: err.message, file: canSendAgain(err) ? file : null });
-    }
-  };
-
-  return { phase, send, cancel: () => controllerRef.current?.abort() };
-}
+const IN_PLACE = Object.freeze({ preventScroll: true });
 
 function Dropzone({ limits, onFiles }) {
   const [isDragging, setIsDragging] = useState(false);
@@ -92,17 +54,12 @@ function Dropzone({ limits, onFiles }) {
   );
 }
 
-function Progress({ phase, onCancel }) {
+function Steps({ phase }) {
   const isSending = phase.name === "sending";
   const elapsed = useElapsed(isSending ? null : phase.since);
   const percent = isSending ? Math.round(phase.progress * 100) : 100;
   return (
-    <div className="progress">
-      <div className="progress__file">
-        <FileIcon />
-        <span className="progress__name">{phase.file.name}</span>
-        <span className="progress__size">{formatBytes(phase.file.size)}</span>
-      </div>
+    <>
       <ol className="progress__steps">
         <li className={isSending ? "is-current" : "is-done"}>
           <span>Uploading</span>
@@ -123,32 +80,76 @@ function Progress({ phase, onCancel }) {
       >
         <span style={isSending ? { transform: `scaleX(${phase.progress})` } : undefined} />
       </div>
-      {!isSending && elapsed >= SLOW_AFTER_S && (
-        <p className="progress__note">Still working. Long files take a while on a small server.</p>
+      {!isSending && (
+        <p className="progress__note">
+          {elapsed >= SLOW_AFTER_S && "Still working. Long files take a while on a small server. "}
+          The file has arrived, so this can&apos;t be stopped. You can use the other pages meanwhile. To remove the
+          file, delete it from the library afterwards.
+        </p>
       )}
-      <button type="button" className="btn btn--plate btn--block" onClick={onCancel}>
-        Cancel
-      </button>
+    </>
+  );
+}
+
+function Progress({ phase, onCancel }) {
+  return (
+    <div className="progress">
+      <div className="progress__file">
+        <FileIcon />
+        <span className="progress__name">{phase.file.name}</span>
+        <span className="progress__size">{formatBytes(phase.file.size)}</span>
+      </div>
+      <Steps phase={phase} />
+      {phase.name === "sending" && (
+        <button type="button" className="btn btn--plate btn--block" onClick={onCancel}>
+          Cancel
+        </button>
+      )}
     </div>
+  );
+}
+
+function Choose({ limits, phase, onSend }) {
+  const send = (files) => onSend(files, limits);
+  return (
+    <>
+      <Dropzone limits={limits} onFiles={send} />
+      {phase.name === "failed" && (
+        <Failed
+          title="Nothing was uploaded"
+          error={{ message: phase.error }}
+          onRetry={phase.file ? () => send([phase.file]) : undefined}
+        />
+      )}
+    </>
   );
 }
 
 const STATUS = {
   sending: "Uploading your file.",
-  reading: "Your file arrived. Reading and indexing it.",
+  reading: "Your file arrived. Reading and indexing it. This can't be stopped.",
 };
 
 /**
- * Upload form.
- * @param {{ limits: { maxBytes: number, extensions: string[] }, onFiled: (document: object) => void }} props
+ * Upload form. The upload itself belongs to the app, see hooks/upload.js.
+ * @param {{ config: object, upload: ReturnType<import("../../hooks/useUpload.js").useUpload> }} props
  */
-export default function Intake({ limits, onFiled }) {
-  const { phase, send, cancel } = useUpload(limits, onFiled);
-  const isBusy = phase.name === "sending" || phase.name === "reading";
+export default function Intake({ config, upload }) {
+  const { phase, send, cancel } = upload;
+  const panelRef = useRef(null);
+  // Each step replaces the control that started it.
+  useRefocus(panelRef, phase.name, IN_PLACE);
+
   const done = phase.name === "done" ? `“${phase.document.title}” is ready. Only you can see it.` : "";
   return (
-    <div className="intake">
-      {isBusy ? <Progress phase={phase} onCancel={cancel} /> : <Dropzone limits={limits} onFiles={send} />}
+    <div className="intake" role="group" aria-label="Upload a file" tabIndex={-1} ref={panelRef}>
+      {isUploading(phase) ? (
+        <Progress phase={phase} onCancel={cancel} />
+      ) : (
+        <ResourceView resource={config} loading="Checking the size limit…" failedTitle="Uploading isn't available">
+          {({ upload: limits }) => <Choose limits={limits} phase={phase} onSend={send} />}
+        </ResourceView>
+      )}
       <p className="visually-hidden" role="status">
         {STATUS[phase.name] ?? done}
       </p>
@@ -156,13 +157,6 @@ export default function Intake({ limits, onFiled }) {
         <p className="intake__done" aria-hidden="true">
           {done}
         </p>
-      )}
-      {phase.name === "failed" && (
-        <Failed
-          title="Nothing was uploaded"
-          error={{ message: phase.error }}
-          onRetry={phase.file ? () => send([phase.file]) : undefined}
-        />
       )}
     </div>
   );

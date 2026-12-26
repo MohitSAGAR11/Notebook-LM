@@ -23,7 +23,7 @@ export default function ConflictsPage({ user }) {
     <div className="pg">
       <PageHeading top="Documents" dim="disagree">
         Two documents that answer the same question differently, side by side. You only see a conflict
-        when you can open both documents.
+        when you can open both documents. The scan can raise false alarms, so read both before you act.
       </PageHeading>
       <p className="visually-hidden" role="status">
         {announcement}
@@ -35,8 +35,9 @@ export default function ConflictsPage({ user }) {
       >
         {({ conflicts }) =>
           conflicts.length === 0 ? (
-            <Empty title="No conflicts to show">
-              No contradictions have been found between documents you can open.
+            <Empty title="None recorded yet">
+              A nightly scan looks for documents that contradict each other. What it finds between documents you can
+              open is listed here.
             </Empty>
           ) : (
             <>

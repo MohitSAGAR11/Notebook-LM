@@ -1,9 +1,10 @@
+import ActionButton from "../pages/shared/ActionButton.jsx";
 import AnswerTrace from "./AnswerTrace";
 
 const MAX_IDEAS = 2;
 
 /** Not an error: the honest answer when the documents don't cover a question. */
-export default function Refused({ turn, suggestions, onAsk }) {
+export default function Refused({ turn, suggestions, isAsking, onAsk }) {
   const ideas = suggestions.filter((s) => s.question !== turn.question).slice(0, MAX_IDEAS);
   return (
     <div className="turn__more">
@@ -17,9 +18,9 @@ export default function Refused({ turn, suggestions, onAsk }) {
         {ideas.length > 0 && (
           <div className="refused__ideas" role="group" aria-label="Questions that have an answer">
             {ideas.map((s) => (
-              <button key={s.question} type="button" className="btn btn--plate btn--small btn--wrap" onClick={() => onAsk(s.question)}>
+              <ActionButton key={s.question} isSmall isUnavailable={isAsking} onClick={() => onAsk(s.question)}>
                 {s.question}
-              </button>
+              </ActionButton>
             ))}
           </div>
         )}

@@ -61,14 +61,37 @@ test("a blocked reply names every document that would leak", () => {
   assert.equal(blockedReason(action()), null);
 });
 
+test("a channel others can read is explained by them, not by a member who can't open a document", () => {
+  const audience = { ok: false, reason: "public_channel", blockedDocuments: ["Pay bands"], unknownMembers: 0 };
+  const reason = blockedReason(action({ status: "blocked", audience }));
+  assert.match(reason, /People outside #people-help can read it too/);
+  assert.match(reason, /“Pay bands” isn't open to all of them/);
+  assert.doesNotMatch(reason, /Someone in/);
+
+  const several = blockedReason(action({ status: "blocked", audience: { ...audience, blockedDocuments: ["Pay bands", "Bonus plan"] } }));
+  assert.match(several, /“Pay bands” and “Bonus plan” aren't open to all of them/);
+  const untitled = blockedReason(action({ status: "blocked", audience: { ...audience, blockedDocuments: [] } }));
+  assert.match(untitled, /People outside #people-help can read it too.*can't be posted/);
+
+  const members = blockedReason(action({ status: "blocked", audience: { ...audience, reason: "members" } }));
+  assert.match(members, /^Someone in #people-help can't open “Pay bands”/);
+});
+
 test("a blocked reply without details is still explained as blocked", () => {
   assert.match(blockedReason(action({ status: "blocked", audience: null })), /can't be posted/);
   const unknown = action({ status: "blocked", audience: { ok: false, blockedDocuments: [], unknownMembers: 2 } });
   assert.match(blockedReason(unknown), /2 people in #people-help .*can't be posted/);
 });
 
+test("a reply whose document has since gone isn't blamed on the people in the channel", () => {
+  const gone = blockedReason(action({ status: "blocked", audience: { ok: false, reason: null, blockedDocuments: [], unknownMembers: 0 } }));
+  assert.match(gone, /changed or was removed/);
+  assert.match(gone, /can't be posted/);
+  assert.doesNotMatch(gone, /Someone|People outside/);
+});
+
 test("the audience line doesn't promise more than was checked", () => {
-  assert.match(audienceLine(action()), /^Everyone in #people-help can open/);
+  assert.match(audienceLine(action()), /^Everyone who can read #people-help can open/);
   assert.match(audienceLine(action({ audience: null })), /couldn't check/);
 });
 

@@ -4,13 +4,15 @@ import DraftEditor from "./actions/DraftEditor.jsx";
 import History from "./actions/History.jsx";
 import ThreadPicker from "./actions/ThreadPicker.jsx";
 import { useReplies } from "./actions/useReplies.js";
+import ConfirmDialog from "./shared/ConfirmDialog.jsx";
 import PageHeading from "./shared/PageHeading.jsx";
 import { Failed, ResourceView } from "./shared/States.jsx";
 import { useRefocus } from "./shared/useRefocus.js";
 import "./shared/pages.css";
 
-export default function ActionsPage({ user }) {
-  const replies = useReplies();
+/** @param {{ user: object, draftEdits: object, onDraftEdits: Function }} props unsaved text by action id, held by the app */
+export default function ActionsPage({ user, draftEdits, onDraftEdits }) {
+  const replies = useReplies({ edits: draftEdits, onEdits: onDraftEdits });
   const { current, busy, error, notice } = replies;
   const noticeRef = useRef(null);
   useRefocus(noticeRef, notice);
@@ -38,6 +40,7 @@ export default function ActionsPage({ user }) {
               <ThreadPicker
                 channels={data.channels ?? []}
                 isDrafting={busy === "draft"}
+                isBusy={busy !== null}
                 onDraft={replies.draft}
                 onCancel={replies.cancel}
               />
@@ -52,17 +55,37 @@ export default function ActionsPage({ user }) {
               <DraftEditor
                 key={current.id}
                 action={current}
+                text={replies.text}
                 busy={busy}
                 error={error}
+                onEdit={replies.edit}
                 onSave={replies.save}
                 onApprove={replies.approve}
                 onReject={replies.reject}
               />
             )}
-            <History actions={data.actions} currentId={current?.id ?? null} onOpen={replies.open} />
+            <History
+              actions={data.actions}
+              currentId={current?.id ?? null}
+              edits={draftEdits}
+              isBusy={busy !== null}
+              onOpen={replies.open}
+            />
           </>
         )}
       </ResourceView>
+
+      {replies.isAskingToDiscard && (
+        <ConfirmDialog
+          title="Discard your changes?"
+          confirmLabel="Discard them"
+          cancelLabel="Keep editing"
+          onConfirm={replies.discard}
+          onCancel={replies.keepEditing}
+        >
+          The draft you have open has text you haven&apos;t saved. Opening another draft would lose it.
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

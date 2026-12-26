@@ -33,7 +33,7 @@ function Side({ side, isNewer }) {
 
 /** Shown under an answer when two of its documents say different things. */
 export default function ConflictNotice({ conflict }) {
-  const isConfirmed = conflict.stage === "confirmed";
+  const isConfirmed = conflict.stage === "confirmed" || conflict.isSample;
   return (
     <section className="conflict" aria-label={`Documents disagree: ${conflict.topic || "this answer"}`}>
       <div className="conflict__head">

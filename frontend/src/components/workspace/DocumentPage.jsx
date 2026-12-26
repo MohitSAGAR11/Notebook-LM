@@ -2,22 +2,28 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { deleteDocument, getDocument } from "../../lib/api.js";
 import { connectorLabel, placeLabel } from "../../lib/sources.js";
 import { formatDate, plural, safeUrl } from "../pages/shared/format.js";
+import ActionButton from "../pages/shared/ActionButton.jsx";
 import { Failed, ResourceView } from "../pages/shared/States.jsx";
+import { useRefocus } from "../pages/shared/useRefocus.js";
 import { useResource } from "../pages/shared/useResource.js";
 import { useSubmit } from "../pages/shared/useSubmit.js";
 import AccessCard from "../shell/AccessCard";
 import Columns from "../shell/Columns";
+import { titleFor } from "../shell/routes.js";
 import { ArrowUpRight } from "../ui/Icons";
 import AccessNote from "./AccessNote";
 import { canDelete } from "./documentList.js";
 import "./library.css";
 
 const LIBRARY_HASH = "#/library";
+const PLAIN_TITLE = titleFor({ name: "document" });
 
 function Delete({ document, onDeleted }) {
   const [isAsking, setIsAsking] = useState(false);
   const [error, setError] = useState(null);
   const { busy, run } = useSubmit();
+  const askRef = useRef(null);
+  useRefocus(askRef, isAsking);
 
   const remove = async () => {
     setError(null);
@@ -27,7 +33,7 @@ function Delete({ document, onDeleted }) {
 
   if (!isAsking) {
     return (
-      <button type="button" className="btn btn--plate btn--small" onClick={() => setIsAsking(true)}>
+      <button type="button" className="btn btn--plate btn--small" ref={askRef} onClick={() => setIsAsking(true)}>
         Delete this upload
       </button>
     );
@@ -36,12 +42,12 @@ function Delete({ document, onDeleted }) {
     <div className="delete" role="group" aria-label="Delete this upload?">
       <p>Delete “{document.title}” and its passages? This can&apos;t be undone.</p>
       <div className="pg-actions">
-        <button type="button" className="btn btn--orange btn--small" onClick={remove} disabled={busy !== null}>
+        <ActionButton tone="orange" isSmall isUnavailable={busy !== null} onClick={remove}>
           {busy ? "Deleting…" : "Delete it"}
-        </button>
-        <button type="button" className="btn btn--plate btn--small" onClick={() => setIsAsking(false)} disabled={busy !== null} autoFocus>
+        </ActionButton>
+        <ActionButton isSmall isUnavailable={busy !== null} onClick={() => setIsAsking(false)} autoFocus>
           Keep it
-        </button>
+        </ActionButton>
       </div>
       {error && <Failed title="It wasn't deleted" error={error} />}
     </div>
@@ -87,6 +93,10 @@ function Reading({ data, passageId, onDeleted }) {
   const { document, passages } = data;
   useEffect(() => {
     window.document.title = `${document.title} · Notebook-LLM`;
+    // The next person may not know this document exists, so its name can't stay in the tab.
+    return () => {
+      window.document.title = PLAIN_TITLE;
+    };
   }, [document.title]);
   return (
     <>

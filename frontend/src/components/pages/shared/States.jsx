@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertIcon, RetryIcon } from "../../ui/Icons";
+import ActionButton from "./ActionButton.jsx";
 
 const SLOW_AFTER_MS = 6000;
 
@@ -30,7 +31,7 @@ export function Loading({ children, onCancel }) {
   );
 }
 
-export function Failed({ title, error, onRetry, retryLabel = "Try again", children }) {
+export function Failed({ title, error, onRetry, retryLabel = "Try again", isRetryUnavailable = false, children }) {
   return (
     <div className="alert" role="alert">
       <AlertIcon size={18} />
@@ -39,9 +40,9 @@ export function Failed({ title, error, onRetry, retryLabel = "Try again", childr
         {error && <p>{error.message}</p>}
         {children}
         {onRetry && (
-          <button type="button" className="btn btn--plate btn--small" onClick={onRetry}>
+          <ActionButton isSmall isUnavailable={isRetryUnavailable} onClick={onRetry}>
             <RetryIcon size={14} /> {retryLabel}
-          </button>
+          </ActionButton>
         )}
       </div>
     </div>

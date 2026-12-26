@@ -11,6 +11,9 @@ import { importEvalResults } from "./quality/importResults.js";
 
 const KEEP_ALIVE_MS = 10 * 60 * 1000;
 const SHUTDOWN_GRACE_MS = 10_000;
+// Longer than Render's proxy keeps a connection. With Node's 5 seconds the proxy
+// can send a request on a connection that is just being closed.
+const KEEP_CONNECTION_MS = 120_000;
 const DATABASE_RETRY_MS = [5_000, 15_000, 60_000, 5 * 60_000];
 
 /** Run one startup step; a failure is logged and the server stays up. */
@@ -47,6 +50,7 @@ function stopCleanly(server, ctx) {
   const stop = (signal) => {
     console.log(`[stop] ${signal}`);
     setTimeout(() => process.exit(1), SHUTDOWN_GRACE_MS).unref();
+    server.closeIdleConnections();
     server.close(async () => {
       await ctx.db.close();
       process.exit(0);
@@ -69,6 +73,8 @@ async function main() {
     if (!hasDatabase) console.warn("[start] DATABASE_URL isn't set: only /api/health and /api/config will work.");
     else if (!isReady) console.warn("[start] the database can't be reached yet, trying again.");
   });
+  server.keepAliveTimeout = KEEP_CONNECTION_MS;
+  server.headersTimeout = KEEP_CONNECTION_MS + 1_000;
   keepAwake(config.externalUrl);
   stopCleanly(server, ctx);
 

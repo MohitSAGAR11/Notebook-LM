@@ -32,13 +32,15 @@ function itemsFor(user, routeName) {
  * Everything around an app page: navigation, who you are, and a safety net.
  * Without a session it is only the navigation, for the sign-in screen.
  */
-export default function AppShell({ session, route, onSwitch, onSignOut, children }) {
+export default function AppShell({ session, route, onSwitch, onSignOut, onDismissError, children }) {
   const { user } = session;
   return (
     <div className="desk">
       <SkipLink targetId="main">Skip to content</SkipLink>
       <PillNav items={itemsFor(user, route.name)} label="Pages" />
-      {user && <AccountBar session={session} onSwitch={onSwitch} onSignOut={onSignOut} />}
+      {user && (
+        <AccountBar session={session} onSwitch={onSwitch} onSignOut={onSignOut} onDismissError={onDismissError} />
+      )}
       <PageBoundary key={`${route.name}/${route.id}`}>{children}</PageBoundary>
     </div>
   );

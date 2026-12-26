@@ -1,6 +1,7 @@
 // What may happen to a drafted reply, and the exact words that say so.
 import { joinNames, plural } from "../shared/format.js";
 
+const REWORDING = "Rewording the draft doesn't change this.";
 const STATUS = {
   proposed: { label: "Waiting for you", tone: "orange" },
   blocked: { label: "Blocked", tone: "alarm" },
@@ -50,23 +51,36 @@ export function blockedReason(action) {
   if (action.status !== "blocked" && action.audience?.ok !== false) return null;
   const channel = channelLabel(action.channelName);
   const titles = (action.audience?.blockedDocuments ?? []).map((title) => `“${title}”`);
-  const unknown = action.audience?.unknownMembers ?? 0;
-  if (titles.length === 0 && unknown > 0) {
-    return `${plural(unknown, "person", "people")} in ${channel} couldn't be matched to an account, so we can't tell what they may open. The reply can't be posted.`;
+  if (titles.length === 0) return unnamedReason(action.audience, channel);
+  const names = joinNames(titles);
+  const [isNot, them] = titles.length === 1 ? ["isn't", "it"] : ["aren't", "them"];
+  if (action.audience.reason === "public_channel") {
+    return `People outside ${channel} can read it too, and ${names} ${isNot} open to all of them. ${REWORDING}`;
   }
-  if (titles.length === 0) {
-    return `We couldn't confirm that everyone in ${channel} can open the documents this draft is based on, so it can't be posted.`;
+  return `Someone in ${channel} can't open ${names}, which this draft is based on. Posting it would show them what's in ${them}. ${REWORDING}`;
+}
+
+/** The same when no document can be named. */
+function unnamedReason(audience, channel) {
+  if (audience?.reason === "public_channel") {
+    return `People outside ${channel} can read it too, and we couldn't confirm that all of them can open the documents this draft is based on, so it can't be posted.`;
   }
-  return `Someone in ${channel} can't open ${joinNames(titles)}, which this draft is based on. Posting it would show them what's in ${titles.length === 1 ? "it" : "them"}. Rewording the draft doesn't change this.`;
+  if (audience?.unknownMembers > 0) {
+    return `${plural(audience.unknownMembers, "person", "people")} in ${channel} couldn't be matched to an account, so we can't tell what they may open. The reply can't be posted.`;
+  }
+  if (audience && !audience.reason) {
+    return "Something this draft is based on has changed or was removed since, so we can't tell who may read it. The draft can't be posted. Reject it and draft a new one.";
+  }
+  return `We couldn't confirm that everyone in ${channel} can open the documents this draft is based on, so it can't be posted.`;
 }
 
 /** One line on the audience check when nothing is blocked. */
 export function audienceLine(action) {
   const channel = channelLabel(action.channelName);
   if (!action.audience) {
-    return `We couldn't check who in ${channel} can open these documents. It is checked again when you approve, and nothing goes out unless everyone can.`;
+    return `We couldn't check whether everyone who can read ${channel} can open these documents. It is checked again when you approve, and nothing goes out unless everyone can.`;
   }
-  return `Everyone in ${channel} can open every document this draft is based on. This is checked again when you approve.`;
+  return `Everyone who can read ${channel} can open every document this draft is based on. This is checked again when you approve.`;
 }
 
 /**

@@ -1,30 +1,13 @@
 import { useCallback, useRef, useState } from "react";
-import { plural } from "../pages/shared/format.js";
 import AccessCard from "../shell/AccessCard";
 import Columns from "../shell/Columns";
 import Composer from "./Composer";
 import SourceList from "./SourceList";
 import SourceViewer from "./SourceViewer";
 import Transcript from "./Transcript";
+import { announce } from "./announce.js";
 import "./workspace.css";
 import "./answer.css";
-
-const MARKDOWN_SIGNS = /\[\d+\]|[*_`#>|]/g;
-
-/** One sentence for screen readers when something changes. Failures announce themselves. */
-function announce(turn) {
-  if (!turn) return "";
-  const passages = plural(Object.keys(turn.numbers ?? {}).length, "source");
-  const disagree = turn.conflicts?.length ? " Two of the documents disagree." : "";
-  const lines = {
-    pending: "Looking through your documents.",
-    answered: `Answer ready, with ${passages}.${disagree} ${turn.answer?.replace(MARKDOWN_SIGNS, "")}`,
-    refused: "The documents you can open don't answer this.",
-    passages: `No written answer. ${passages} found.`,
-    stopped: "Stopped.",
-  };
-  return lines[turn.status] ?? "";
-}
 
 /** Which source is open, and where focus goes when it closes. */
 function useSourceViewer(fallbackRef) {
@@ -48,11 +31,17 @@ function useSourceViewer(fallbackRef) {
 export default function Workspace({ user, documents, session, conversation, suggestions, moveKey }) {
   const { turns, register, isAsking, ask, askAgain, stop, clear, markRead } = conversation;
   const [draft, setDraft] = useState("");
+  const [clears, setClears] = useState(0);
   const inputRef = useRef(null);
   const { activeSource, setActiveSource, openSource, closeSource } = useSourceViewer(inputRef);
 
   const submit = () => {
     if (ask(draft)) setDraft("");
+  };
+
+  const startOver = () => {
+    clear();
+    setClears((n) => n + 1);
   };
 
   const source = register.find((s) => s.number === activeSource);
@@ -63,14 +52,15 @@ export default function Workspace({ user, documents, session, conversation, sugg
         register={register}
         activeSource={activeSource}
         onOpenSource={openSource}
-        onClear={turns.length > 0 ? clear : null}
+        onClear={turns.length > 0 ? startOver : null}
       />
     </AccessCard>
   );
 
   return (
     <>
-      <Columns aside={card} moveKey={moveKey} className="ask">
+      {/* Starting over is like opening the page anew, so focus goes to its heading. */}
+      <Columns aside={card} moveKey={moveKey + clears} className="ask">
         <Transcript
           user={user}
           documents={documents}
@@ -78,6 +68,7 @@ export default function Workspace({ user, documents, session, conversation, sugg
           suggestions={suggestions.data?.suggestions ?? []}
           turns={turns}
           register={register}
+          isAsking={isAsking}
           activeSource={activeSource}
           onAsk={ask}
           onAskAgain={askAgain}

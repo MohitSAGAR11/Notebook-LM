@@ -140,6 +140,10 @@
     transform: none;
   }
 }
+.account__choices {
+  display: grid;
+  gap: 12px;
+}
 .account__note {
   color: var(--muted);
   font-size: var(--small);

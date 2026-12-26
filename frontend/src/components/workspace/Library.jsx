@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { isUploading } from "../../hooks/upload.js";
 import { getConfig } from "../../lib/api.js";
 import { connectorLabel } from "../../lib/sources.js";
 import { formatDate, plural } from "../pages/shared/format.js";
@@ -13,8 +14,10 @@ import Intake from "./Intake";
 import { byNewest, filterDocuments, sourceNames } from "./documentList.js";
 import "./library.css";
 
-function Upload({ onFiled }) {
-  const [isOpen, setIsOpen] = useState(false);
+function Upload({ upload }) {
+  const { phase } = upload;
+  // Back from another page: show how the upload is doing.
+  const [isOpen, setIsOpen] = useState(phase.name !== "idle");
   const config = useResource(getConfig);
   return (
     <div className="upload">
@@ -30,13 +33,10 @@ function Upload({ onFiled }) {
           <ChevronIcon size={16} />
         </span>
       </button>
-      {isOpen && (
-        <div id="upload-panel">
-          <ResourceView resource={config} loading="Checking the size limit…" failedTitle="Uploading isn't available">
-            {({ upload }) => <Intake limits={upload} onFiled={onFiled} />}
-          </ResourceView>
-        </div>
-      )}
+      {!isOpen && isUploading(phase) && <p className="pg-note">“{phase.file.name}” is still being added.</p>}
+      <div id="upload-panel" hidden={!isOpen}>
+        <Intake config={config} upload={upload} />
+      </div>
     </div>
   );
 }
@@ -153,14 +153,14 @@ function Documents({ documents }) {
 }
 
 /** Every document this person can open, and nothing about the ones they can't. */
-export default function Library({ user, documents, moveKey, onSignOut }) {
+export default function Library({ user, documents, upload, moveKey, onSignOut }) {
   return (
     <Columns aside={<AccessCard user={user} documents={documents} isInLibrary />} moveKey={moveKey} className="library">
       <h1 className="display display--l">
         <span>What you</span> <span className="dim">can see</span>
       </h1>
       <p className="lede">Every document answers can use when you ask. Anything not shared with you isn&apos;t listed.</p>
-      {user.canUpload ? <Upload onFiled={documents.reload} /> : <ReadOnly onSignOut={onSignOut} />}
+      {user.canUpload ? <Upload upload={upload} /> : <ReadOnly onSignOut={onSignOut} />}
       <ResourceView resource={documents} loading="Fetching your documents…" failedTitle="The library didn't load">
         {(data) => <Documents documents={data.documents} />}
       </ResourceView>

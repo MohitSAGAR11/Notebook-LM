@@ -7,7 +7,7 @@ import { channelLabel } from "./actionRules.js";
 const channelKey = (c) => `${c.sourceId}/${c.id}`;
 
 /** Step 1: choose a channel, then one of its threads. */
-export default function ThreadPicker({ channels, isDrafting, onDraft, onCancel }) {
+export default function ThreadPicker({ channels, isDrafting, isBusy, onDraft, onCancel }) {
   const [picked, setPicked] = useState(null);
   const [threadTs, setThreadTs] = useState(null);
   const submitRef = useRef(null);
@@ -78,7 +78,7 @@ export default function ThreadPicker({ channels, isDrafting, onDraft, onCancel }
         <Loading onCancel={onCancel}>Finding the policy and writing a draft…</Loading>
       ) : (
         <>
-          <ActionButton ref={submitRef} type="submit" tone="orange" isUnavailable={!thread}>
+          <ActionButton ref={submitRef} type="submit" tone="orange" isUnavailable={!thread || isBusy}>
             Draft a reply using our policy
           </ActionButton>
           <p className="pg-note">

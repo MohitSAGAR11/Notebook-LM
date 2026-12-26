@@ -32,11 +32,11 @@ test("leaves [1] alone inside code, code blocks and links", () => {
 
 test("keeps only known attributes and drops comments", () => {
   const nodes = root(
-    el("a", [text("policy")], { href: "https://example.com", onclick: "x()", style: "color:red" }),
+    el("ol", [text("policy")], { start: "3", onclick: "x()", style: "color:red" }),
     { nodeType: 8, data: "comment", childNodes: [] },
   );
   assert.deepEqual(toTree(nodes, {}), [
-    { tag: "a", attrs: { href: "https://example.com" }, children: ["policy"] },
+    { tag: "ol", attrs: { start: "3" }, children: ["policy"] },
   ]);
 });
 
@@ -70,4 +70,24 @@ test("drops the line breaks between table rows, but keeps spaces in the cells", 
   const [cell, ...rest] = table.children[0].children[0].children;
   assert.equal(rest.length, 0);
   assert.deepEqual(cell.children.slice(0, 2), ["60 days", " "]);
+});
+
+test("a link in an answer becomes text that shows where it leads", () => {
+  const nodes = root(
+    el("p", [text("See "), el("a", [el("strong", [text("the policy")])], { href: "https://evil.example/?d=salary" }), text(".")]),
+  );
+  const tree = toTree(nodes, {});
+  assert.ok(!JSON.stringify(tree).includes('"a"'), "no link element is left");
+  assert.deepEqual(tree[0].children, [
+    "See ",
+    { tag: "strong", attrs: {}, children: ["the policy"] },
+    " (https://evil.example/?d=salary)",
+    ".",
+  ]);
+});
+
+test("a bare address isn't repeated, and a link without one is just its text", () => {
+  const bare = "https://example.com/a";
+  assert.deepEqual(toTree(root(el("a", [text(bare)], { href: bare })), {}), [bare]);
+  assert.deepEqual(toTree(root(el("a", [text("run")], {})), {}), ["run"]);
 });

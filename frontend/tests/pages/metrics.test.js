@@ -11,6 +11,7 @@ import {
   metricRows,
   NOT_MEASURED,
   sizeOf,
+  VERSIONS,
 } from "../../src/components/pages/quality/metrics.js";
 
 const run = (version, kind, metrics, createdAt = "2026-12-20T10:00:00Z") => ({
@@ -110,4 +111,35 @@ test("a run says how much was measured, or that nobody recorded it", () => {
     "50 questions with an answer, 10 without",
   );
   assert.equal(sizeOf(run("v2", "leak", {})), "Number of questions not recorded");
+});
+
+test("the free server's version stands next to the other two and is marked as the live one", () => {
+  assert.deepEqual(VERSIONS.map((v) => v.key), ["v1", "v2", "v2-small"]);
+  assert.deepEqual(VERSIONS.filter((v) => v.isLive).map((v) => v.name), ["Version 2 on the free server"]);
+  const rows = metricRows([
+    run("v2", "retrieval", { hitRate5: 0.92, latencyMsP50: 1900 }),
+    run("v2-small", "retrieval", { hitRate5: 0.88, latencyMsP50: 19 }),
+  ]);
+  assert.equal(cell(rows, "hitRate5", "v2").text, "92%");
+  assert.equal(cell(rows, "hitRate5", "v2-small").text, "88%");
+  assert.equal(cell(rows, "latencyMsP50", "v2-small").share, 0.01);
+  assert.equal(cell(rows, "faithfulness", "v2-small").text, NOT_MEASURED, "v2's own result is never borrowed");
+});
+
+test("what reaches the language model is shown with how many passages each version gives it", () => {
+  const rows = metricRows([
+    run("v1", "retrieval", { hitRate5: 0.7 }), // measured before these fields existed
+    run("v2", "retrieval", { givenRate: 0.9, passagesGiven: 5 }),
+    run("v2-small", "retrieval", { givenRate: 0.92, passagesGiven: 12 }),
+  ]);
+  const shown = VERSIONS.map(({ key }) => cell(rows, "givenRate", key)).map((c) => [c.text, c.note]);
+  assert.deepEqual(shown, [
+    [NOT_MEASURED, null],
+    ["90%", "with 5 passages"],
+    ["92%", "with 12 passages"],
+  ]);
+  assert.equal(cell(rows, "hitRate5", "v2-small").note, null);
+
+  const uncounted = metricRows([run("v2", "retrieval", { givenRate: 0.9 })]);
+  assert.deepEqual([cell(uncounted, "givenRate", "v2").text, cell(uncounted, "givenRate", "v2").note], ["90%", null]);
 });

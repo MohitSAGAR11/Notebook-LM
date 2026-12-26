@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { AlertIcon } from "../../ui/Icons";
 import ActionButton from "../shared/ActionButton.jsx";
 import { Failed } from "../shared/States.jsx";
@@ -54,12 +54,8 @@ function Blocked({ reason }) {
   );
 }
 
-/**
- * Step 2: read, edit and decide. The textarea holds the only copy of the text,
- * so what gets approved is always what is on screen.
- */
-export default function DraftEditor({ action, busy, error, onSave, onApprove, onReject }) {
-  const [text, setText] = useState(action.draft);
+/** Step 2: read, edit and decide. `text` is what gets approved, so it is always what is on screen. */
+export default function DraftEditor({ action, text, busy, error, onEdit, onSave, onApprove, onReject }) {
   const headingRef = useRef(null);
   const blocked = blockedReason(action);
 
@@ -93,7 +89,7 @@ export default function DraftEditor({ action, busy, error, onSave, onApprove, on
           value={text}
           rows={8}
           readOnly={busy !== null || blocked !== null}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => onEdit(action, e.target.value)}
         />
       </div>
 

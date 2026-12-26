@@ -132,12 +132,6 @@
 .turn__retry {
   justify-self: start;
 }
-.btn--wrap {
-  height: auto;
-  padding-block: 8px;
-  text-align: left;
-  white-space: normal;
-}
 
 .conflict {
   display: grid;

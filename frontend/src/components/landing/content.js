@@ -1,5 +1,6 @@
 // Landing copy. Every claim about how it works links to the file that does it.
 // Measured numbers are left out on purpose: the Quality page shows them live.
+// The one exception is the zero leaks, because CI fails on a single one.
 
 export const REPO_URL = "https://github.com/MohitSAGAR11/Notebook-LM";
 export const APP_HREF = "#/ask";
@@ -15,7 +16,7 @@ export const personaHref = (key) => `#/ask?as=${key}`;
 
 export const STATS = [
   { value: "1", label: ["Model call per", "new question"] },
-  { value: "5", label: ["Passages behind", "an answer, at most"] },
+  { value: "0", label: ["Leaks in the", "last test"] },
   { value: "4", label: ["People you can", "ask as"] },
 ];
 
@@ -57,7 +58,7 @@ export const PROOF = {
 export const FEATURES = [
   {
     title: "Spots documents that disagree",
-    body: "Two policies, two answers. A nightly scan puts both passages side by side with their dates, and shows them only to people who can open both.",
+    body: "Two policies, two answers. A nightly scan puts both passages side by side with their dates, and shows them only to people who can open both. Some findings are false alarms, so a person decides.",
     href: "#/conflicts?as=hr",
     icon: "compare",
   },
@@ -102,13 +103,13 @@ export const PIPELINE = [
   },
   {
     title: "Search only what you may open",
-    body: "One function reads passages, and it refuses to run without knowing who is asking. It looks for the meaning and the exact words, then merges both lists.",
+    body: "Search goes through one function that refuses to run without knowing who is asking, and every other read uses the same permission check. It looks for the meaning and the exact words, then merges both lists.",
     meta: ["searchChunks.js", "pgvector + full text"],
     href: `${SRC}/search/searchChunks.js`,
   },
   {
-    title: "Pick the best five",
-    body: "A small model on the server reads each candidate next to your question and puts the best first. Nothing leaves the server for this.",
+    title: "Put the best first",
+    body: "A small model reads each candidate next to your question and puts the best passages first. It runs on the server, so nothing is sent out for this. A server too small for it, like the free one behind this demo, gives the language model more passages instead.",
     meta: ["reranker.js", "ms-marco-MiniLM-L-6-v2"],
     href: `${SRC}/search/reranker.js`,
   },

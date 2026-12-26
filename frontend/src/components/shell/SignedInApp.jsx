@@ -1,5 +1,8 @@
-import { lazy } from "react";
+import { lazy, useState } from "react";
+import { uploadNotice } from "../../hooks/upload.js";
 import { useConversation } from "../../hooks/useConversation.js";
+import { useUnloadWarning } from "../../hooks/useUnloadWarning.js";
+import { useUpload } from "../../hooks/useUpload.js";
 import { getDocuments, getSuggestions } from "../../lib/api.js";
 import { Empty } from "../pages/shared/States.jsx";
 import PageHeading from "../pages/shared/PageHeading.jsx";
@@ -40,9 +43,20 @@ function NoPage() {
   );
 }
 
-function OtherPage({ user, route }) {
+function OtherPage({ route, ...props }) {
   const Page = LAZY_PAGES[route.name];
-  return Page ? <Page user={user} /> : <NoPage />;
+  return Page ? <Page {...props} /> : <NoPage />;
+}
+
+function Notice({ text, onDismiss }) {
+  return (
+    <div className="shell-notice">
+      <p role="status">{text}</p>
+      <button type="button" className="icon-btn" onClick={onDismiss} aria-label="Dismiss this message">
+        <CloseIcon size={16} />
+      </button>
+    </div>
+  );
 }
 
 /**
@@ -55,33 +69,37 @@ export default function SignedInApp({ account, route, moveKey, landing }) {
   const conversation = useConversation(noteQuestion);
   const documents = useResource(getDocuments);
   const suggestions = useResource(getSuggestions);
+  const upload = useUpload(documents.reload);
+  const [draftEdits, setDraftEdits] = useState({}); // reply text typed but not saved
+  useUnloadWarning(Object.keys(draftEdits).length > 0);
 
   if (route.name === "landing") return landing;
 
   const shared = { user, documents, moveKey };
+  const uploadEnd = route.name === "library" ? null : uploadNotice(upload.phase); // the library shows it itself
   const page = () => {
     if (route.name === "ask") {
       return <Workspace {...shared} session={session} conversation={conversation} suggestions={suggestions} />;
     }
-    if (route.name === "library") return <Library {...shared} onSignOut={signOut} />;
+    if (route.name === "library") return <Library {...shared} upload={upload} onSignOut={signOut} />;
     if (route.name === "document") return <DocumentPage key={route.id} {...shared} id={route.id} passageId={route.passage} />;
     return (
       <Columns aside={<AccessCard user={user} documents={documents} />} moveKey={moveKey}>
-        <OtherPage user={user} route={route} />
+        <OtherPage
+          route={route}
+          user={user}
+          onSourcesChanged={documents.reload}
+          draftEdits={draftEdits}
+          onDraftEdits={setDraftEdits}
+        />
       </Columns>
     );
   };
 
   return (
-    <AppShell session={session} route={route} onSwitch={enterAs} onSignOut={signOut}>
-      {session.notice && (
-        <div className="shell-notice">
-          <p role="status">{session.notice}</p>
-          <button type="button" className="icon-btn" onClick={() => notice(null)} aria-label="Dismiss this message">
-            <CloseIcon size={16} />
-          </button>
-        </div>
-      )}
+    <AppShell session={session} route={route} onSwitch={enterAs} onSignOut={signOut} onDismissError={() => notice(null)}>
+      {session.notice && <Notice text={session.notice} onDismiss={() => notice(null)} />}
+      {!session.notice && uploadEnd && <Notice text={uploadEnd} onDismiss={upload.dismiss} />}
       {page()}
     </AppShell>
   );

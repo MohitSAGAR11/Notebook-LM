@@ -56,11 +56,16 @@ function useDismiss(isOpen, close) {
   return { boxRef, toggleRef };
 }
 
-function ViewAs({ session, onSwitch, onSignOut }) {
+function ViewAs({ session, onSwitch, onSignOut, onDismissError }) {
   const { user, switchingTo, error } = session;
   const [isOpen, setIsOpen] = useState(false);
   const close = useCallback(() => setIsOpen(false), []);
   const { boxRef, toggleRef } = useDismiss(isOpen, close);
+
+  const dismiss = () => {
+    onDismissError();
+    toggleRef.current?.focus();
+  };
 
   const onBlur = (e) => {
     if (e.relatedTarget && !boxRef.current?.contains(e.relatedTarget)) close();
@@ -82,14 +87,27 @@ function ViewAs({ session, onSwitch, onSignOut }) {
           <ChevronIcon size={16} />
         </span>
       </button>
-      {isOpen && (
-        <div id="view-as" className="account__panel">
-          <p className="account__note">The same question gets a different answer when you can see different documents.</p>
-          <People user={user} switchingTo={switchingTo} onSwitch={onSwitch} />
-          {error && <Failed title={`You're still ${user.name}`} error={{ message: error }} />}
-          <button type="button" className="btn btn--plate btn--small btn--block" onClick={onSignOut}>
-            Leave the demo
-          </button>
+      {/* A switch that failed stays in view after the list is closed. */}
+      {(isOpen || error) && (
+        <div className="account__panel">
+          {error && (
+            <Failed title={`You're still ${user.name}`} error={{ message: error }}>
+              <button type="button" className="btn btn--plate btn--small" onClick={dismiss}>
+                Dismiss
+              </button>
+            </Failed>
+          )}
+          {isOpen && (
+            <div id="view-as" className="account__choices">
+              <p className="account__note">
+                The same question gets a different answer when you can see different documents.
+              </p>
+              <People user={user} switchingTo={switchingTo} onSwitch={onSwitch} />
+              <button type="button" className="btn btn--plate btn--small btn--block" onClick={onSignOut}>
+                Leave the demo
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -97,9 +115,11 @@ function ViewAs({ session, onSwitch, onSignOut }) {
 }
 
 /** Who you are, top right: a switch for demo people, a way out for everyone. */
-export default function AccountBar({ session, onSwitch, onSignOut }) {
+export default function AccountBar({ session, onSwitch, onSignOut, onDismissError }) {
   const { user } = session;
-  if (user.isDemo) return <ViewAs session={session} onSwitch={onSwitch} onSignOut={onSignOut} />;
+  if (user.isDemo) {
+    return <ViewAs session={session} onSwitch={onSwitch} onSignOut={onSignOut} onDismissError={onDismissError} />;
+  }
   return (
     <div className="account account--own">
       <span className="account__who" title={user.email}>

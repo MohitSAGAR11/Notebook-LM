@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { connectorLabel, placeLabel } from "../../lib/sources.js";
+import ActionButton from "../pages/shared/ActionButton.jsx";
 import { formatDate, plural, safeUrl } from "../pages/shared/format.js";
 import { documentHref } from "../shell/routes.js";
 import { ArrowRight, ArrowUpRight, CloseIcon } from "../ui/Icons";
@@ -24,21 +25,23 @@ function Facts({ source, usedIn }) {
   );
 }
 
-function Steps({ number, total, onStep }) {
+function Steps({ number, title, total, onStep }) {
   return (
     <div className="viewer__nav">
-      <button type="button" className="btn btn--plate btn--small" onClick={() => onStep(-1)} disabled={number <= 1}>
+      <ActionButton isSmall isUnavailable={number <= 1} onClick={() => onStep(-1)}>
         <span className="flip" aria-hidden="true">
           <ArrowRight size={14} />
         </span>
         Previous
-      </button>
-      <span className="viewer__pos">
+      </ActionButton>
+      <span className="viewer__pos" role="status">
+        <span className="visually-hidden">Source </span>
         {number} of {total}
+        <span className="visually-hidden">: {title}</span>
       </span>
-      <button type="button" className="btn btn--plate btn--small" onClick={() => onStep(1)} disabled={number >= total}>
+      <ActionButton isSmall isUnavailable={number >= total} onClick={() => onStep(1)}>
         Next <ArrowRight size={14} />
-      </button>
+      </ActionButton>
     </div>
   );
 }
@@ -52,12 +55,9 @@ export default function SourceViewer({ source, usedIn, total, onClose, onStep })
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     dialog.showModal();
+    headingRef.current.focus(); // only now: Previous and Next keep focus on themselves
     return () => dialog.close();
   }, []);
-
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, [source.number]);
 
   // "close" also fires for the clean-up above, which may have opened it again.
   const onClosed = () => {
@@ -81,7 +81,7 @@ export default function SourceViewer({ source, usedIn, total, onClose, onStep })
           </button>
         </div>
         <Facts source={source} usedIn={usedIn} />
-        <div className="viewer__body" tabIndex={0} role="region" aria-label="Passage">
+        <div key={source.number} className="viewer__body" tabIndex={0} role="region" aria-label="Passage">
           <p className="viewer__sheet">{source.text}</p>
           <p className="viewer__links">
             <a href={documentHref(source.documentId, source.chunkId)}>Read the whole document</a>
@@ -93,7 +93,7 @@ export default function SourceViewer({ source, usedIn, total, onClose, onStep })
             )}
           </p>
         </div>
-        <Steps number={source.number} total={total} onStep={onStep} />
+        <Steps number={source.number} title={source.title} total={total} onStep={onStep} />
       </div>
     </dialog>
   );

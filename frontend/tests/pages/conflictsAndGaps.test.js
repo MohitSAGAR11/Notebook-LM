@@ -56,3 +56,17 @@ test("made-up questions are called made up, for admins too", () => {
   assert.match(scopeLine({ isSample: true, isAdmin: true }), /made up/);
   assert.match(scopeLine({ isSample: false, isAdmin: false }), /Only your own/);
 });
+
+test("a planted contradiction is called planted, whatever its stage", () => {
+  for (const stage of ["candidate", "confirmed"]) {
+    const { label, note } = stageOf(conflict({ stage, isSample: true }));
+    assert.equal(label, "Planted example");
+    assert.equal(note, "Planted in the demo company and found by the scan. The scan also raises false alarms: see");
+  }
+  assert.equal(stageOf(conflict({ isSample: false })).label, "Confirmed");
+});
+
+test("planted contradictions are counted apart from real findings", () => {
+  const list = [conflict({ isSample: true, stage: "candidate" }), conflict({ stage: "candidate" }), conflict()];
+  assert.equal(countLine(list), "3 open: 1 confirmed, 1 not checked yet, 1 planted in the demo.");
+});

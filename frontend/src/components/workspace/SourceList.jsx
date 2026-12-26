@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { placeLabel } from "../../lib/sources.js";
+import { useRefocus } from "../pages/shared/useRefocus.js";
 import { QuoteIcon } from "../ui/Icons";
 
 function Items({ register, activeSource, onOpenSource }) {
@@ -29,9 +30,12 @@ function Items({ register, activeSource, onOpenSource }) {
 
 function StartOver({ onClear }) {
   const [isAsking, setIsAsking] = useState(false);
+  const askRef = useRef(null);
+  useRefocus(askRef, isAsking);
+
   if (!isAsking) {
     return (
-      <button type="button" className="access__link" onClick={() => setIsAsking(true)}>
+      <button type="button" className="access__link" ref={askRef} onClick={() => setIsAsking(true)}>
         Start a new conversation
       </button>
     );

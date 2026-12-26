@@ -45,6 +45,20 @@ test("the same question gives a different answer to a different person, and noth
   await expect(page.getByText(PAY_BANDS).first()).toBeVisible();
 });
 
+test("a restricted document's title leaves the tab together with the person who could open it", async ({ page }) => {
+  const { title } = hiddenFrom("intern").find((d) => documentsFor("hr").includes(d));
+  await page.goto("/#/library?as=hr");
+  await page.locator(".doc-row", { hasText: title }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect.poll(() => page.title()).toContain(title);
+
+  await page.getByRole("button", { name: /^View as/ }).click();
+  await page.locator(".account__person", { hasText: /intern/i }).click();
+  await expect(page.getByText("This document didn't open")).toBeVisible();
+  expect(await page.title()).not.toContain(title);
+  await expect(page.getByText(title)).toHaveCount(0);
+});
+
 test("a citation opens the exact passage and closes with Escape", async ({ page }) => {
   await askAs(page, "hr", PAY_QUESTION);
   await lastTurn(page).getByRole("button", { name: /^Source 1/ }).first().click();
@@ -79,6 +93,17 @@ test("a reply is posted once, exactly as approved, even on a double click", asyn
   await expect(history.getByText("Approved, not sent (demo)")).toHaveCount(1);
   await expect(history.getByText(text)).toHaveCount(1);
   expect(approvals).toEqual([{ text }]);
+});
+
+test("a reply that would show a public channel a restricted document can't be approved", async ({ page }) => {
+  await page.goto("/#/actions?as=finance");
+  await page.getByLabel("Channel").selectOption({ label: "#support" });
+  await page.locator(".pg-thread", { hasText: "Mossgate Outdoors" }).click();
+  await page.getByRole("button", { name: /draft a reply/i }).click();
+  await expect(page.getByText("This reply can't be posted")).toBeVisible();
+  await expect(page.getByText(/People outside #support can read it too, and “.+” (isn't|aren't) open to all of them/)).toBeVisible();
+  await expect(page.getByLabel("Reply text")).toHaveAttribute("readonly", "");
+  await expect(page.getByRole("button", { name: /approve|post this reply/i })).toHaveCount(0);
 });
 
 test("the other pages load real data without errors", async ({ page }) => {

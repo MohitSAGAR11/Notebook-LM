@@ -20,7 +20,7 @@ function NotAdmin({ user }) {
   );
 }
 
-function AdminSources() {
+function AdminSources({ onSourcesChanged }) {
   const resource = useResource(getSources);
   const [notice, setNotice] = useState("");
   const listRef = useRef(null);
@@ -31,10 +31,12 @@ function AdminSources() {
   const connected = ({ source, serviceAccountEmail }) => {
     change((all) => [...all.filter((s) => s.id !== source.id), source]);
     const email = serviceAccountEmail ?? source.serviceAccountEmail;
+    onSourcesChanged();
     setNotice(`“${source.name}” is connected.${email ? ` Make sure the folder is shared with ${email} as an Editor, then sync it.` : " Sync it to bring in its documents."}`);
   };
   const synced = (source) => {
     change((all) => all.map((s) => (s.id === source.id ? source : s)));
+    onSourcesChanged(); // a sync that failed halfway may still have added or hidden documents
     if (source.status === "error") {
       setNotice(`“${source.name}” couldn't be synced.`);
       return;
@@ -43,6 +45,7 @@ function AdminSources() {
   };
   const deleted = ({ id, name }) => {
     change((all) => all.filter((s) => s.id !== id));
+    onSourcesChanged();
     setNotice(`“${name}” was removed.`);
   };
 
@@ -81,14 +84,15 @@ function AdminSources() {
   );
 }
 
-export default function SourcesPage({ user }) {
+/** @param {{ user: object, onSourcesChanged: () => void }} props called when what people can open may have changed */
+export default function SourcesPage({ user, onSourcesChanged }) {
   return (
     <div className="pg">
       <PageHeading top="Connected" dim="sources">
         The folders and channels answers come from. Each one keeps its own permissions, and they are checked again
         on every sync.
       </PageHeading>
-      {user?.isAdmin ? <AdminSources /> : <NotAdmin user={user} />}
+      {user?.isAdmin ? <AdminSources onSourcesChanged={onSourcesChanged} /> : <NotAdmin user={user} />}
     </div>
   );
 }

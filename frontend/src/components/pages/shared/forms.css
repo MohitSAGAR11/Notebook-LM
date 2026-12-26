@@ -12,12 +12,13 @@
 .pg-form > .btn {
   width: auto;
 }
-.pg-textarea {
+/* Two classes, so these win over .text-field whichever file loads last. */
+.text-field.pg-textarea {
   padding-block: 11px;
   line-height: 1.5;
   resize: vertical;
 }
-.pg-textarea--draft {
+.text-field.pg-textarea--draft {
   min-height: 12em;
   field-sizing: content;
 }

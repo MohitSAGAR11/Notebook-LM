@@ -13,7 +13,7 @@ const ALLOWED_TAGS = [
   "table", "thead", "tbody", "tr", "th", "td",
 ];
 const ALLOWED_ATTR = ["href", "start", "align"];
-// "[1]" in code is code, and a button can't sit inside a link.
+// "[1]" in code is code, and in a link it is part of the link's own words.
 const LITERAL_TAGS = new Set(["code", "pre", "a"]);
 // Between these tags white space means nothing, and React rejects it.
 const ROW_TAGS = new Set(["table", "thead", "tbody", "tr"]);
@@ -40,6 +40,17 @@ function tagFor(tagName) {
 
 const isNotBlank = (child) => typeof child !== "string" || child.trim() !== "";
 
+/**
+ * An answer's links are written by a model that has read other people's text.
+ * Words can hide where a link goes, and an address can carry data out, so a
+ * link becomes plain text with its address in view.
+ */
+function linkAsText(node, children) {
+  const href = node.getAttribute("href");
+  const isBareAddress = children.length === 1 && children[0] === href;
+  return href && !isBareAddress ? [...children, ` (${href})`] : children;
+}
+
 function attributesOf(node) {
   const found = ALLOWED_ATTR.map((name) => [name, node.getAttribute(name)]).filter(([, value]) => value);
   return Object.fromEntries(found);
@@ -56,6 +67,7 @@ export function toTree(parent, numbers, isLiteral = false) {
     if (node.nodeType !== ELEMENT_NODE) return [];
     const tag = tagFor(node.tagName);
     const children = toTree(node, numbers, isLiteral || LITERAL_TAGS.has(tag));
+    if (tag === "a") return linkAsText(node, children);
     return [{ tag, attrs: attributesOf(node), children: ROW_TAGS.has(tag) ? children.filter(isNotBlank) : children }];
   });
 }

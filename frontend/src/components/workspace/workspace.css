@@ -330,13 +330,14 @@ div.turn__note {
   color: var(--orange-ink);
   transition: background-color 200ms var(--ease), transform 200ms var(--ease);
 }
-.composer__send:hover:not(:disabled) {
+.composer__send:not([aria-disabled="true"]):hover {
   background: var(--orange-hover);
 }
-.composer__send:active:not(:disabled) {
+.composer__send:not([aria-disabled="true"]):active {
   transform: scale(0.94);
 }
-.composer__send:disabled {
+.composer__send[aria-disabled="true"] {
+  cursor: not-allowed;
   background: rgba(255, 255, 255, 0.08);
   color: var(--muted);
 }

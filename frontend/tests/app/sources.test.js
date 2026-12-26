@@ -61,3 +61,18 @@ test("says where a passage sits, using what the source knows", () => {
   assert.equal(placeLabel({ kind: "thread" }), "Thread");
   assert.equal(placeLabel({}), "Passage");
 });
+
+test("twelve passages keep their own numbers, and [12] isn't read as [1] or [2]", () => {
+  const cited = Array.from({ length: 12 }, (_, i) => citation(i + 1, `chunk-${i + 1}`));
+  const { register, numbers } = fileCitations([], cited);
+  assert.deepEqual(register.map((s) => s.number), cited.map((c) => c.n));
+  assert.deepEqual(splitMarkers("Both [1][12], also [10].", numbers), [
+    "Both ",
+    { marker: 1, number: 1 },
+    { marker: 12, number: 12 },
+    ", also ",
+    { marker: 10, number: 10 },
+    ".",
+  ]);
+  assert.deepEqual(splitMarkers("Only [12].", { 1: 1, 2: 2 }), ["Only [12]."]);
+});

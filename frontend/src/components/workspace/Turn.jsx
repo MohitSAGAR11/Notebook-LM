@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useElapsed } from "../../hooks/useElapsed.js";
+import ActionButton from "../pages/shared/ActionButton.jsx";
 import { Failed } from "../pages/shared/States.jsx";
 import { RetryIcon, StopIcon } from "../ui/Icons";
 import Answer from "./Answer";
@@ -41,18 +42,18 @@ function Pending({ startedAt, onStop }) {
   );
 }
 
-function Stopped({ onRetry }) {
+function Stopped({ isAsking, onRetry }) {
   return (
     <div className="turn__note">
       <p>You stopped this one before an answer came back.</p>
-      <button type="button" className="btn btn--plate btn--small" onClick={onRetry}>
+      <ActionButton isSmall isUnavailable={isAsking} onClick={onRetry}>
         <RetryIcon size={14} /> Ask again
-      </button>
+      </ActionButton>
     </div>
   );
 }
 
-function Outcome({ turn, suggestions, onAsk, onAskAgain, onStop, ...reading }) {
+function Outcome({ turn, suggestions, isAsking, onAsk, onAskAgain, onStop, ...reading }) {
   const retry = () => onAskAgain(turn.id);
   switch (turn.status) {
     case "pending":
@@ -60,13 +61,15 @@ function Outcome({ turn, suggestions, onAsk, onAskAgain, onStop, ...reading }) {
     case "answered":
       return <Answer turn={turn} {...reading} />;
     case "refused":
-      return <Refused turn={turn} suggestions={suggestions} onAsk={onAsk} />;
+      return <Refused turn={turn} suggestions={suggestions} isAsking={isAsking} onAsk={onAsk} />;
     case "passages":
-      return <Passages turn={turn} onRetry={retry} {...reading} />;
+      return <Passages turn={turn} isAsking={isAsking} onRetry={retry} {...reading} />;
     case "stopped":
-      return <Stopped onRetry={retry} />;
+      return <Stopped isAsking={isAsking} onRetry={retry} />;
     default:
-      return <Failed title="No answer this time" error={{ message: turn.error }} onRetry={retry} />;
+      return (
+        <Failed title="No answer this time" error={{ message: turn.error }} onRetry={retry} isRetryUnavailable={isAsking} />
+      );
   }
 }
 

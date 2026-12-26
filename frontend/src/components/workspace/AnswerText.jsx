@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { parseAnswer } from "../../lib/markdown.js";
 import { placeLabel } from "../../lib/sources.js";
-import { safeUrl } from "../pages/shared/format.js";
 
 function Marker({ number, source, isActive, onOpenSource }) {
   const about = source ? `: ${source.title}, ${placeLabel(source)}` : "";
@@ -20,16 +19,6 @@ function Marker({ number, source, isActive, onOpenSource }) {
 function Element({ node, children }) {
   const { tag: Tag, attrs } = node;
   if (Tag === "br" || Tag === "hr") return <Tag />;
-  if (Tag === "a") {
-    const href = safeUrl(attrs.href);
-    if (!href) return <span>{children}</span>;
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer">
-        {children}
-        <span className="visually-hidden"> (opens in a new tab)</span>
-      </a>
-    );
-  }
   if (Tag === "table") {
     return (
       <div className="scroller" tabIndex={0} role="region" aria-label="Table">

@@ -10,8 +10,16 @@ const STAGES = {
   candidate: {
     label: "Candidate",
     tone: "plain",
-    note: "Found by the local model, not checked by a second one. It may be a false alarm.",
+    note: "Found by the local model, not checked by a second one. It may be a false alarm, so only admins see it.",
   },
+};
+
+/** Written into the demo company on purpose, so calling it a discovery would mislead. */
+const PLANTED = {
+  label: "Planted example",
+  tone: "plain",
+  note: "Planted in the demo company and found by the scan. The scan also raises false alarms: see",
+  link: { label: "Answer quality", href: "#/quality" },
 };
 
 const STATUSES = {
@@ -20,7 +28,7 @@ const STATUSES = {
 };
 
 /** An unknown stage is treated as unchecked: never claim more certainty than we have. */
-export const stageOf = (conflict) => STAGES[conflict.stage] ?? STAGES.candidate;
+export const stageOf = (conflict) => (conflict.isSample ? PLANTED : (STAGES[conflict.stage] ?? STAGES.candidate));
 
 /** Null while a contradiction is still open. */
 export const decisionOf = (conflict) => STATUSES[conflict.status] ?? null;
@@ -53,12 +61,14 @@ export function splitAtClaim(text, claim) {
 
 export function countLine(conflicts) {
   const open = conflicts.filter((c) => !decisionOf(c));
-  const confirmed = open.filter((c) => c.stage === "confirmed").length;
-  const candidates = open.length - confirmed;
+  const planted = open.filter((c) => c.isSample).length;
+  const confirmed = open.filter((c) => !c.isSample && c.stage === "confirmed").length;
+  const candidates = open.length - confirmed - planted;
   if (open.length === 0) return "Nothing left to look at.";
   const parts = [
     confirmed > 0 && `${confirmed} confirmed`,
     candidates > 0 && `${candidates} not checked yet`,
+    planted > 0 && `${planted} planted in the demo`,
   ].filter(Boolean);
   return `${open.length} open: ${parts.join(", ")}.`;
 }

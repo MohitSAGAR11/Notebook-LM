@@ -73,7 +73,18 @@ export default function ConflictItem({ conflict, canDecide, onChange }) {
         <Side conflict={conflict} side="b" />
       </div>
       <p className="pg-note">{newerSentence(conflict)}</p>
-      <p className="pg-note">{stage.note}</p>
+      <p className="pg-note">
+        {stage.note}
+        {stage.link && (
+          <>
+            {" "}
+            <a className="pg-link" href={stage.link.href}>
+              {stage.link.label}
+            </a>
+            .
+          </>
+        )}
+      </p>
       {canDecide && <Decide conflict={conflict} onChange={onChange} />}
     </li>
   );

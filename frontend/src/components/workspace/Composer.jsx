@@ -38,7 +38,7 @@ export default function Composer({ value, onChange, onSubmit, isBusy, inputRef }
           }}
           maxLength={MAX_QUESTION}
         />
-        <button type="submit" className="composer__send" disabled={!canSend} aria-label="Send question">
+        <button type="submit" className="composer__send" aria-disabled={!canSend} aria-label="Send question">
           <SendIcon size={18} />
         </button>
       </div>

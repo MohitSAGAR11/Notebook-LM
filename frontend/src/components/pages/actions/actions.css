@@ -64,6 +64,29 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.pg-dialog {
+  width: min(440px, calc(100% - 32px));
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: var(--r-l);
+  background: var(--bg-sheet);
+  color: var(--ink-soft);
+  box-shadow: 0 0 0 1px var(--line-strong), var(--lift);
+  line-height: 1.5;
+}
+.pg-dialog[open] {
+  display: grid;
+  gap: 16px;
+}
+.pg-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+.pg-dialog__title {
+  color: var(--ink);
+  font-size: var(--title);
+  font-weight: 600;
+}
 .pg-consequence {
   max-width: 44em;
   color: var(--ink-soft);

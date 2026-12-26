@@ -3,7 +3,11 @@ import { VERSIONS } from "./metrics.js";
 function Cell({ cell }) {
   return (
     <div className="pg-metric__cell">
-      <dt>{cell.name}</dt>
+      <dt>
+        {cell.name}
+        {cell.note && `, ${cell.note}`}
+        {cell.isLive && <> <span className="pg-metric__live">Live site</span></>}
+      </dt>
       <dd>
         {/* The number is the content; the bar only draws it. An empty bar would read as zero. */}
         {cell.isMeasured && (
@@ -24,6 +28,11 @@ export default function Comparison({ rows }) {
       <h2 id="compare-title" className="pg-h2">
         Version 1 against version 2
       </h2>
+      <p className="pg-note">
+        The live site is <strong>version 2 on the free server</strong>. That server is too small to run the reranker,
+        the model that sorts the passages once more, so it goes without and gives the language model more passages
+        instead. Version 2 is the full design on a normal computer.
+      </p>
       <ul className="pg-legend" aria-hidden="true">
         {VERSIONS.map((v) => (
           <li key={v.key}>

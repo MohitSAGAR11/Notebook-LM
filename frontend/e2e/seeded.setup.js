@@ -11,5 +11,7 @@ setup("the demo company is loaded", async ({ request }) => {
     const list = await request.get(`${API}/documents`, { headers: { Authorization: `Bearer ${token}` } });
     return (await list.json()).documents.length;
   };
-  await expect.poll(countForCeo, { timeout: 220_000, intervals: [5_000] }).toBe(documentsFor("ceo").length);
+  // The server is busy embedding the documents, so a failed request only means "not yet".
+  const countOrNotYet = () => countForCeo().catch(() => 0);
+  await expect.poll(countOrNotYet, { timeout: 220_000, intervals: [5_000] }).toBe(documentsFor("ceo").length);
 });

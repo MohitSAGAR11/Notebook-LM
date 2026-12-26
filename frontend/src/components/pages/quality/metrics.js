@@ -6,6 +6,8 @@ export const NOT_MEASURED = "Not measured yet";
 export const VERSIONS = [
   { key: "v1", name: "Version 1" },
   { key: "v2", name: "Version 2" },
+  // Without the reranker, which is too slow for one shared processor.
+  { key: "v2-small", name: "Version 2 on the free server", isLive: true },
 ];
 
 const MS_PER_SECOND = 1000;
@@ -45,6 +47,14 @@ const METRICS = [
     title: "All passages @5",
     explain: "Some questions need more than one passage. How often every one of them is among the five. Higher is better.",
     format: formatShare,
+  },
+  {
+    key: "givenRate",
+    kind: "retrieval",
+    title: "Reaches the language model",
+    explain: "How often a right passage is among those the language model is given to write from. Higher is better.",
+    format: formatShare,
+    note: ({ passagesGiven }) => (isNumber(passagesGiven) ? `with ${plural(passagesGiven, "passage")}` : null),
   },
   {
     key: "mrr",
@@ -99,20 +109,24 @@ const barLength = (value, longest) => (longest > 0 ? Math.min(1, Math.max(0, val
 /**
  * One entry per metric, with a cell for each version.
  * `share` is the bar length from 0 to 1, or null when nothing was measured.
+ * `note` says under what condition a number holds, or is null.
  */
 export function metricRows(runs) {
   return METRICS.map((metric) => {
-    const values = VERSIONS.map(({ key }) => latestRun(runs, key, metric.kind)?.metrics?.[metric.key]);
+    const measured = VERSIONS.map(({ key }) => latestRun(runs, key, metric.kind)?.metrics ?? {});
+    const values = measured.map((metrics) => metrics[metric.key]);
     const longest = metric.isDuration ? Math.max(0, ...values.filter(isNumber)) : 1;
     return {
       key: metric.key,
       title: metric.title,
       explain: metric.explain,
-      cells: VERSIONS.map(({ key, name }, i) => ({
+      cells: VERSIONS.map(({ key, name, isLive = false }, i) => ({
         version: key,
         name,
+        isLive,
         text: metric.format(values[i]),
         isMeasured: isNumber(values[i]),
+        note: (isNumber(values[i]) && metric.note?.(measured[i])) || null,
         share: isNumber(values[i]) ? barLength(values[i], longest) : null,
       })),
     };
