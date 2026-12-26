@@ -1,4 +1,3 @@
-import { JWT } from "google-auth-library";
 import { parseServiceAccount } from "./credentials.js";
 import { badCredentials, DriveError, unreachable } from "./errors.js";
 import { createTransport } from "./transport.js";
@@ -111,15 +110,20 @@ async function readPages(readPage, field) {
 
 /** The library caches the token and refreshes it before it expires. */
 function tokenSource({ email, privateKey, keyId }, fetch) {
-  const jwt = new JWT({
-    email,
-    key: privateKey,
-    keyId,
-    scopes: [SCOPE],
-    transporterOptions: { fetchImplementation: fetch, timeout: AUTH_TIMEOUT_MS },
-  });
+  let jwt = null;
+  const connect = async () => {
+    const { JWT } = await import("google-auth-library"); // on first use, to keep the server's start fast
+    return new JWT({
+      email,
+      key: privateKey,
+      keyId,
+      scopes: [SCOPE],
+      transporterOptions: { fetchImplementation: fetch, timeout: AUTH_TIMEOUT_MS },
+    });
+  };
   return async () => {
     try {
+      jwt ??= await connect();
       return (await jwt.getAccessToken()).token;
     } catch (err) {
       // The library's error holds the signed request, so only its status and code go any further.

@@ -1,4 +1,3 @@
-import { OAuth2Client } from "google-auth-library";
 import { forbidden, unauthorized, unavailable } from "../lib/errors.js";
 import { normalizeEmail } from "./principals.js";
 
@@ -13,16 +12,20 @@ const ASCII_ONLY = /^[\x21-\x7e]+$/;
  * Checks Google Identity Services ID tokens: signature, audience, issuer and
  * expiry (by google-auth-library), then that Google verified the email.
  * @param {{ googleClientId?: string }} config
- * @param {{ client?: OAuth2Client }} [deps]
+ * @param {{ client?: import("google-auth-library").OAuth2Client }} [deps]
  */
-export function createGoogleVerifier({ googleClientId }, { client = new OAuth2Client() } = {}) {
+export function createGoogleVerifier({ googleClientId }, { client } = {}) {
+  let ready = client;
+  // Imported on first use to keep the server's start fast. One client is kept,
+  // because it caches Google's certificates.
+  const getClient = async () => (ready ??= new (await import("google-auth-library")).OAuth2Client());
   return {
     /** @param {string} credential */
     async verifyIdToken(credential) {
       // The library skips the audience check when it is given none, so a
       // missing client id has to stop here.
       if (!googleClientId) throw unavailable(NOT_CONFIGURED, { code: "google_not_configured" });
-      return toIdentity(await readClaims(client, credential, googleClientId));
+      return toIdentity(await readClaims(await getClient(), credential, googleClientId));
     },
   };
 }
