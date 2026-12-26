@@ -16,6 +16,7 @@ const Channel = z.looseObject({
   name: z.string().nullish(),
   is_private: z.boolean().default(false),
   is_archived: z.boolean().default(false),
+  is_ext_shared: z.boolean().default(false),
   is_member: z.boolean().optional(), // left out of some replies, where it follows from the call itself
 });
 const Message = z.looseObject({
@@ -99,6 +100,7 @@ const toChannel = (channel) => ({
   name: channel.name || channel.id,
   isPrivate: channel.is_private,
   isArchived: channel.is_archived,
+  isShared: channel.is_ext_shared, // with another company, not between workspaces of the same one
   isMember: channel.is_member !== false,
 });
 

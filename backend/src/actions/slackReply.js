@@ -127,8 +127,8 @@ export async function rejectReply(ctx, { user, principals, sessionId, actionId }
 }
 
 /**
- * Post exactly `text`, once. Who is in the channel is checked again right
- * before, because it may have changed since the draft was made.
+ * Post exactly `text`, once. Who can read the channel is checked again right
+ * before: members come and go, and a private channel can be made public.
  */
 export async function approveReply(ctx, { user, principals, sessionId, actionId, text }) {
   const action = await requireOwn(ctx, { user, principals, sessionId, actionId });
@@ -155,7 +155,7 @@ async function refuse(ctx, { action, user, audience }) {
   if (!audience.isChecked) {
     await addEvent(ctx.db, action.id, "audience_unchecked", user.id);
     // Not a 5xx: nothing was posted, and the client treats a 5xx as "it may have been".
-    throw conflict("Nothing was posted: Slack didn't say who is in this channel. Try again in a minute.", "audience_unchecked");
+    throw conflict("Nothing was posted: Slack didn't say who can read this channel. Try again in a minute.", "audience_unchecked");
   }
   const row = await moveAction(ctx, {
     id: action.id,
@@ -217,7 +217,7 @@ function assertSendable(text) {
 }
 
 const DECIDED = {
-  blocked: "This draft is blocked, because someone in the channel can't see a document it uses.",
+  blocked: "This draft is blocked, because not everyone who can read the channel may see the documents it uses.",
   sending: "This reply is already being posted.",
   sent: "This reply was already posted.",
   rejected: "This draft was already rejected.",

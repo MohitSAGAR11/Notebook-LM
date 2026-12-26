@@ -30,7 +30,7 @@ test("a draft answers the thread with the requester's own access, and posts noth
   assert.equal(action.status, "proposed");
   assert.equal(action.draft, "Ten days carry over [1].\n\nSources:\n[1] Leave policy");
   assert.deepEqual([action.channelName, action.threadTs, action.isSimulated], ["hr", THREAD, false]);
-  assert.deepEqual(action.audience, { ok: true, blockedDocuments: [], unknownMembers: 0 });
+  assert.deepEqual(action.audience, { ok: true, reason: null, blockedDocuments: [], unknownMembers: 0 });
   assert.deepEqual(await eventsOf(db, action.id), ["proposed"]);
   assert.deepEqual(o.slack.state.posted, []);
 });
@@ -68,7 +68,7 @@ test("one member who can't see a cited document blocks the reply, without saying
   const o = await office(db);
   const action = await propose(o, "ada", [o.open, o.adaOnly]);
   assert.equal(action.status, "blocked");
-  assert.deepEqual(action.audience, { ok: false, blockedDocuments: ["Salary bands"], unknownMembers: 0 });
+  assert.deepEqual(action.audience, { ok: false, reason: "members", blockedDocuments: ["Salary bands"], unknownMembers: 0 });
   assert.doesNotMatch(JSON.stringify(action), /ben/i);
   await assert.rejects(approve(o, action), status(409));
   assert.deepEqual(o.slack.state.posted, []);
@@ -89,7 +89,7 @@ test("a passage the model saw but didn't cite counts as well", async () => {
 
   assert.deepEqual(action.citations.map((c) => c.title), ["Leave policy"]);
   assert.equal(action.status, "blocked");
-  assert.deepEqual(action.audience, { ok: false, blockedDocuments: ["Salary bands"], unknownMembers: 0 });
+  assert.deepEqual(action.audience, { ok: false, reason: "members", blockedDocuments: ["Salary bands"], unknownMembers: 0 });
   await assert.rejects(approve(o, action), status(409));
   assert.deepEqual(o.slack.state.posted, []);
 });
@@ -110,7 +110,7 @@ test("a passage that is gone by the time it is looked up blocks the reply", asyn
   const gone = { title: "Replaced", chunks: [{ id: "00000000-0000-4000-8000-000000000000" }] };
   const action = await propose(o, "ada", [o.open], { alsoSent: [gone] });
   assert.equal(action.status, "blocked");
-  assert.deepEqual(action.audience, { ok: false, blockedDocuments: [], unknownMembers: 0 });
+  assert.deepEqual(action.audience, { ok: false, reason: null, blockedDocuments: [], unknownMembers: 0 });
   await assert.rejects(approve(o, action), status(409));
 
   // Without an answer from Slack a draft waits for the check at approval, which couldn't know about the lost passage.
@@ -132,7 +132,7 @@ test("a member without a known email blocks it too", async () => {
   o.slack.state.channels.C1.members.push("U3");
   const action = await propose(o);
   assert.equal(action.status, "blocked");
-  assert.deepEqual(action.audience, { ok: false, blockedDocuments: [], unknownMembers: 1 });
+  assert.deepEqual(action.audience, { ok: false, reason: "members", blockedDocuments: [], unknownMembers: 1 });
 });
 
 test("the audience check fails on a deleted document and on any Slack error", async () => {
@@ -140,7 +140,7 @@ test("the audience check fails on a deleted document and on any Slack error", as
   const check = (documentIds) => checkAudience(o.ctx, { source: o.source, channelId: "C1", documentIds });
   assert.equal((await check([o.open.id])).ok, true);
   assert.equal((await check([o.open.id, "00000000-0000-4000-8000-000000000000"])).ok, false);
-  for (const method of ["conversations.members", "users.info", "auth.test"]) {
+  for (const method of ["conversations.info", "conversations.members", "users.info", "auth.test"]) {
     o.slack.next(method, () => o.slack.fail("missing_scope"));
     const result = await check([o.open.id]);
     assert.deepEqual([result.ok, result.isChecked], [false, false], method);

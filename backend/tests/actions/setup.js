@@ -6,9 +6,10 @@ import { connect, HR, say, ts, workspace } from "../slack/setup.js";
 export const THREAD = ts(0);
 const CARRY = "Up to ten unused vacation days carry over into the next year.";
 
-/** Ada and Ben are in #hr, which has a question about vacation days. */
+/** Ada and Ben are in #hr, a private channel with a question about vacation days. */
 export async function office(db, overrides = {}) {
   const slack = workspace();
+  slack.state.channels.C1.isPrivate = true; // publicChannel.test.js covers the other case
   const { ctx, source } = await connect(db, slack, overrides);
   await syncSlackSource(ctx, source);
   const files = await addSource(db, { connector: "upload", name: "Files" });

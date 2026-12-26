@@ -50,8 +50,9 @@ export function createFakeSlack({ users = {}, channels = {}, maxPerPage = 200 } 
     "conversations.info": (params) => {
       const channel = channelOf(params);
       if (!channel || (channel.isPrivate && !channel.members.includes(BOT_USER))) return fail("channel_not_found");
-      const { name, members, isPrivate = false, isArchived = false } = channel;
-      return json({ ok: true, channel: { id: params.channel, name, is_private: isPrivate, is_archived: isArchived, is_member: members.includes(BOT_USER) } });
+      const { name, members, isPrivate = false, isArchived = false, isShared = false } = channel;
+      const flags = { is_private: isPrivate, is_archived: isArchived, is_ext_shared: isShared, is_member: members.includes(BOT_USER) };
+      return json({ ok: true, channel: { id: params.channel, name, ...flags } });
     },
     "conversations.members": (params) => {
       const channel = channelOf(params);

@@ -151,5 +151,8 @@ export const toAction = (row) => ({
 });
 
 /** Null means it couldn't be checked yet; approving checks again either way. */
-const toAudience = (check) =>
-  check?.isChecked ? { ok: check.ok, blockedDocuments: check.blockedDocuments, unknownMembers: check.unknownMembers } : null;
+const toAudience = (check) => {
+  if (!check?.isChecked) return null;
+  const { ok, reason = null, blockedDocuments, unknownMembers } = check;
+  return { ok, reason, blockedDocuments, unknownMembers };
+};

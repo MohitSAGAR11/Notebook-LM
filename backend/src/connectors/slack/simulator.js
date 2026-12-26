@@ -4,8 +4,14 @@ import { SlackError } from "./client.js";
 
 const BOT = Object.freeze({ userId: "demo-bot", botId: null });
 
+/** Where the demo company talks about pay, suppliers and money. The rest are public, as in most workspaces. */
+const PRIVATE_CHANNELS = new Set(["C0PEOPLE", "C0PURCHASING", "C0FINCLOSE", "C0LEADERSHIP"]);
+
 let demoCorpus;
 const readDemo = () => (demoCorpus ??= loadCorpus());
+
+/** The demo's counterpart of COMPANY_DOMAINS: everyone in its Slack has an address there. */
+export const demoDomain = () => readDemo().company.domain;
 
 /**
  * The demo company's Slack: same interface as `createSlackClient`, no network.
@@ -66,4 +72,4 @@ function toMessages({ messages, threadTs }, idByName) {
   return messages.map(({ ts, user, text }) => ({ ts, thread_ts: threadTs, user: idByName.get(user) ?? user, text }));
 }
 
-const toChannel = ({ id, name }) => ({ id, name, isPrivate: false, isArchived: false, isMember: true });
+const toChannel = ({ id, name }) => ({ id, name, isPrivate: PRIVATE_CHANNELS.has(id), isArchived: false, isShared: false, isMember: true });

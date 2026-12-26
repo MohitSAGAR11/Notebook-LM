@@ -20,7 +20,7 @@ ctx = {
   db,        // src/db/client.js: query(sql, params) -> { rows, rowCount }, tx(fn), exec(sql)
   embedder,  // embedQuery(text) -> number[384], embedTexts(texts) -> number[][]
   reranker,  // score(query, texts) -> number[] raw cross-encoder logits, higher is better
-  llm,       // isConfigured() -> bool, complete({ messages, maxTokens, temperature, purpose }) -> { text, provider, model }
+  llm,       // isConfigured() -> bool, complete({ messages, maxTokens, temperature, purpose, isVisitor }) -> { text, provider, model }
   google,    // verifyIdToken(credential) -> { sub, email, emailVerified, name, picture, hostedDomain }
   driveClientFor,  // (source) -> Drive client
   slackClientFor,  // (source) -> Slack client; the simulator for demo sources
@@ -32,7 +32,7 @@ ctx = {
 
 | Module | Exports |
 |---|---|
-| `auth/principals.js` | `principalsForEmail(ctx, email)`, `visibleTo(alias, param)`, `assertPrincipals`, `normalizeEmail`, `isAdmin` |
+| `auth/principals.js` | `principalsForEmail(ctx, email)`, `visibleTo(alias, param)`, `assertPrincipals`, `normalizeEmail`, `isAdmin`, `isVisitor` |
 | `auth/middleware.js` | `attachUser(ctx)` sets `req.user` (or null), `req.principals` and `req.sessionId`; `requireUser`, `requireAdmin`, `requireWriter` (blocks demo personas) |
 | `search/searchChunks.js` | `searchChunks(ctx, { principals, query, limit = 5, candidates = 20 })` -> `{ passages, candidates, timings }` |
 | `ingest/chunker.js` | `chunkSections(sections)` -> `[{ text, heading, page, hash }]` |
@@ -99,11 +99,11 @@ JSON, `Authorization: Bearer <token>`. Errors are `{ error: string, code?: strin
 | `POST /api/chat` `{ question, history }` | signed in | chat response |
 | `GET /api/documents` | signed in | `{ documents: [Document] }` |
 | `GET /api/documents/:id` | signed in | `{ document, passages: [{ id, index, heading, page, text }] }` |
-| `POST /api/documents` multipart `file` | writer | `{ document }` |
+| `POST /api/documents` multipart `file` | writer | 201 `{ document }`; one upload at a time per person |
 | `DELETE /api/documents/:id` | owner of an upload | 204 |
-| `GET /api/sources` | admin | `{ sources: [Source] }` |
-| `POST /api/sources/drive` `{ name, folderId, serviceAccountJson? }` | admin | `{ source }` |
-| `POST /api/sources/slack` `{ name, botToken? }` | admin | `{ source }` |
+| `GET /api/sources` | admin | `{ sources: [Source], serviceAccountEmail? }` |
+| `POST /api/sources/drive` `{ name, folderId, serviceAccountJson? }` | admin | 201 `{ source, serviceAccountEmail }` |
+| `POST /api/sources/slack` `{ name, botToken? }` | admin | 201 `{ source }` |
 | `POST /api/sources/:id/sync` | admin | `{ source }` after the sync |
 | `DELETE /api/sources/:id` | admin | 204 |
 | `POST /api/slack/events` | Slack, signed | 200 within 3 seconds |
@@ -116,6 +116,8 @@ JSON, `Authorization: Bearer <token>`. Errors are `{ error: string, code?: strin
 | `POST /api/conflicts/:id/status` `{ status }` | admin | `{ conflict }` |
 | `GET /api/quality` | signed in | `{ versions: [...], leak, conflicts, generatedAt }` |
 | `GET /api/gaps` | signed in | `{ gaps: [{ question, count, lastAskedAt }], isSample }` |
+
+Codes a client may act on: `rate_limited`, `invalid_input`, `llm_unavailable`, `database_missing`, `google_not_configured`, `email_taken`, `upload_busy`, `upload_limit`, `file_too_large`, `unsupported_type`, `already_connected`.
 
 ### Shapes
 
@@ -134,12 +136,19 @@ ChatResponse = {
            timings: { rewriteMs, embedMs, searchMs, rerankMs, generateMs, totalMs },
            candidates: [{ chunkId, title, heading, vectorRank, textRank, rrfScore, rerankScore, isUsed }] }
 }
+// score: the raw reranker score, or the merged search score without a reranker. For ordering, not a percentage.
+// isUsed: the passage was given to the model, or shown when there was none. Not the same as cited.
 
 Conflict = { id, topic, summary, stage: "candidate" | "confirmed", status, detectedAt, newer: "a" | "b" | null,
              a: { documentId, title, url, updatedAt, claim, text }, b: { ...same } }
 
 Action = { id, kind, status, isSimulated, channelId, channelName, threadTs, threadExcerpt, question, draft, approvedText,
-           citations, audience: { ok, blockedDocuments: [title], unknownMembers: number }, sentAt, error, createdAt }
+           citations, audience: { ok, reason, blockedDocuments: [title], unknownMembers: number }, sentAt, error, createdAt }
+// audience is null when Slack couldn't be asked; approving checks again.
+// audience.reason: null | "members" | "public_channel"
+//   members: someone in the channel can't see a document, or has no known email (unknownMembers)
+//   public_channel: people outside the channel can read it too, and a document isn't open to the whole company
+//   null with ok false: a passage behind the draft has gone, so it can't be checked any more
 
 Quality.versions[] = { version, kind, label, createdAt, gitSha, metrics }
   retrieval metrics: { hitRate5, mrr, questions, latencyMsP50, latencyMsP95 }

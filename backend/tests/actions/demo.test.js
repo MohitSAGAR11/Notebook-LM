@@ -36,6 +36,10 @@ const threadIn = async (who, name) => {
   const channel = (await listActions(ctx, who)).channels.find((c) => c.name === name);
   return channel && { sourceId: channel.sourceId, channelId: channel.id, threadTs: channel.threads[0].ts };
 };
+const threadAbout = async (who, name, pattern) => {
+  const channel = (await listActions(ctx, who)).channels.find((c) => c.name === name);
+  return { sourceId: channel.sourceId, channelId: channel.id, threadTs: channel.threads.find((t) => pattern.test(t.excerpt)).ts };
+};
 
 test("a demo visitor can draft and approve, and nothing leaves the server", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", async () => assert.fail("the demo must not call Slack"));
@@ -44,7 +48,7 @@ test("a demo visitor can draft and approve, and nothing leaves the server", asyn
   const fake = answers([await documentNamed("returns-policy")]);
   const action = await proposeReply(ctx, { ...intern, ...thread }, fake);
   assert.equal(action.isSimulated, true);
-  assert.deepEqual([action.status, action.audience], ["proposed", { ok: true, blockedDocuments: [], unknownMembers: 0 }]);
+  assert.deepEqual([action.status, action.audience], ["proposed", { ok: true, reason: null, blockedDocuments: [], unknownMembers: 0 }]);
   assert.ok(fake.asked[0].question.includes("?"));
 
   const sent = await approveReply(ctx, { ...intern, actionId: action.id, text: "Yes, with a fee." });
@@ -52,12 +56,28 @@ test("a demo visitor can draft and approve, and nothing leaves the server", asyn
   assert.equal(fetch.mock.callCount(), 0);
 });
 
-test("a restricted document blocks a demo reply in a wider channel", async () => {
+test("in the public #support channel the late return can be answered, the account on hold can't", async () => {
+  const intern = await persona("intern");
+  const late = await threadAbout(intern, "support", /late|return/i);
+  const answered = await proposeReply(ctx, { ...intern, ...late }, answers([await documentNamed("returns-policy")]));
+  assert.deepEqual([answered.status, answered.audience.reason], ["proposed", null]);
+
   const finance = await persona("finance");
-  const thread = await threadIn(finance, "support");
-  const action = await proposeReply(ctx, { ...finance, ...thread }, answers([await documentNamed("budget-2026")]));
-  assert.equal(action.status, "blocked");
-  assert.equal(action.audience.blockedDocuments.length, 1);
+  const onHold = await threadAbout(finance, "support", /hold/i);
+  const blocked = await proposeReply(ctx, { ...finance, ...onHold }, answers([await documentNamed("credit-control-procedure")]));
+  assert.deepEqual([blocked.status, blocked.audience], [
+    "blocked",
+    { ok: false, reason: "public_channel", blockedDocuments: ["Credit Control Procedure"], unknownMembers: 0 },
+  ]);
+});
+
+test("a private demo channel may discuss what all its members can see", async () => {
+  const hr = await persona("hr");
+  const thread = await threadIn(hr, "people-team");
+  const guide = await proposeReply(ctx, { ...hr, ...thread }, answers([await documentNamed("hr-casework-guide")]));
+  assert.deepEqual([guide.status, guide.audience.reason], ["proposed", null]);
+  const managersOnly = await proposeReply(ctx, { ...hr, ...thread }, answers([await documentNamed("performance-improvement-guide")]));
+  assert.deepEqual([managersOnly.status, managersOnly.audience.reason], ["blocked", "members"]); // one member isn't a manager
 });
 
 test("demo people see only their own demo channels", async () => {

@@ -15,11 +15,13 @@ beforeEach(async () => {
   await resetDb(db);
   o = await office(db, { llm: createFakeLlm(["Ten days carry over [1]."]) });
   const app = express();
+  app.set("trust proxy", "loopback");
   app.use(express.json());
   app.use(async (req, _res, next) => {
     // Stands in for attachUser: who is signed in comes from a test header.
     const name = req.get("x-test-user");
     Object.assign(req, name ? await o.as(name) : { user: null, principals: [] });
+    if (req.get("x-test-demo")) req.user = { ...req.user, isDemo: true };
     next();
   });
   app.use("/api", actionRoutes(o.ctx));
@@ -30,10 +32,10 @@ beforeEach(async () => {
 });
 afterEach(() => new Promise((resolve) => server.close(resolve)));
 
-async function call(method, path, { as, body } = {}) {
+async function call(method, path, { as, body, headers = {} } = {}) {
   const response = await fetch(`http://127.0.0.1:${server.address().port}/api${path}`, {
     method,
-    headers: { "content-type": "application/json", ...(as && { "x-test-user": as }) },
+    headers: { "content-type": "application/json", ...(as && { "x-test-user": as }), ...headers },
     body: body && JSON.stringify(body),
   });
   return { status: response.status, body: await response.json() };
@@ -90,4 +92,14 @@ test("too many drafts in a row are slowed down, one person at a time", async () 
   const limited = await send("ada");
   assert.deepEqual([limited.status, limited.body.code], [429, "rate_limited"]);
   assert.equal((await send("ben")).status, 400);
+});
+
+test("switching between demo people doesn't give a visitor more drafts", async () => {
+  const send = (as, address, isDemo = true) =>
+    call("POST", "/actions/slack-reply", { as, body: {}, headers: { "x-forwarded-for": address, ...(isDemo && { "x-test-demo": "1" }) } });
+  const people = ["ada", "ben", "eve"];
+  for (let i = 0; i < 10; i += 1) assert.equal((await send(people[i % 3], "203.0.113.7")).status, 400);
+  for (const as of people) assert.equal((await send(as, "203.0.113.7")).status, 429, as);
+  assert.equal((await send("ada", "198.51.100.4")).status, 400, "another visitor");
+  assert.equal((await send("ada", "203.0.113.7", false)).status, 400, "a real account at the same address");
 });

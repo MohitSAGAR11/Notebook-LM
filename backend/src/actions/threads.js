@@ -5,9 +5,12 @@ const MAX_THREADS = 200;
 /** Demo people are shared by every visitor, so they never get near a real workspace. */
 const connectorsFor = (user) => (user.isDemo ? ["demo"] : ["slack", "demo"]);
 
-/** SQL condition: this document is that thread. Demo and synced threads store the same metadata. */
+/** SQL condition: a thread of that channel, for one source. Demo and synced threads store the same metadata. */
+export const isThreadIn = (alias, channelId) => `(${alias}.kind = 'thread' and ${alias}.metadata->>'channelId' = ${channelId})`;
+
+/** SQL condition: this document is that thread. */
 export const isThread = (alias, channelId, threadTs) =>
-  `(${alias}.kind = 'thread' and ${alias}.metadata->>'channelId' = ${channelId} and ${alias}.metadata->>'threadTs' = ${threadTs})`;
+  `(${isThreadIn(alias, channelId)} and ${alias}.metadata->>'threadTs' = ${threadTs})`;
 
 /** @returns {Promise<{ source: object, documentId: string, channel: { id: string, name: string } } | null>} */
 export async function findThread(ctx, { user, principals, sourceId, channelId, threadTs }) {

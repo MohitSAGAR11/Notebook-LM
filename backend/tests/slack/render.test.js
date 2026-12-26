@@ -84,3 +84,31 @@ test("a very long message doesn't push the question out", () => {
   assert.ok(question.length <= 1000);
   assert.match(question, /So who approves it\?$/);
 });
+
+test("text made to be slow to read isn't", () => {
+  const size = 200 * 1024;
+  const hostile = {
+    spaces: `a?${" ".repeat(size)}b`,
+    linesOfOneSpace: `a?${"\n ".repeat(size / 2)}b`,
+    spacesThenLine: `a?${`${" ".repeat(size / 2)}\n`.repeat(2)}b`,
+    unclosedMentions: `a? ${"<@U1|".repeat(size / 5)}`,
+    unclosedTags: `a? ${"<".repeat(size)}`,
+    names: `a? ${"<@U".repeat(size / 3)}`,
+  };
+  for (const [name, text] of Object.entries(hostile)) {
+    const messages = [say("U1", 0, text)];
+    const started = performance.now();
+    mentionedUserIds(messages);
+    const thread = render(messages);
+    questionIn(thread);
+    const ms = performance.now() - started;
+    assert.ok(ms < 1000, `${name} took ${Math.round(ms)} ms`);
+  }
+});
+
+test("a blank line inside a message goes, a single line break and its spaces stay", () => {
+  const body = (text) => render([say("U1", 0, text)]).text.split("): ")[1];
+  assert.equal(body("one?  \n\t \r\n   two"), "one?\ntwo");
+  assert.equal(body("one?\n\n\n\ntwo"), "one?\ntwo");
+  assert.equal(body("one? \n  two   three"), "one? \n  two   three");
+});

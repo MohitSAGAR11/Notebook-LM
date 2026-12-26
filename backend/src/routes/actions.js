@@ -16,12 +16,12 @@ const ProposeBody = z.object({ sourceId: z.uuid(), channelId: SlackId, threadTs:
 const EditBody = z.object({ draft: z.string().max(MAX_TEXT) });
 const ApproveBody = z.object({ text: z.string().max(MAX_TEXT) });
 
-/** Visitors share the demo accounts, so count them by address as well. */
-const perPerson = (req) => (req.user.isDemo ? `${req.user.id}:${ipKeyGenerator(req.ip)}` : req.user.id);
+/** A demo visitor is an address, whichever person they view as: switching must not give them a fresh allowance. */
+const visitorKey = (req) => (req.user.isDemo ? `demo:${ipKeyGenerator(req.ip)}` : `user:${req.user.id}`);
 
 export function actionRoutes(ctx) {
   const router = Router();
-  const limited = (limit, message) => rateLimited({ windowMs: WINDOW_MS, limit, message, keyGenerator: perPerson });
+  const limited = (limit, message) => rateLimited({ windowMs: WINDOW_MS, limit, message, keyGenerator: visitorKey });
   const draftLimit = limited(MAX_DRAFTS, "That's a lot of drafts at once. Wait a few minutes and try again.");
   const changeLimit = limited(MAX_CHANGES, "Too many changes at once. Wait a few minutes and try again.");
   const who = (req) => ({ user: req.user, principals: req.principals, sessionId: req.sessionId });

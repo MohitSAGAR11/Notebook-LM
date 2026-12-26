@@ -8,7 +8,7 @@ const MIN_CHARS = 40; // shorter threads without a question are "thanks" and "lu
 /** Messages people wrote. Everything else (joins, topic changes, tombstones) is system noise. */
 export const CONTENT_SUBTYPES = new Set([undefined, "file_share", "me_message", "thread_broadcast", "bot_message"]);
 
-const MENTION = /<@([UW][A-Z0-9]+)(?:\|[^>]*)?>/g;
+const MENTION = /<@([UW][A-Z0-9]+)(?:\|[^<>]*)?>/g; // without "<" in the label, unclosed ones would be read again and again
 
 /** Messages posted by this app: never indexed, so it can't cite its own answers. */
 export const isOwnMessage = (message, self) =>
@@ -92,9 +92,13 @@ function toLine(message, people) {
   const isPerson = Boolean(message.user) && !message.bot_id && message.subtype !== "bot_message";
   const name = people.get(message.user)?.name ?? (isPerson ? "Someone" : message.username || "App");
   // A blank line starts the next message, so one message must not contain any.
-  const text = plainText(message.text ?? "", people).replace(/\s*\n\s*\n\s*/g, "\n");
+  const text = withoutBlankLines(plainText(message.text ?? "", people));
   return { ts: message.ts, name: oneLine(name), text, isPerson };
 }
+
+/** One pass over each run of whitespace. A pattern with two line breaks in it takes minutes on a long run of spaces. */
+const withoutBlankLines = (text) =>
+  text.replace(/\s+/g, (run) => (run.indexOf("\n") === run.lastIndexOf("\n") ? run : "\n"));
 
 function isChatter(lines) {
   const said = lines.filter((line) => line.isPerson).map((line) => line.text).join(" ");
