@@ -11,13 +11,27 @@
  *   admin                 files whose permissions could not be read
  */
 
+const PRINTABLE_ASCII = /^[\x21-\x7e]+$/;
+const GMAIL_DOMAINS = ["gmail.com", "googlemail.com"];
+
 /** @returns {string | null} lower-cased email, or null when it isn't one */
 export function normalizeEmail(raw) {
-  const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
-  return /^[^\s@]+@[^\s@]+$/.test(email) ? email : null;
+  const email = typeof raw === "string" ? raw.trim() : "";
+  // Checked before lower-casing: some non-ASCII letters lower-case into ASCII
+  // ones (the Kelvin sign becomes "k"), which would match another person.
+  if (!PRINTABLE_ASCII.test(email)) return null;
+  return /^[^@]+@[^@]+$/.test(email) ? email.toLowerCase() : null;
 }
 
-export const isAdminEmail = (config, email) => config.adminEmails.includes(email);
+/** Google guarantees who holds an address only for Gmail and Workspace accounts. */
+function isVouchedByGoogle(email, hostedDomain) {
+  const domain = email.split("@")[1];
+  return GMAIL_DOMAINS.includes(domain) || hostedDomain === domain;
+}
+
+/** @param {{ email: string, hostedDomain?: string | null }} person */
+export const isAdmin = (config, { email, hostedDomain }) =>
+  config.adminEmails.includes(email) && isVouchedByGoogle(email, hostedDomain);
 
 /**
  * @param {{ db: import("../db/client.js").Queryable, config: any }} ctx
@@ -44,7 +58,7 @@ export async function principalsForEmail({ db, config }, rawEmail) {
     ...memberships.map((row) => row.principal),
     ...(isDomainMember ? [`domain:${domain}`] : []),
     ...(isPersona ? [] : ["anyone"]),
-    ...(!isPersona && isAdminEmail(config, email) ? ["admin"] : []),
+    ...(!isPersona && isAdmin(config, { email, hostedDomain: user?.hosted_domain }) ? ["admin"] : []),
   ];
 }
 

@@ -32,7 +32,7 @@ ctx = {
 
 | Module | Exports |
 |---|---|
-| `auth/principals.js` | `principalsForEmail(ctx, email)`, `visibleTo(alias, param)`, `assertPrincipals`, `normalizeEmail`, `isAdminEmail` |
+| `auth/principals.js` | `principalsForEmail(ctx, email)`, `visibleTo(alias, param)`, `assertPrincipals`, `normalizeEmail`, `isAdmin` |
 | `auth/middleware.js` | `attachUser(ctx)` sets `req.user` (or null) and `req.principals`; `requireUser`, `requireAdmin`, `requireWriter` (blocks demo personas) |
 | `search/searchChunks.js` | `searchChunks(ctx, { principals, query, limit = 5, candidates = 20 })` -> `{ passages, candidates, timings }` |
 | `ingest/chunker.js` | `chunkSections(sections)` -> `[{ text, heading, page, hash }]` |
@@ -79,7 +79,7 @@ ctx = {
 | `group:<email>` | a source recorded the membership |
 | `slack-channel:<team>/<channel>` | a source recorded the membership |
 | `anyone` | every real account; never demo personas, so public visitors can't reach real files |
-| `admin` | the email is in `ADMIN_EMAILS` |
+| `admin` | the email is in `ADMIN_EMAILS`, and is a Gmail address or matches Google's `hd` claim |
 
 Link-only sharing (Drive `allowFileDiscovery: false`) is not treated as `anyone`: people with the link can open the file, but search must not reveal it to others.
 

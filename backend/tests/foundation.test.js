@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
-import { assertPrincipals, principalsForEmail, visibleTo } from "../src/auth/principals.js";
+import { assertPrincipals, normalizeEmail, principalsForEmail, visibleTo } from "../src/auth/principals.js";
 import { createDb } from "../src/db/client.js";
 import { migrate } from "../src/db/migrate.js";
 import { SecretBox } from "../src/lib/crypto.js";
@@ -51,12 +51,29 @@ test("a matching address alone does not grant the company domain", async () => {
 test("admins come from config, and personas are never admin or anyone", async () => {
   const config = testConfig({ ADMIN_EMAILS: "boss@x.com,ivy@demo.example" });
   const ctx = testCtx({ db, config });
+  await addUser(db, { email: "boss@x.com", hostedDomain: "x.com" });
   await addUser(db, { email: "ivy@demo.example", personaKey: "intern" });
   assert.ok((await principalsForEmail(ctx, "boss@x.com")).includes("admin"));
   assert.deepEqual((await principalsForEmail(ctx, "ivy@demo.example")).sort(), [
     "domain:demo.example",
     "user:ivy@demo.example",
   ]);
+});
+
+test("an admin address counts only when Google vouches for who holds it", async () => {
+  const config = testConfig({ ADMIN_EMAILS: "boss@x.com,owner@gmail.com" });
+  const ctx = testCtx({ db, config });
+  // A personal Google account opened with a company address: no Workspace claim.
+  await addUser(db, { email: "boss@x.com" });
+  assert.ok(!(await principalsForEmail(ctx, "boss@x.com")).includes("admin"));
+  assert.ok((await principalsForEmail(ctx, "owner@gmail.com")).includes("admin"));
+});
+
+test("look-alike letters never turn into someone else's address", async () => {
+  assert.equal(normalizeEmail("mi\u212Ae@x.com"), null); // Kelvin sign lower-cases to "k"
+  assert.equal(normalizeEmail("m\u0131ke@x.com"), null);
+  assert.equal(normalizeEmail("mike\u0000@x.com"), null);
+  assert.equal(normalizeEmail(" Mike@X.com "), "mike@x.com");
 });
 
 test("an unusable email matches nothing", async () => {
