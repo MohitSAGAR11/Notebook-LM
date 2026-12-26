@@ -109,7 +109,7 @@ test("me needs a session: none, bad, expired and deleted all get 401", async () 
   const token = await app.tokenFor(user);
   const key = new TextEncoder().encode(testConfig().sessionSecret);
   const claims = (now) =>
-    new SignJWT({}).setProtectedHeader({ alg: "HS256" }).setSubject(user.id).setIssuer("company-brain")
+    new SignJWT({ sid: randomUUID() }).setProtectedHeader({ alg: "HS256" }).setSubject(user.id).setIssuer("company-brain")
       .setAudience("company-brain-api").setIssuedAt(now).setExpirationTime(now + 60);
   const nowS = Math.floor(Date.now() / 1000);
   assert.equal((await app.call("/me", { token: await claims(nowS).sign(key) })).status, 200);

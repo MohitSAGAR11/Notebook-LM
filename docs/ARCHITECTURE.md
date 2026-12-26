@@ -33,7 +33,7 @@ ctx = {
 | Module | Exports |
 |---|---|
 | `auth/principals.js` | `principalsForEmail(ctx, email)`, `visibleTo(alias, param)`, `assertPrincipals`, `normalizeEmail`, `isAdmin` |
-| `auth/middleware.js` | `attachUser(ctx)` sets `req.user` (or null) and `req.principals`; `requireUser`, `requireAdmin`, `requireWriter` (blocks demo personas) |
+| `auth/middleware.js` | `attachUser(ctx)` sets `req.user` (or null), `req.principals` and `req.sessionId`; `requireUser`, `requireAdmin`, `requireWriter` (blocks demo personas) |
 | `search/searchChunks.js` | `searchChunks(ctx, { principals, query, limit = 5, candidates = 20 })` -> `{ passages, candidates, timings }` |
 | `ingest/chunker.js` | `chunkSections(sections)` -> `[{ text, heading, page, hash }]` |
 | `ingest/extract.js` | `extractSections({ buffer, mimeType, fileName })` -> `[{ heading, page, text }]` |
@@ -156,5 +156,5 @@ Personas: `intern`, `hr`, `finance`, `ceo`. They are read-only, and see only the
 
 - **Exact vector search.** Add HNSW with iterative scan only past about 50k chunks; filtering after an approximate search can drop results.
 - **Memory.** Embedder + reranker measured 163 MB resident together, so both fit a 512 MB server. Embedded Postgres (PGlite) peaked at about 1.15 GB, so it is for local use only and production requires `DATABASE_URL`.
-- **Sessions are Bearer tokens,** because the frontend and API are on different sites and third-party cookies are blocked in some browsers. A token carries only the user id.
+- **Sessions are Bearer tokens,** because the frontend and API are on different sites and third-party cookies are blocked in some browsers. A token carries the user id and a random session id, never permissions: those are read from the database on every request. The session id has one job: visitors share the demo accounts, so each browser session sees and changes only its own demo drafts. Signing in again, or switching the demo person, starts a new session. Real accounts see their drafts from any session.
 - **`backend/eval/`, not a top-level `eval/`,** so the server can seed the demo when only `backend/` is deployed.

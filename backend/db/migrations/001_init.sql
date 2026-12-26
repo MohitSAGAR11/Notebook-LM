@@ -122,6 +122,7 @@ create table actions (
                  check (status in ('proposed', 'blocked', 'sending', 'sent', 'rejected', 'failed')),
   is_simulated   boolean not null default false,
   requested_by   uuid not null references users(id) on delete cascade,
+  session_id     text, -- demo personas only: visitors share those accounts
   source_id      uuid not null references sources(id) on delete cascade,
   channel_id     text not null,
   channel_name   text,
@@ -130,7 +131,7 @@ create table actions (
   question       text not null,
   draft          text not null,
   approved_text  text,
-  cited_document_ids uuid[] not null default '{}',
+  used_document_ids uuid[] not null default '{}', -- every document the draft may reveal, cited or not
   citations      jsonb not null default '[]',
   audience_check jsonb,
   approved_by    uuid references users(id) on delete set null,

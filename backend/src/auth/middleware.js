@@ -13,30 +13,33 @@ const isPublicPath = (path) => path === "/config" || path.startsWith("/auth/");
  * Sets `req.user` (the contract's `User`, or null when signed out) and
  * `req.principals`. Both are read from the database on every request, so a
  * removed grant, membership or account counts from the next request on.
+ * `req.sessionId` says which sign-in this is and never decides access.
  */
 export function attachUser(ctx) {
   return async (req, res, next) => {
     req.user = null;
     req.principals = [];
+    req.sessionId = null;
     res.set("Cache-Control", "no-store"); // answers depend on who asks
 
     const header = req.get("authorization");
     if (!header || isPublicPath(req.path)) return next();
 
-    const row = await userForHeader(ctx, header);
+    const { row, sessionId } = await signedIn(ctx, header);
+    req.sessionId = sessionId;
     req.user = toPublicUser(ctx.config, row);
     req.principals = await principalsForEmail(ctx, row.email);
     next();
   };
 }
 
-async function userForHeader(ctx, header) {
+async function signedIn(ctx, header) {
   const token = BEARER.exec(header)?.[1];
-  const userId = token ? await readSessionToken(ctx, token) : null;
-  const row = userId ? await findUserById(ctx, userId) : null;
+  const session = token ? await readSessionToken(ctx, token) : null;
+  const row = session ? await findUserById(ctx, session.userId) : null;
   if (!row) throw unauthorized(SESSION_OVER);
   if (row.persona_key && !ctx.config.demoMode) throw unauthorized("The demo is switched off. Sign in with Google instead.");
-  return row;
+  return { row, sessionId: session.sessionId };
 }
 
 export function requireUser(req, _res, next) {
