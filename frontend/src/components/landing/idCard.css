@@ -1,0 +1,111 @@
+.landing {
+  overflow-x: clip;
+}
+
+/* ── Identity card art ──────────────────────────────────────────── */
+
+.id-card__arc--top {
+  top: -18px;
+  left: 0;
+}
+.id-card__arc--side {
+  top: 17px;
+  right: 17px;
+  z-index: -1;
+}
+.id-card__badge {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: -4px 0 40px -54px;
+  border-radius: 50%;
+  background: var(--orange);
+  color: var(--orange-ink);
+}
+
+.doc-art {
+  position: relative;
+  width: 240px;
+  height: 284px;
+  border-radius: var(--r-l);
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 20% 110%, #c9461b 0%, transparent 60%), var(--orange);
+  isolation: isolate;
+}
+.doc-art__page {
+  position: absolute;
+  left: 28px;
+  top: 40px;
+  width: 152px;
+  height: 200px;
+  display: grid;
+  align-content: start;
+  gap: 11px;
+  padding: 22px 18px;
+  border-radius: var(--r-m);
+  background: #fff;
+  transform: rotate(-5deg);
+  box-shadow: 0 18px 30px -12px rgba(80, 20, 0, 0.55);
+}
+/* The document this person can't open: it stays in the dark, behind the other. */
+.doc-art__locked {
+  position: absolute;
+  right: 18px;
+  top: 62px;
+  display: grid;
+  justify-items: end;
+  width: 140px;
+  height: 180px;
+  padding: 16px 14px;
+  border-radius: var(--r-m);
+  background: #3a1405;
+  color: rgba(255, 255, 255, 0.72);
+  transform: rotate(7deg);
+}
+.doc-art__line {
+  display: block;
+  width: 100%;
+  height: 7px;
+  border-radius: 4px;
+  background: #ebe6e3;
+}
+.doc-art__line--hit {
+  background: var(--lime);
+}
+.doc-art__ask {
+  position: absolute;
+  top: 22px;
+  right: 14px;
+  padding: 7px 11px;
+  border-radius: var(--r-m) var(--r-m) 2px var(--r-m);
+  background: var(--card-ink);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+}
+.doc-art__source {
+  position: absolute;
+  right: 14px;
+  bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 8px;
+  border-radius: var(--r-m);
+  background: var(--card-ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  line-height: 1.2;
+}
+.doc-art__source em {
+  display: block;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--muted);
+}

@@ -1,0 +1,156 @@
+/* ── Actions ────────────────────────────────────────────────────── */
+
+.pg-threads {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  border: 0;
+}
+.pg-thread {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--r-m);
+  cursor: pointer;
+  transition: background-color 200ms var(--ease);
+}
+.pg-thread:hover {
+  background: var(--plate);
+}
+.pg-thread:has(input:checked) {
+  background: var(--plate-strong);
+}
+.pg-thread:has(input:focus-visible) {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.pg-thread input {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--orange);
+}
+.pg-thread input:focus-visible {
+  outline: none;
+}
+.pg-thread__text {
+  display: grid;
+  gap: 4px;
+}
+.pg-thread__excerpt {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.pg-thread__author {
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+.pg-quote {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--r-m);
+  background: var(--plate);
+}
+.pg-quote figcaption {
+  color: var(--muted);
+  font-size: var(--tiny);
+  font-weight: 500;
+}
+.pg-quote blockquote {
+  color: var(--ink-soft);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pg-consequence {
+  max-width: 44em;
+  color: var(--ink-soft);
+  font-size: var(--small);
+  line-height: 1.5;
+}
+
+.pg-cite summary,
+.pg-disclosure > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.pg-cite summary::-webkit-details-marker,
+.pg-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.pg-cites .pg-cite summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.pg-cite summary::after,
+.pg-disclosure > summary::after {
+  content: "+";
+  color: var(--orange);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.pg-cite[open] summary::after,
+.pg-disclosure[open] > summary::after {
+  content: "\2212";
+}
+.pg-source .pg-cite summary,
+.pg-past .pg-cite summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--ink-soft);
+  font-size: var(--small);
+}
+.pg-failures {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 8px;
+  font-size: var(--small);
+}
+.pg-cite__heading {
+  display: block;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.pg-cite__body {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 14px 36px;
+}
+.pg-cite__text {
+  max-width: 44em;
+  color: var(--ink-soft);
+  font-size: var(--small);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pg-past,
+.pg-source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 10px;
+  padding: 22px 0;
+}
+.pg-source > .pg-conflict__head,
+.pg-source > .alert {
+  width: 100%;
+}
+.pg-past__title {
+  font-size: var(--body-l);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.pg-past__error {
+  color: var(--alarm);
+  font-size: var(--small);
+}
