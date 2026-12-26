@@ -1,0 +1,161 @@
+import { randomUUID } from "node:crypto";
+import { assertPrincipals } from "../auth/principals.js";
+import { conflictsForDocuments } from "../conflicts/read.js";
+import { suggestionsFor } from "../demo/suggestions.js";
+import { searchChunks } from "../search/searchChunks.js";
+import { resolveCitations, toCitation } from "./citations.js";
+import { dependsOnHistory, rewriteQuestion } from "./followUp.js";
+import { preparedKey, readPrepared, savePrepared } from "./prepared.js";
+import { buildAnswerMessages, isNoAnswer } from "./prompt.js";
+import { logQuery } from "./queryLog.js";
+import { createTracker } from "./tracker.js";
+
+/** Below this the best passage is off-topic. Raw cross-encoder logit; override with MIN_RERANK_SCORE. */
+export const DEFAULT_MIN_RERANK_SCORE = -4;
+
+const ANSWER_MAX_TOKENS = 1024;
+const ANSWER_TEMPERATURE = 0.1;
+const MAX_EARLIER_QUESTIONS = 2;
+
+// One wording for every refusal, so it never hints that a hidden document exists.
+export const REFUSAL = "I couldn't find an answer to that in the documents you can see.";
+export const PASSAGES_ONLY = "I can't write an answer right now because no language model is available. These are the closest passages I found.";
+
+const DEFAULT_DEPS = { searchChunks, conflictsForDocuments, suggestionsFor };
+
+/**
+ * Answer from the documents this person may see, and from nothing else.
+ * @param {object} ctx see docs/ARCHITECTURE.md
+ * @param {{ user: object, principals: string[], question: string, history?: { role: "user" | "assistant", content: string }[] }} input
+ * @param {Partial<typeof DEFAULT_DEPS>} [deps] replaced in tests
+ * @returns {Promise<object>} the contract's ChatResponse
+ */
+export async function answerQuestion(ctx, { user, principals, question, history = [] }, deps = {}) {
+  assertPrincipals(principals);
+  const services = { ...DEFAULT_DEPS, ...deps };
+  const tracker = createTracker();
+  const id = randomUUID();
+  const log = (entry) => logQuery(ctx, { id, user, question, ...tracker.snapshot(), ...entry });
+  try {
+    const result = await preparedOrFresh(ctx, { user, principals, question, history }, services, tracker);
+    const documentIds = [...new Set(result.citations.map((citation) => citation.documentId))];
+    const conflicts = await conflictNotices(ctx, { principals, documentIds }, services);
+    await log({ outcome: result.status, rewritten: result.rewritten, topScore: result.topScore, citedDocumentIds: documentIds });
+    return toResponse({ id, result, conflicts, cost: tracker.snapshot() });
+  } catch (err) {
+    await log({ outcome: "error" });
+    throw err;
+  }
+}
+
+async function preparedOrFresh(ctx, asked, services, tracker) {
+  const key = await preparedKey(ctx, asked, services.suggestionsFor);
+  if (!key) return answerFresh(ctx, asked, services, tracker);
+
+  const saved = await readPrepared(ctx, key);
+  if (saved) return { ...saved, isPrepared: true };
+
+  // The conversation is left out, so a visitor can't shape an answer that others will be served.
+  const result = await answerFresh(ctx, { ...asked, history: [] }, services, tracker);
+  // Access or content may have changed while the model was writing.
+  const isCurrent = result.status === "answered" && (await preparedKey(ctx, asked, services.suggestionsFor)) === key;
+  if (isCurrent) await savePrepared(ctx, key, result);
+  return result;
+}
+
+async function answerFresh(ctx, { principals, question, history }, services, tracker) {
+  const isFollowUp = dependsOnHistory(question, history);
+  const rewritten = isFollowUp ? await tryRewrite(ctx, { question, history }, tracker) : null;
+  const { passages, candidates, timings } = await services.searchChunks(ctx, { principals, query: rewritten ?? question });
+  tracker.addSearch(timings);
+
+  const topScore = bestRerankScore(passages);
+  const found = { rewritten, topScore, model: null };
+  if (passages.length === 0 || isOffTopic(ctx.config, topScore)) {
+    return { ...found, ...refusal, candidates: toTrace(candidates, []) };
+  }
+
+  const earlierQuestions = isFollowUp ? questionsIn(history) : [];
+  const reply = await tryGenerate(ctx, { question, rewritten, earlierQuestions, passages }, tracker);
+  const outcome = reply ? readReply(reply.text, passages) : passagesOnly(passages);
+  return { ...found, model: reply?.model ?? null, ...outcome, candidates: toTrace(candidates, passages) };
+}
+
+const refusal = Object.freeze({ status: "refused", answer: REFUSAL, citations: [] });
+
+const passagesOnly = (passages) => ({ status: "passages", answer: PASSAGES_ONLY, citations: passages.map(toCitation) });
+
+function readReply(text, passages) {
+  if (isNoAnswer(text)) return refusal;
+  const { answer, cited } = resolveCitations(text, passages);
+  if (cited.length > 0) return { status: "answered", answer, citations: cited.map(toCitation) };
+  console.warn("[answer] the reply cited no passage we sent, so it was not shown");
+  return refusal;
+}
+
+function bestRerankScore(passages) {
+  const scores = passages.map((passage) => passage.rerankScore).filter(Number.isFinite);
+  return scores.length > 0 ? Math.max(...scores) : null;
+}
+
+/** Without a rerank score there is nothing to judge by, so the model decides. */
+const isOffTopic = (config, topScore) => topScore !== null && topScore < (config.minRerankScore ?? DEFAULT_MIN_RERANK_SCORE);
+
+const questionsIn = (history) =>
+  history
+    .filter((turn) => turn.role === "user")
+    .slice(-MAX_EARLIER_QUESTIONS)
+    .map((turn) => turn.content);
+
+async function tryRewrite(ctx, { question, history }, tracker) {
+  if (!ctx.llm.isConfigured()) return null;
+  try {
+    return await tracker.llmCall("rewriteMs", () => rewriteQuestion(ctx, { question, history }));
+  } catch (err) {
+    console.warn(`[answer] searching with the original question, rewriting failed: ${err.message}`);
+    return null;
+  }
+}
+
+async function tryGenerate(ctx, input, tracker) {
+  if (!ctx.llm.isConfigured()) return null;
+  const messages = buildAnswerMessages(input);
+  try {
+    return await tracker.llmCall("generateMs", () =>
+      ctx.llm.complete({ messages, maxTokens: ANSWER_MAX_TOKENS, temperature: ANSWER_TEMPERATURE, purpose: "answer" }),
+    );
+  } catch (err) {
+    console.warn(`[answer] showing passages instead of an answer: ${err.message}`);
+    return null;
+  }
+}
+
+async function conflictNotices(ctx, { principals, documentIds }, { conflictsForDocuments: findConflicts }) {
+  if (documentIds.length === 0) return [];
+  try {
+    return await findConflicts(ctx, { principals, documentIds });
+  } catch (err) {
+    console.error(`[answer] could not look up conflicts: ${err.message}`);
+    return [];
+  }
+}
+
+/** `isUsed`: the passage was given to the model, or shown when there was none. */
+function toTrace(candidates, passages) {
+  const used = new Set(passages.map((passage) => passage.chunkId));
+  return candidates.map(({ chunkId, title, heading, vectorRank, textRank, rrfScore, rerankScore }) => ({
+    chunkId,
+    title,
+    heading: heading ?? null,
+    vectorRank,
+    textRank,
+    rrfScore,
+    rerankScore,
+    isUsed: used.has(chunkId),
+  }));
+}
+
+function toResponse({ id, result, conflicts, cost }) {
+  const { status, answer, citations, rewritten, model, candidates, isPrepared = false } = result;
+  return { id, status, answer, citations, conflicts, trace: { rewritten, ...cost, model, isPrepared, candidates } };
+}

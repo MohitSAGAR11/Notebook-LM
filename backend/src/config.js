@@ -44,6 +44,8 @@ const EnvSchema = z.object({
   GROQ_MODEL: optionalText,
   GEMINI_API_KEY: optionalText,
   GEMINI_MODEL: optionalText,
+  OLLAMA_MODEL: optionalText, // local development only
+  OLLAMA_URL: z.string().default("http://127.0.0.1:11434"),
   LLM_DAILY_LIMITS: optionalText, // JSON, e.g. {"openrouter":50,"groq":100}
 });
 
@@ -87,6 +89,7 @@ export function loadConfig(env = process.env) {
       openrouter: { apiKey: e.OPENROUTER_API_KEY, model: e.OPENROUTER_MODEL },
       groq: { apiKey: e.GROQ_API_KEY, model: e.GROQ_MODEL },
       gemini: { apiKey: e.GEMINI_API_KEY, model: e.GEMINI_MODEL },
+      ollama: { url: e.OLLAMA_URL, model: e.OLLAMA_MODEL },
       dailyLimits: parseLimits(e.LLM_DAILY_LIMITS),
     }),
   });
