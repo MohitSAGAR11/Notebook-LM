@@ -91,6 +91,11 @@ Put the key file on one line with:
 node -e "console.log(JSON.stringify(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))))" path/to/key.json
 ```
 
+**Two settings decide who gets in, so check them twice:**
+
+- `ADMIN_EMAILS` works only for a Gmail address, or a Google Workspace account whose company Google confirms. A personal Google account that was opened with a company address (for example `you@company.com` without Workspace) signs in as an ordinary person.
+- `COMPANY_DOMAINS` gives everyone with a verified address at that domain every file shared with the whole domain. Never put a public mail provider such as `gmail.com` in it.
+
 Keep `ENCRYPTION_KEY` the same from then on. If it changes, saved keys can't be opened and each source has to be connected again.
 
 ## 7. Connect the folder

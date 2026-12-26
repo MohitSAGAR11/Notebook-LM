@@ -59,10 +59,13 @@ function toHttpError(err) {
 const uploadMessage = (err) =>
   err.code === "LIMIT_FILE_SIZE" ? "That file is over the size limit." : "The upload couldn't be read.";
 
+/** The stack and code only: a database error also carries `detail`, which can quote stored rows. */
+const describe = (err) => [err.code, err.stack ?? err.message ?? String(err), err.cause?.message].filter(Boolean).join(" | ");
+
 // Express recognises error handlers by their four parameters.
 function errorHandler(err, req, res, _next) {
   const known = toHttpError(err);
-  if (!known || known.status >= 500) console.error(`[http] ${req.method} ${req.path}`, err);
+  if (!known || known.status >= 500) console.error(`[http] ${req.method} ${req.path} ${describe(err)}`);
   if (res.headersSent) return res.end();
   res
     .status(known?.status ?? 500)
