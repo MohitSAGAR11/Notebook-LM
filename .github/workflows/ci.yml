@@ -1,8 +1,7 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  push: # every branch: the landing page says every commit is checked for leaks
   pull_request:
 
 permissions:
