@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
-import { answerQuestion } from "../../src/answer/answerQuestion.js";
+import { answerQuestion, VISITORS_USED_UP } from "../../src/answer/answerQuestion.js";
 import { NO_ANSWER } from "../../src/answer/prompt.js";
+import { createLlm } from "../../src/llm/gateway.js";
 import { createTestDb, resetDb } from "../helpers/db.js";
-import { createFakeLlm, testCtx } from "../helpers/fakes.js";
+import { createFakeLlm, testConfig, testCtx } from "../helpers/fakes.js";
 import { addDocument, addSource, addUser } from "../helpers/seed.js";
 
 const QUESTION = "What is the hotel limit in London?";
@@ -106,6 +107,28 @@ test("nothing is saved when access changes while the model is writing", async ()
   };
   await answerQuestion(testCtx({ db, llm }), { ...intern, question: QUESTION }, deps);
   assert.equal(await saved(), 0);
+});
+
+test("prepared answers outlive the visitors' share of the model quota", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  await add("Travel policy", [HOTEL]);
+  const config = testConfig({ OPENROUTER_API_KEY: "k", LLM_DAILY_LIMITS: '{"openrouter":2}' }); // the visitors' share is 1
+  let sent = 0;
+  const fetchImpl = async () => {
+    sent += 1;
+    return Response.json({ choices: [{ message: { content: "180 pounds [1]." } }] });
+  };
+  const llm = createLlm({ config, db, now: () => new Date(), fetchImpl });
+  const askLive = (person, question) => answerQuestion(testCtx({ db, llm, config }), { ...person, question }, deps);
+
+  assert.equal((await askLive(intern, QUESTION)).status, "answered");
+  const typed = await askLive(intern, "How much is a hotel room in London?");
+  assert.deepEqual([typed.status, typed.answer, typed.trace.llmCalls], ["passages", VISITORS_USED_UP, 0]);
+  const prepared = await askLive(intern, QUESTION);
+  assert.deepEqual([prepared.status, prepared.trace.isPrepared, sent], ["answered", true, 1]);
+
+  const known = { ...intern, user: { ...intern.user, isDemo: false, personaKey: null, isAdmin: true } };
+  assert.equal((await askLive(known, QUESTION)).status, "answered");
 });
 
 test("only answered replies are saved", async () => {

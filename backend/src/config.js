@@ -48,6 +48,7 @@ const EnvSchema = z.object({
   OLLAMA_MODEL: optionalText, // local development only
   OLLAMA_URL: z.string().default("http://127.0.0.1:11434"),
   LLM_DAILY_LIMITS: optionalText, // JSON, e.g. {"openrouter":50,"groq":100}
+  LLM_VISITOR_SHARE_PERCENT: optionalText.pipe(z.coerce.number().int().min(0).max(100).optional()),
 });
 
 /**
@@ -94,6 +95,7 @@ export function loadConfig(env = process.env) {
       gemini: { apiKey: e.GEMINI_API_KEY, model: e.GEMINI_MODEL },
       ollama: { url: e.OLLAMA_URL, model: e.OLLAMA_MODEL },
       dailyLimits: parseLimits(e.LLM_DAILY_LIMITS),
+      visitorSharePercent: e.LLM_VISITOR_SHARE_PERCENT,
     }),
   });
 }

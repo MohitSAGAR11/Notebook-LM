@@ -22,7 +22,7 @@ const reply = (content, extra = {}) => () => Response.json({ model: "served-mode
 const failure = (status, body = { error: { message: "nope" } }) => () => Response.json(body, { status });
 
 /** A gateway over scripted replies, keyed by provider host. */
-function gateway(script, { env = KEYS, timeoutMs, database = db } = {}) {
+function gateway(script, { env = KEYS, timeoutMs, database = db, visitorSharePercent } = {}) {
   const calls = [];
   const fetchImpl = async (url, init) => {
     const host = new URL(url).host;
@@ -30,7 +30,9 @@ function gateway(script, { env = KEYS, timeoutMs, database = db } = {}) {
     calls.push({ name, url, headers: init.headers, body: JSON.parse(init.body) });
     return script[name]();
   };
-  const llm = createLlm({ config: testConfig(env), db: database, now: () => day, fetchImpl, timeoutMs });
+  const base = testConfig(env);
+  const config = { ...base, llm: { ...base.llm, ...(visitorSharePercent === undefined ? {} : { visitorSharePercent }) } };
+  const llm = createLlm({ config, db: database, now: () => day, fetchImpl, timeoutMs });
   return { llm, calls, names: () => calls.map((c) => c.name) };
 }
 
@@ -46,6 +48,11 @@ function assertNoSecrets(text) {
   for (const key of Object.values(KEYS)) assert.ok(!text.includes(key), `leaked ${key}`);
   assert.doesNotMatch(text, /confidential prompt/);
 }
+
+const dbDown = async () => {
+  throw new Error("db down");
+};
+const brokenDb = { query: dbDown, tx: dbDown };
 
 const ask = (llm) => llm.complete({ messages: MESSAGES, purpose: "answer" });
 const usage = async () => (await db.query("select provider, model, day::text, requests, failures from llm_usage order by provider, day")).rows;
@@ -171,10 +178,9 @@ test("a limit of 0 switches a provider off, and every provider used up is a 503"
 
 test("a database failure while counting is logged and the answer still comes", async (t) => {
   const logs = captureLogs(t);
-  const broken = { query: async () => { throw new Error("db down"); } };
-  const { llm } = gateway({ openrouter: reply("ok") }, { database: broken });
+  const { llm } = gateway({ openrouter: reply("ok") }, { database: brokenDb });
   assert.equal((await ask(llm)).text, "ok");
-  assert.match(logs(), /\[llm\] could not read usage[\s\S]*\[llm\] could not count usage/);
+  assert.match(logs(), /\[llm\] could not count usage for openrouter: db down/);
 });
 
 test("without any key it reports itself as not configured and throws a 503", async () => {

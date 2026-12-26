@@ -34,6 +34,14 @@ export const isAdmin = (config, { email, hostedDomain }) =>
   config.adminEmails.includes(email) && isVouchedByGoogle(email, hostedDomain);
 
 /**
+ * Someone the company doesn't know: a demo persona, or a stranger with a Google
+ * account. Visitors get the same answers but share a smaller part of the free
+ * language model quota.
+ */
+export const isVisitor = (config, { email, isDemo, isAdmin: isAnAdmin }) =>
+  Boolean(isDemo) || !(isAnAdmin || config.companyDomains.includes(String(email).split("@").at(-1)));
+
+/**
  * @param {{ db: import("../db/client.js").Queryable, config: any }} ctx
  * @param {string} rawEmail must already be verified by Google, Slack or the demo seed
  * @returns {Promise<string[]>} empty when the email is unusable, which matches nothing

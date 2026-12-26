@@ -8,12 +8,16 @@ export function createTracker() {
   let llmCalls = 0;
 
   return {
-    /** Time one model call and count it, whether it works or not. */
+    /** Time one model call and count it, whether it works or not, unless nothing was sent. */
     async llmCall(step, work) {
       const callStartedAt = performance.now();
-      llmCalls += 1;
       try {
-        return await work();
+        const reply = await work();
+        llmCalls += 1;
+        return reply;
+      } catch (err) {
+        if (err.requestsSent !== 0) llmCalls += 1;
+        throw err;
       } finally {
         timings = { ...timings, [step]: Math.round(performance.now() - callStartedAt) };
       }

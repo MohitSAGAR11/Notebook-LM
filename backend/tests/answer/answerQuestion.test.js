@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
-import { answerQuestion, PASSAGES_ONLY, REFUSAL } from "../../src/answer/answerQuestion.js";
+import { answerQuestion, DEFAULT_MIN_RERANK_SCORE, VISITORS_USED_UP, PASSAGES_ONLY, REFUSAL } from "../../src/answer/answerQuestion.js";
 import { NO_ANSWER } from "../../src/answer/prompt.js";
 import { createTestDb, resetDb } from "../helpers/db.js";
 import { createFakeLlm, testConfig, testCtx } from "../helpers/fakes.js";
@@ -29,8 +29,8 @@ const add = (title, passages, principals = [EVERYONE]) => addDocument(db, { sour
 const lastLog = async () => (await db.query("select * from query_log order by created_at desc limit 1")).rows[0];
 
 /** Ask as a person who can see everything shared with the company. */
-async function ask(question, { replies, llm = createFakeLlm(replies), history, deps, principals = [EVERYONE], ...ctx } = {}) {
-  const response = await answerQuestion(testCtx({ db, llm, ...ctx }), { user, principals, question, history }, { conflictsForDocuments: async () => [], ...deps });
+async function ask(question, { replies, llm = createFakeLlm(replies), history, deps, principals = [EVERYONE], as = user, ...ctx } = {}) {
+  const response = await answerQuestion(testCtx({ db, llm, ...ctx }), { user: as, principals, question, history }, { conflictsForDocuments: async () => [], ...deps });
   return { response, requests: llm.requests };
 }
 
@@ -163,6 +163,68 @@ for (const [name, llm] of [
     assert.equal(response.citations[0].text, HOTEL);
   });
 }
+
+test("the default threshold refuses only below it", async () => {
+  await add("Travel policy", [HOTEL]);
+  const scoring = (score) => ({ reranker: { score: async (_query, texts) => texts.map(() => score) }, config: testConfig({ RERANK_ENABLED: "true" }) });
+  const lowestAnswerable = await ask("What is the hotel limit in London?", scoring(-9.04)); // measured on the eval set
+  assert.equal(lowestAnswerable.response.status, "answered");
+  const below = await ask("What is the hotel limit in London?", scoring(DEFAULT_MIN_RERANK_SCORE - 0.01));
+  assert.deepEqual([below.response.status, below.requests.length], ["refused", 0]);
+});
+
+test("model calls by personas and strangers are marked as visitor use, rewriting included", async () => {
+  await add("Travel policy", [HOTEL]);
+  const persona = { ...user, isDemo: true, personaKey: "intern" };
+  const options = { history: HISTORY, replies: ["What is the hotel limit in London?", "180 pounds [1]."] };
+  const demo = await ask("Is that the hotel limit in London?", { ...options, as: persona });
+  const stranger = await ask("Is that the hotel limit in London?", options);
+  const admin = await ask("Is that the hotel limit in London?", { ...options, as: { ...user, isAdmin: true } });
+  assert.deepEqual(demo.requests.map((r) => [r.purpose, r.isVisitor]), [["rewrite", true], ["answer", true]]);
+  assert.deepEqual(stranger.requests.map((r) => r.isVisitor), [true, true]);
+  assert.deepEqual(admin.requests.map((r) => r.isVisitor), [false, false]);
+});
+
+test("a used-up visitor share shows passages, says why and counts no call", async (t) => {
+  captureLogs(t);
+  await add("Travel policy", [HOTEL]);
+  const used = Object.assign(new Error("used up"), { code: "llm_visitor_share_used", requestsSent: 0 });
+  const { response } = await ask("What about the hotel limit in London?", { llm: createFakeLlm([used]), history: HISTORY });
+  assert.deepEqual([response.status, response.answer, response.trace.llmCalls], ["passages", VISITORS_USED_UP, 0]);
+  assert.equal(response.citations[0].text, HOTEL);
+  assert.deepEqual([(await lastLog()).outcome, (await lastLog()).llm_calls], ["passages", 0]);
+});
+
+const noReranker = {
+  config: testConfig({ RERANK_ENABLED: "false", MIN_RERANK_SCORE: "100" }), // the threshold must not matter
+  reranker: { score: async () => assert.fail("the reranker is off") },
+};
+
+test("without a reranker the model decides what is off-topic", async () => {
+  await add("Travel policy", [HOTEL]);
+  const { response, requests } = await ask("Which printer cartridges fit upstairs?", { ...noReranker, replies: [NO_ANSWER] });
+  assert.deepEqual([response.status, response.answer, response.citations, requests.length], ["refused", REFUSAL, [], 1]);
+  assert.equal((await lastLog()).top_score, null);
+});
+
+test("without a reranker nothing visible is still refused without a call", async () => {
+  await add("Board minutes", [HOTEL], ["user:ceo@x.com"]);
+  const { response, requests } = await ask("What is the hotel limit in London?", noReranker);
+  assert.deepEqual([response.status, response.trace.candidates, requests.length], ["refused", [], 0]);
+});
+
+test("without a reranker or a model the passages come in search order with their search score", async () => {
+  await add("Travel policy", [HOTEL]);
+  await add("Canteen", ["Lunch is served from noon."]);
+  const llm = { requests: [], isConfigured: () => false };
+  const { response } = await ask("What is the hotel limit in London?", { ...noReranker, llm });
+  assert.deepEqual([response.status, response.answer], ["passages", PASSAGES_ONLY]);
+  assert.equal(response.citations[0].text, HOTEL);
+  const scores = response.citations.map((c) => c.score);
+  assert.ok(scores.every(Number.isFinite));
+  assert.deepEqual(scores, response.trace.candidates.map((c) => c.rrfScore));
+  assert.ok(response.trace.candidates.every((c) => c.rerankScore === null && c.isUsed));
+});
 
 test("conflicts are looked up for the cited documents with the reader's own principals", async () => {
   const cited = await add("Travel policy", [HOTEL]);

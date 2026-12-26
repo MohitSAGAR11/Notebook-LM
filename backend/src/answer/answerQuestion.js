@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { assertPrincipals } from "../auth/principals.js";
+import { assertPrincipals, isVisitor as isVisitorTo } from "../auth/principals.js";
 import { conflictsForDocuments } from "../conflicts/read.js";
 import { suggestionsFor } from "../demo/suggestions.js";
+import { VISITOR_SHARE_USED } from "../llm/gateway.js";
 import { searchChunks } from "../search/searchChunks.js";
 import { resolveCitations, toCitation } from "./citations.js";
 import { dependsOnHistory, rewriteQuestion } from "./followUp.js";
@@ -13,10 +14,11 @@ import { createTracker } from "./tracker.js";
 /**
  * Below this the best passage is off-topic, so refuse without spending an LLM call.
  * Raw cross-encoder logit; override with MIN_RERANK_SCORE. Set where the eval set
- * refuses no answerable question: wrongly refusing costs more than one call, and
- * the model still declines when the passages don't answer.
+ * refuses no answerable question (the lowest scores -9.04) and still 2 of the 10
+ * unanswerable ones: wrongly refusing costs more than one call, and the model
+ * still declines when the passages don't answer.
  */
-export const DEFAULT_MIN_RERANK_SCORE = -9;
+export const DEFAULT_MIN_RERANK_SCORE = -9.5;
 
 const ANSWER_MAX_TOKENS = 1024;
 const ANSWER_TEMPERATURE = 0.1;
@@ -25,6 +27,8 @@ const MAX_EARLIER_QUESTIONS = 2;
 // One wording for every refusal, so it never hints that a hidden document exists.
 export const REFUSAL = "I couldn't find an answer to that in the documents you can see.";
 export const PASSAGES_ONLY = "I can't write an answer right now because no language model is available. These are the closest passages I found.";
+export const VISITORS_USED_UP =
+  "Visitors have used up today's written answers, so I can't write one. These are the closest passages I found. In the demo, the suggested questions may still have a prepared answer.";
 
 const DEFAULT_DEPS = { searchChunks, conflictsForDocuments, suggestionsFor };
 
@@ -68,9 +72,10 @@ async function preparedOrFresh(ctx, asked, services, tracker) {
   return result;
 }
 
-async function answerFresh(ctx, { principals, question, history }, services, tracker) {
+async function answerFresh(ctx, { user, principals, question, history }, services, tracker) {
+  const isVisitor = isVisitorTo(ctx.config, user);
   const isFollowUp = dependsOnHistory(question, history);
-  const rewritten = isFollowUp ? await tryRewrite(ctx, { question, history }, tracker) : null;
+  const rewritten = isFollowUp ? await tryRewrite(ctx, { question, history, isVisitor }, tracker) : null;
   const { passages, candidates, timings } = await services.searchChunks(ctx, { principals, query: rewritten ?? question });
   tracker.addSearch(timings);
 
@@ -81,14 +86,15 @@ async function answerFresh(ctx, { principals, question, history }, services, tra
   }
 
   const earlierQuestions = isFollowUp ? questionsIn(history) : [];
-  const reply = await tryGenerate(ctx, { question, rewritten, earlierQuestions, passages }, tracker);
-  const outcome = reply ? readReply(reply.text, passages) : passagesOnly(passages);
+  const messages = buildAnswerMessages({ question, rewritten, earlierQuestions, passages });
+  const { reply, notice } = await tryGenerate(ctx, { messages, isVisitor }, tracker);
+  const outcome = reply ? readReply(reply.text, passages) : passagesOnly(passages, notice);
   return { ...found, model: reply?.model ?? null, ...outcome, candidates: toTrace(candidates, passages) };
 }
 
 const refusal = Object.freeze({ status: "refused", answer: REFUSAL, citations: [] });
 
-const passagesOnly = (passages) => ({ status: "passages", answer: PASSAGES_ONLY, citations: passages.map(toCitation) });
+const passagesOnly = (passages, notice) => ({ status: "passages", answer: notice, citations: passages.map(toCitation) });
 
 function readReply(text, passages) {
   if (isNoAnswer(text)) return refusal;
@@ -112,26 +118,25 @@ const questionsIn = (history) =>
     .slice(-MAX_EARLIER_QUESTIONS)
     .map((turn) => turn.content);
 
-async function tryRewrite(ctx, { question, history }, tracker) {
+async function tryRewrite(ctx, input, tracker) {
   if (!ctx.llm.isConfigured()) return null;
   try {
-    return await tracker.llmCall("rewriteMs", () => rewriteQuestion(ctx, { question, history }));
+    return await tracker.llmCall("rewriteMs", () => rewriteQuestion(ctx, input));
   } catch (err) {
     console.warn(`[answer] searching with the original question, rewriting failed: ${err.message}`);
     return null;
   }
 }
 
-async function tryGenerate(ctx, input, tracker) {
-  if (!ctx.llm.isConfigured()) return null;
-  const messages = buildAnswerMessages(input);
+/** @returns {Promise<{ reply?: { text: string, model: string }, notice?: string }>} the notice says why there is no reply */
+async function tryGenerate(ctx, { messages, isVisitor }, tracker) {
+  if (!ctx.llm.isConfigured()) return { notice: PASSAGES_ONLY };
   try {
-    return await tracker.llmCall("generateMs", () =>
-      ctx.llm.complete({ messages, maxTokens: ANSWER_MAX_TOKENS, temperature: ANSWER_TEMPERATURE, purpose: "answer" }),
-    );
+    const request = { messages, maxTokens: ANSWER_MAX_TOKENS, temperature: ANSWER_TEMPERATURE, purpose: "answer", isVisitor };
+    return { reply: await tracker.llmCall("generateMs", () => ctx.llm.complete(request)) };
   } catch (err) {
     console.warn(`[answer] showing passages instead of an answer: ${err.message}`);
-    return null;
+    return { notice: err.code === VISITOR_SHARE_USED ? VISITORS_USED_UP : PASSAGES_ONLY };
   }
 }
 
