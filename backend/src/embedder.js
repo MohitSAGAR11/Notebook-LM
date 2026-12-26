@@ -8,10 +8,14 @@ export const EMBEDDING_DIMENSIONS = 384;
 const ONNX_MODEL = "Xenova/all-MiniLM-L6-v2";
 const BATCH_SIZE = 16; // bounds peak memory on a 512 MB server
 
-/** Keeps ONNX Runtime from holding on to large arenas; shared with the reranker. */
+/**
+ * ONNX Runtime settings for a small server, shared with the reranker. No large
+ * memory arenas, and one thread: by default it starts one per host core, and on
+ * a tenth of a CPU they spin against each other (measured 5 times slower).
+ */
 export const SMALL_SESSION = Object.freeze({
   dtype: "q8",
-  session_options: { enableCpuMemArena: false },
+  session_options: { enableCpuMemArena: false, intraOpNumThreads: 1, interOpNumThreads: 1 },
 });
 
 const clean = (text) => text.replace(/\s+/g, " ").trim();
