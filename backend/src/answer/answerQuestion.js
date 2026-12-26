@@ -10,8 +10,13 @@ import { buildAnswerMessages, isNoAnswer } from "./prompt.js";
 import { logQuery } from "./queryLog.js";
 import { createTracker } from "./tracker.js";
 
-/** Below this the best passage is off-topic. Raw cross-encoder logit; override with MIN_RERANK_SCORE. */
-export const DEFAULT_MIN_RERANK_SCORE = -4;
+/**
+ * Below this the best passage is off-topic, so refuse without spending an LLM call.
+ * Raw cross-encoder logit; override with MIN_RERANK_SCORE. Set where the eval set
+ * refuses no answerable question: wrongly refusing costs more than one call, and
+ * the model still declines when the passages don't answer.
+ */
+export const DEFAULT_MIN_RERANK_SCORE = -9;
 
 const ANSWER_MAX_TOKENS = 1024;
 const ANSWER_TEMPERATURE = 0.1;
