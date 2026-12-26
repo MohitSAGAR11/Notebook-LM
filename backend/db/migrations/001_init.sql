@@ -100,6 +100,7 @@ create table conflicts (
   confidence  real,
   stage       text not null check (stage in ('candidate', 'confirmed')), -- candidate: local model only
   status      text not null default 'open' check (status in ('open', 'resolved', 'dismissed')),
+  is_sample   boolean not null default false, -- seeded for the demo, shown to demo personas
   detected_at timestamptz not null default now(),
   decided_by  uuid references users(id) on delete set null,
   decided_at  timestamptz,

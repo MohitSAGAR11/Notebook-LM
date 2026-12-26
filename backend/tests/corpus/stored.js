@@ -1,6 +1,6 @@
 import { principalsForEmail, visibleTo } from "../../src/auth/principals.js";
 
-const TABLES = ["sources", "users", "principal_members", "documents", "document_acl", "chunks", "query_log"];
+const TABLES = ["sources", "users", "principal_members", "documents", "document_acl", "chunks", "conflicts", "query_log"];
 
 /** Every row of every table the seed may write, as sorted text. */
 export async function snapshot(db) {

@@ -139,7 +139,9 @@ ChatResponse = {
 // score: the raw reranker score, or the merged search score without a reranker. For ordering, not a percentage.
 // isUsed: the passage was given to the model, or shown when there was none. Not the same as cited.
 
-Conflict = { id, topic, summary, stage: "candidate" | "confirmed", status, detectedAt, newer: "a" | "b" | null,
+// Always only between documents the reader can open. confirmed: shown to all of them. candidate (local model only,
+// mostly false alarms): admins. isSample: planted in the demo company, found by the scan, shown to demo personas.
+Conflict = { id, topic, summary, stage: "candidate" | "confirmed", status, isSample, detectedAt, newer: "a" | "b" | null,
              a: { documentId, title, url, updatedAt, claim, text }, b: { ...same } }
 
 Action = { id, kind, status, isSimulated, channelId, channelName, threadTs, threadExcerpt, question, draft, approvedText,
@@ -150,6 +152,7 @@ Action = { id, kind, status, isSimulated, channelId, channelName, threadTs, thre
 //   public_channel: people outside the channel can read it too, and a document isn't open to the whole company
 //   null with ok false: a passage behind the draft has gone, so it can't be checked any more
 
+// version: "v1" | "v2" | "v2-small"; v2-small is v2 without the reranker, as the free server runs it
 Quality.versions[] = { version, kind, label, createdAt, gitSha, metrics }
   retrieval metrics: { hitRate5, mrr, questions, latencyMsP50, latencyMsP95 }
   answers metrics:   { faithfulness, correctRefusals, questions }

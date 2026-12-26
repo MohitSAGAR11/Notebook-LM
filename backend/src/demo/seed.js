@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { loadCorpus, loadQuestions } from "../../eval/loadCorpus.js";
 import { ingestDocument, removeDocument } from "../ingest/ingestDocument.js";
 import { savePeople } from "./people.js";
+import { readFoundConflicts, saveSampleConflicts } from "./sampleConflicts.js";
 import { saveSampleGaps } from "./sampleGaps.js";
 
 const SETUP_LOCK = 728_118; // arbitrary, shared by every instance of this app
@@ -12,12 +13,18 @@ const SETUP_LOCK = 728_118; // arbitrary, shared by every instance of this app
  * the demo source, the reserved company domain and rows marked as samples.
  * @param {object} ctx see docs/ARCHITECTURE.md
  * @param {{ ingest?: typeof ingestDocument, remove?: typeof removeDocument, corpus?: ReturnType<typeof loadCorpus>,
- *           questions?: ReturnType<typeof loadQuestions> }} [options] replaced in tests
+ *           questions?: ReturnType<typeof loadQuestions>, foundConflicts?: string[] }} [options] replaced in tests and evaluations
  * @returns {Promise<{ sourceId: string, stats: { added: number, updated: number, removed: number, unchanged: number, embedded: number, restricted: number } }>}
  */
 export async function seedDemo(
   ctx,
-  { ingest = ingestDocument, remove = removeDocument, corpus = loadCorpus(), questions = loadQuestions() } = {},
+  {
+    ingest = ingestDocument,
+    remove = removeDocument,
+    corpus = loadCorpus(),
+    questions = loadQuestions(),
+    foundConflicts = readFoundConflicts(),
+  } = {},
 ) {
   // Two instances starting together must not both create the source.
   const sourceId = await ctx.db.tx(async (tx) => {
@@ -28,6 +35,7 @@ export async function seedDemo(
     return id;
   });
   const stats = await saveDocuments(ctx, { sourceId, documents: corpus.documents, ingest, remove });
+  await saveSampleConflicts(ctx.db, { sourceId, conflicts: corpus.conflicts.filter(({ id }) => foundConflicts.includes(id)) });
   await markSynced(ctx, sourceId, stats);
   return { sourceId, stats };
 }
