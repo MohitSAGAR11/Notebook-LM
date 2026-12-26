@@ -1,42 +1,62 @@
-// Sources are the passages an answer relied on. Each distinct chunk gets one
-// number per notebook, in the order it was first cited, so "1" means the same
-// passage everywhere in a conversation.
+// Sources are the passages answers cite. Each distinct passage gets one number
+// per notebook, in the order it was first cited, so "1" means the same passage
+// everywhere in a conversation, whatever marker a later answer used for it.
+
+const MARKER = /\[(\d{1,3})\]/g;
+
+const CONNECTORS = {
+  drive: "Google Drive",
+  slack: "Slack",
+  upload: "Upload",
+  demo: "Demo files",
+};
 
 /**
- * Merge an answer's sources into the register without mutating it.
- * @param {Array<object>} register existing sources
- * @param {Array<object>} incoming sources from one answer
- * @returns {{ register: Array<object>, cited: number[] }} new register and the numbers this answer cites
+ * Merge an answer's citations into the register without changing it.
+ * @param {ReadonlyArray<object>} register sources so far
+ * @param {ReadonlyArray<{ n: number, chunkId: string }>} citations
+ * @returns {{ register: object[], numbers: Record<number, number> }} the new
+ *   register, and which source number each `[n]` in this answer stands for
  */
-export function fileSources(register, incoming) {
-  const next = [...register];
-  const cited = [];
-  for (const src of incoming) {
-    const key = `${src.source ?? ""}#${src.chunkIndex}`;
-    let entry = next.find((s) => s.key === key);
-    if (!entry) {
-      entry = {
-        key,
-        number: next.length + 1,
-        chunkIndex: src.chunkIndex,
-        source: src.source,
-        score: typeof src.score === "number" ? src.score : null,
-        text: src.fullText || src.text || "",
-        isExcerpt: !src.fullText,
+export function fileCitations(register, citations) {
+  return citations.reduce(
+    ({ register: filed, numbers }, { n, ...passage }) => {
+      const known = filed.find((s) => s.chunkId === passage.chunkId);
+      const source = known ?? { ...passage, number: filed.length + 1 };
+      return {
+        register: known ? filed : [...filed, source],
+        numbers: { ...numbers, [n]: source.number },
       };
-      next.push(entry);
-    }
-    if (!cited.includes(entry.number)) cited.push(entry.number);
+    },
+    { register: [...register], numbers: {} },
+  );
+}
+
+/**
+ * Cut text at its `[n]` markers. A marker that matches no citation stays text,
+ * so the reader sees what the model wrote instead of a button that does nothing.
+ * @returns {Array<string | { marker: number, number: number }>}
+ */
+export function splitMarkers(text, numbers) {
+  const parts = [];
+  let from = 0;
+  for (const match of text.matchAll(MARKER)) {
+    const marker = Number(match[1]);
+    if (!Object.hasOwn(numbers, marker)) continue;
+    if (match.index > from) parts.push(text.slice(from, match.index));
+    parts.push({ marker, number: numbers[marker] });
+    from = match.index + match[0].length;
   }
-  return { register: next, cited };
+  if (from < text.length) parts.push(text.slice(from));
+  return parts;
 }
 
-/** "Passage 4" (1-based chunk position), or "Passage" when unknown. */
-export function passageLabel(chunkIndex) {
-  return Number.isFinite(chunkIndex) ? `Passage ${chunkIndex + 1}` : "Passage";
+/** Where a passage sits: "Parental leave, page 11", "Page 2", "Thread". */
+export function placeLabel({ heading, page, kind }) {
+  if (heading && page) return `${heading}, page ${page}`;
+  if (heading) return heading;
+  if (page) return `Page ${page}`;
+  return kind === "thread" ? "Thread" : "Passage";
 }
 
-/** Cosine similarity as a percentage string. */
-export function formatMatch(score) {
-  return typeof score === "number" ? `${Math.round(score * 100)}%` : "n/a";
-}
+export const connectorLabel = (connector) => CONNECTORS[connector] ?? "Other";

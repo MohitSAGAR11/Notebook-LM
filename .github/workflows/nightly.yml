@@ -1,0 +1,62 @@
+name: Nightly quality
+
+# Heavy work that would not fit the small server: the contradiction scan and
+# LLM-judged answer quality. Both write to the production database.
+on:
+  schedule:
+    - cron: "40 20 * * *" # 02:10 in India, when the free LLM quota is unused
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - name: Check that the database secret is set
+        id: ready
+        working-directory: .
+        run: |
+          if [ -n "$DATABASE_URL" ]; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipped: add the DATABASE_URL secret to run the nightly checks."
+          fi
+      - if: steps.ready.outputs.yes
+        uses: actions/checkout@v7
+      - if: steps.ready.outputs.yes
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - if: steps.ready.outputs.yes
+        run: npm ci
+      - if: steps.ready.outputs.yes
+        uses: actions/cache@v6
+        with:
+          path: |
+            backend/node_modules/@huggingface/transformers/.cache
+            backend/eval/.cache
+          key: nightly-${{ github.run_id }}
+          restore-keys: nightly-
+      - if: steps.ready.outputs.yes
+        name: Contradiction scan
+        run: npm run scan:conflicts
+      - if: steps.ready.outputs.yes && !cancelled()
+        name: Answer quality on 20 questions
+        run: npm run eval -- --answers --limit 20 --save

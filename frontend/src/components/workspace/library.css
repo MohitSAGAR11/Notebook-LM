@@ -1,0 +1,129 @@
+.library,
+.document {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 28px;
+  padding-bottom: 60px;
+}
+
+.upload {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.upload > div {
+  width: 100%;
+}
+.upload__chevron {
+  transition: transform 200ms var(--ease);
+}
+.upload__chevron.is-open {
+  transform: rotate(180deg);
+}
+.intake__done {
+  color: var(--lime);
+  font-size: var(--small);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 220px);
+  gap: 12px;
+}
+@media (max-width: 560px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.doc-row {
+  gap: 10px;
+}
+.doc-row__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.access-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+/* ── One document ───────────────────────────────────────────────── */
+
+.document > .text-link {
+  justify-self: start;
+  font-size: var(--small);
+}
+.doc-title {
+  font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.doc-facts {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.delete {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--r-m);
+  background: var(--plate-strong);
+  color: var(--ink-soft);
+  font-size: var(--small);
+}
+
+/* ── Passages, here and in answers without a model ──────────────── */
+
+.passages {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.passage {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 20px;
+  border-radius: var(--r-l);
+  background: var(--plate);
+}
+.passage.is-target {
+  box-shadow: inset 0 0 0 2px var(--lime);
+}
+.passage__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.passage__title {
+  display: block;
+  font-size: var(--body);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.passage__place {
+  display: block;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.passage__text {
+  color: var(--ink-soft);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

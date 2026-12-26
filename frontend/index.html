@@ -3,10 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Notebook-LLM · Ask your documents</title>
+    <!-- Which API the page may call. The build fills in VITE_API_URL, so this
+         can't live in public/_headers. Browsers enforce both policies together. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="connect-src 'self' %VITE_API_URL% https://accounts.google.com/gsi/"
+    />
+    <title>Notebook-LLM · Ask your company's documents</title>
     <meta
       name="description"
-      content="Upload a PDF or text file and ask it questions. Answers come only from your document, and every answer shows the passages it used."
+      content="Ask questions across your company's documents. Answers use only what you are allowed to open, and every one shows the passages it came from."
     />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#151312" />

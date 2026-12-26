@@ -132,6 +132,51 @@ export const QuoteIcon = (p) => (
   </Svg>
 );
 
+export const LibraryIcon = (p) => (
+  <Svg {...p}>
+    <path d="M4 4h4v16H4zM8 4h4v16H8zM13.5 5.2l3.8-1 3.9 14.8-3.8 1z" />
+  </Svg>
+);
+
+export const CompareIcon = (p) => (
+  <Svg {...p}>
+    <path d="M12 4v16M8 20h8M5 7h14" />
+    <path d="M5 7l-2.5 6a2.7 2.7 0 0 0 5 0zM19 7l-2.5 6a2.7 2.7 0 0 0 5 0z" />
+  </Svg>
+);
+
+export const ReplyIcon = (p) => (
+  <Svg {...p}>
+    <path d="M4 5h16v11h-8l-5 4v-4H4z" />
+    <path d="M8 9h8M8 12.5h5" />
+  </Svg>
+);
+
+export const ChartIcon = (p) => (
+  <Svg {...p}>
+    <path d="M4 4v16h16M8.5 16v-4M13 16V8M17.5 16v-6" />
+  </Svg>
+);
+
+export const GapIcon = (p) => (
+  <Svg {...p}>
+    <path d="M9 3H4v5M15 3h5v5M9 21H4v-5M15 21h5v-5" />
+    <path d="M10 10a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1M12 16h.01" />
+  </Svg>
+);
+
+export const PlugIcon = (p) => (
+  <Svg {...p}>
+    <path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4" />
+  </Svg>
+);
+
+export const ChevronIcon = (p) => (
+  <Svg {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </Svg>
+);
+
 export const SparkIcon = (p) => (
   <Svg {...p}>
     <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />

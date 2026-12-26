@@ -1,162 +1,168 @@
 import { useEffect, useRef, useState } from "react";
-import { formatBytes, uploadDocument, validateFile } from "../../lib/api";
-import { AlertIcon, FileIcon, UploadIcon } from "../ui/Icons";
+import { useElapsed } from "../../hooks/useElapsed.js";
+import { canSendAgain, formatBytes, listExtensions, uploadDocument, validateFile } from "../../lib/api.js";
+import { Failed } from "../pages/shared/States.jsx";
+import { FileIcon, UploadIcon } from "../ui/Icons";
 
 const SLOW_AFTER_S = 12;
-
-function useElapsed(since) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!since) return undefined;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [since]);
-  return since ? Math.max(0, Math.floor((now - since) / 1000)) : 0;
-}
+const IDLE = { name: "idle" };
+const ONE_AT_A_TIME = "That was more than one file. Send them one after another.";
 
 /**
- * Upload form. States: idle → sending (real byte progress) →
- * reading (server-side extraction, chunking, embedding) → filed | failed.
+ * One upload at a time, which is also the server's rule: idle, sending (real
+ * byte progress), reading (the server extracts, splits and indexes), then done
+ * or failed.
  */
-export default function Intake({ onFiled }) {
-  const [phase, setPhase] = useState({ name: "idle" });
-  const [isDragging, setIsDragging] = useState(false);
-  const inputRef = useRef(null);
+function useUpload(limits, onFiled) {
+  const [phase, setPhase] = useState(IDLE);
   const controllerRef = useRef(null);
-  const elapsed = useElapsed(phase.name === "reading" ? phase.since : null);
-
   useEffect(() => () => controllerRef.current?.abort(), []);
 
-  async function file(f) {
-    if (!f) return;
-    const problem = validateFile(f);
+  const send = async (files) => {
+    const [file] = files;
+    if (!file) return;
+    const problem = files.length > 1 ? ONE_AT_A_TIME : validateFile(file, limits);
     if (problem) {
       setPhase({ name: "failed", error: problem });
       return;
     }
     const controller = new AbortController();
     controllerRef.current = controller;
-    setPhase({ name: "sending", file: f, progress: 0 });
+    setPhase({ name: "sending", file, progress: 0 });
     try {
-      const doc = await uploadDocument(f, {
+      const { document } = await uploadDocument(file, {
         signal: controller.signal,
-        onProgress: (p) => setPhase((cur) => (cur.name === "sending" ? { ...cur, progress: p } : cur)),
-        onSent: () => setPhase({ name: "reading", file: f, since: Date.now() }),
+        onProgress: (progress) => setPhase((cur) => (cur.name === "sending" ? { ...cur, progress } : cur)),
+        onSent: () => setPhase({ name: "reading", file, since: Date.now() }),
       });
-      onFiled({ ...doc, size: f.size, filedAt: new Date() });
+      if (controller.signal.aborted) return;
+      setPhase({ name: "done", document });
+      onFiled(document);
     } catch (err) {
-      if (err.name === "AbortError") setPhase({ name: "idle" });
-      else setPhase({ name: "failed", error: err.message, file: f });
+      if (err.name === "AbortError") setPhase(IDLE);
+      else setPhase({ name: "failed", error: err.message, file: canSendAgain(err) ? file : null });
     }
-  }
+  };
 
-  const busy = phase.name === "sending" || phase.name === "reading";
-  const percent = phase.name === "sending" ? Math.round(phase.progress * 100) : 100;
+  return { phase, send, cancel: () => controllerRef.current?.abort() };
+}
 
+function Dropzone({ limits, onFiles }) {
+  const [isDragging, setIsDragging] = useState(false);
+  const inputRef = useRef(null);
+  const drop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    onFiles([...e.dataTransfer.files]);
+  };
+  return (
+    <>
+      <button
+        type="button"
+        className={`dropzone${isDragging ? " is-dragging" : ""}`}
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={drop}
+      >
+        <span className="dropzone__icon">
+          <UploadIcon size={22} />
+        </span>
+        <span className="dropzone__main">{isDragging ? "Let go to upload" : "Drop a file here, or choose one"}</span>
+        <span className="dropzone__terms">
+          {listExtensions(limits.extensions)}, up to {formatBytes(limits.maxBytes)}
+        </span>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={limits.extensions.join(",")}
+        className="visually-hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          onFiles([...e.target.files]);
+          e.target.value = "";
+        }}
+      />
+    </>
+  );
+}
+
+function Progress({ phase, onCancel }) {
+  const isSending = phase.name === "sending";
+  const elapsed = useElapsed(isSending ? null : phase.since);
+  const percent = isSending ? Math.round(phase.progress * 100) : 100;
+  return (
+    <div className="progress">
+      <div className="progress__file">
+        <FileIcon />
+        <span className="progress__name">{phase.file.name}</span>
+        <span className="progress__size">{formatBytes(phase.file.size)}</span>
+      </div>
+      <ol className="progress__steps">
+        <li className={isSending ? "is-current" : "is-done"}>
+          <span>Uploading</span>
+          <span>{isSending ? `${percent}%` : "Done"}</span>
+        </li>
+        <li className={isSending ? "" : "is-current"}>
+          <span>Reading, splitting and indexing</span>
+          <span>{isSending ? "Waiting" : `${elapsed}s`}</span>
+        </li>
+      </ol>
+      <div
+        className={`meter${isSending ? "" : " meter--busy"}`}
+        role="progressbar"
+        aria-label={isSending ? "Upload progress" : "Indexing in progress"}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={isSending ? percent : undefined}
+      >
+        <span style={isSending ? { transform: `scaleX(${phase.progress})` } : undefined} />
+      </div>
+      {!isSending && elapsed >= SLOW_AFTER_S && (
+        <p className="progress__note">Still working. Long files take a while on a small server.</p>
+      )}
+      <button type="button" className="btn btn--plate btn--block" onClick={onCancel}>
+        Cancel
+      </button>
+    </div>
+  );
+}
+
+const STATUS = {
+  sending: "Uploading your file.",
+  reading: "Your file arrived. Reading and indexing it.",
+};
+
+/**
+ * Upload form.
+ * @param {{ limits: { maxBytes: number, extensions: string[] }, onFiled: (document: object) => void }} props
+ */
+export default function Intake({ limits, onFiled }) {
+  const { phase, send, cancel } = useUpload(limits, onFiled);
+  const isBusy = phase.name === "sending" || phase.name === "reading";
+  const done = phase.name === "done" ? `“${phase.document.title}” is ready. Only you can see it.` : "";
   return (
     <div className="intake">
-      <p className="field-label" id="intake-label">
-        Document
+      {isBusy ? <Progress phase={phase} onCancel={cancel} /> : <Dropzone limits={limits} onFiles={send} />}
+      <p className="visually-hidden" role="status">
+        {STATUS[phase.name] ?? done}
       </p>
-
-      {!busy && (
-        <>
-          <div
-            className={`dropzone${isDragging ? " is-dragging" : ""}`}
-            role="button"
-            tabIndex={0}
-            aria-labelledby="intake-label intake-hint"
-            onClick={() => inputRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                inputRef.current?.click();
-              }
-            }}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              file(e.dataTransfer.files?.[0]);
-            }}
-          >
-            <span className="dropzone__icon">
-              <UploadIcon size={22} />
-            </span>
-            <span className="dropzone__main" id="intake-hint">
-              {isDragging ? "Let go to upload" : "Drop a PDF or .txt here, or click to browse"}
-            </span>
-            <span className="dropzone__terms">One file, up to 100 MB</span>
-          </div>
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".pdf,.txt,application/pdf,text/plain"
-            className="visually-hidden"
-            tabIndex={-1}
-            aria-hidden="true"
-            onChange={(e) => {
-              file(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-          <button type="button" className="btn btn--orange btn--block" onClick={() => inputRef.current?.click()}>
-            Choose a file
-          </button>
-        </>
+      {done && (
+        <p className="intake__done" aria-hidden="true">
+          {done}
+        </p>
       )}
-
-      {busy && (
-        <div className="progress" role="status" aria-live="polite">
-          <div className="progress__file">
-            <FileIcon />
-            <span className="progress__name">{phase.file.name}</span>
-            <span className="progress__size">{formatBytes(phase.file.size)}</span>
-          </div>
-          <ol className="progress__steps">
-            <li className={phase.name === "sending" ? "is-current" : "is-done"}>
-              <span>Uploading</span>
-              <span>{phase.name === "sending" ? `${percent}%` : "Done"}</span>
-            </li>
-            <li className={phase.name === "reading" ? "is-current" : ""}>
-              <span>Reading, splitting and indexing</span>
-              <span>{phase.name === "reading" ? `${elapsed}s` : "Waiting"}</span>
-            </li>
-          </ol>
-          <div
-            className={`meter${phase.name === "reading" ? " meter--busy" : ""}`}
-            role="progressbar"
-            aria-label={phase.name === "sending" ? "Upload progress" : "Indexing in progress"}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={phase.name === "sending" ? percent : undefined}
-          >
-            <span style={phase.name === "sending" ? { transform: `scaleX(${phase.progress})` } : undefined} />
-          </div>
-          {phase.name === "reading" && elapsed >= SLOW_AFTER_S && (
-            <p className="progress__note">
-              Still working. The server sleeps when nobody is using it and can take up to a minute to
-              wake; long PDFs also take longer to index.
-            </p>
-          )}
-          <button type="button" className="btn btn--plate btn--block" onClick={() => controllerRef.current?.abort()}>
-            Cancel
-          </button>
-        </div>
-      )}
-
       {phase.name === "failed" && (
-        <div className="alert" role="alert">
-          <AlertIcon size={18} />
-          <div>
-            <p className="alert__title">That file wasn’t uploaded</p>
-            <p>{phase.error}</p>
-          </div>
-        </div>
+        <Failed
+          title="Nothing was uploaded"
+          error={{ message: phase.error }}
+          onRetry={phase.file ? () => send([phase.file]) : undefined}
+        />
       )}
     </div>
   );

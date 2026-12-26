@@ -3,8 +3,6 @@
  * (quantized ONNX): 384-dim, mean-pooled, normalized vectors, no API key.
  * The model (~23 MB) downloads from the Hugging Face Hub on first use.
  */
-import { pipeline } from "@huggingface/transformers";
-
 export const EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2";
 export const EMBEDDING_DIMENSIONS = 384;
 const ONNX_MODEL = "Xenova/all-MiniLM-L6-v2";
@@ -18,11 +16,17 @@ export const SMALL_SESSION = Object.freeze({
 
 const clean = (text) => text.replace(/\s+/g, " ").trim();
 
+// Imported on first use: loading the library costs seconds on a small server.
+async function loadExtractor() {
+  const { pipeline } = await import("@huggingface/transformers");
+  return pipeline("feature-extraction", ONNX_MODEL, SMALL_SESSION);
+}
+
 /** @returns {{ embedQuery(text: string): Promise<number[]>, embedTexts(texts: string[]): Promise<number[][]>, warmUp(): Promise<void> }} */
 export function createEmbedder() {
   let loading = null;
   const load = () => {
-    loading ??= pipeline("feature-extraction", ONNX_MODEL, SMALL_SESSION).catch((err) => {
+    loading ??= loadExtractor().catch((err) => {
       loading = null; // allow a retry on the next request
       throw new Error(`Could not load the embedding model: ${err.message}`, { cause: err });
     });

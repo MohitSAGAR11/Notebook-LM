@@ -76,6 +76,7 @@ export async function request(path, { method = "GET", body, signal } = {}) {
     return null;
   });
   if (res.ok && data) return data;
-  if (res.status === 401 && token) window.dispatchEvent(new Event(SESSION_EXPIRED));
+  // A late 401 for an earlier token must not end the session that replaced it.
+  if (res.status === 401 && token && token === getToken()) window.dispatchEvent(new Event(SESSION_EXPIRED));
   throw new ApiError(readError(res.status, data), { status: res.status, code: data?.code });
 }
