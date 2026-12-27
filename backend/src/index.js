@@ -13,6 +13,7 @@ import { importEvalResults } from "./quality/importResults.js";
 
 const KEEP_ALIVE_MS = 10 * 60 * 1000;
 const SHUTDOWN_GRACE_MS = 10_000;
+const CLOSE_IDLE_EVERY_MS = 500;
 // Longer than Render's proxy keeps a connection. With Node's 5 seconds the proxy
 // can send a request on a connection that is just being closed.
 const KEEP_CONNECTION_MS = 120_000;
@@ -58,6 +59,8 @@ function stopCleanly(server, ctx) {
       await ctx.db.close();
       process.exit(0);
     });
+    // A connection that was busy a moment ago stays open for its next request, and close() waits for it.
+    setInterval(() => server.closeIdleConnections(), CLOSE_IDLE_EVERY_MS).unref();
   };
   process.once("SIGTERM", stop);
   process.once("SIGINT", stop);
