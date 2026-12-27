@@ -49,11 +49,13 @@ The button opens Google's own file window in the visitor's browser. The app gets
    Leave the logo empty, because with a logo Google has to check your brand first. Click **Save**. If you run your own copy, use your own address and change the text in `frontend/public/privacy/index.html`: it names the person and the services behind this site.
 4. Open <https://console.cloud.google.com/auth/audience> and click **Publish app**. While the app is in testing, only the people on its test user list can use the Drive button.
 5. Open <https://console.cloud.google.com/apis/credentials> and click **Create credentials** > **API key**.
-6. Under **Application restrictions**, choose **Websites** and add each of these:
+6. In the list **Select API restrictions**, tick only **Google Drive API** and **Google Picker API**, then click **OK**.
+7. Under **Application restrictions**, choose **Websites** and add each of these:
    - `https://rag-notebook-lm.netlify.app/*` (your live site)
-   - `http://localhost:5173/*`
+   - `http://localhost:5173/*` (only if you want the button on your own computer too)
    - `https://docs.google.com/*` (Google's window runs there; without it you get "API developer key is invalid")
-7. Under **API restrictions**, choose **Restrict key** and select only **Google Picker API** and **Google Drive API**. Click **Create** and copy the key.
+
+   Click **Create** and copy the key.
 8. In Render, add it as `GOOGLE_PICKER_API_KEY`.
 
 This key is visible to every visitor's browser, which is how Google means it to be used. The restrictions make it useless anywhere else, so don't skip them, and don't use the key of a language model here.
