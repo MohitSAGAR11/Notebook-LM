@@ -167,6 +167,7 @@ npm run scan:conflicts   # look for contradicting documents, as the nightly job 
 
 | Guide | |
 |---|---|
+| [How everything works](docs/PROJECT_GUIDE.md) | the whole project explained: flows, design decisions, tools, what works today |
 | [Put it online](docs/DEPLOY.md) | Neon, Render, Netlify |
 | [Google sign-in and Drive](docs/SETUP_GOOGLE.md) | 5 to 25 minutes, depending on how much you want |
 | [Slack](docs/SETUP_SLACK.md) | your own workspace |
