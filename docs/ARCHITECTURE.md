@@ -32,7 +32,7 @@ ctx = {
 
 | Module | Exports |
 |---|---|
-| `auth/principals.js` | `principalsForEmail(ctx, email)`, `visibleTo(alias, param)`, `assertPrincipals`, `normalizeEmail`, `isAdmin`, `isVisitor` |
+| `auth/principals.js` | `principalsForEmail(ctx, email)`, `principalsForAccount(ctx, row)` for a row from `findUserById`, `visibleTo(alias, param)`, `assertPrincipals`, `normalizeEmail`, `isAdmin`, `isVisitor` |
 | `auth/middleware.js` | `attachUser(ctx)` sets `req.user` (or null), `req.principals` and `req.sessionId`; `requireUser`, `requireAdmin`, `requireWriter` (blocks demo personas) |
 | `search/searchChunks.js` | `searchChunks(ctx, { principals, query, limit = 5, candidates = 20 })` -> `{ passages, candidates, timings }` |
 | `ingest/chunker.js` | `chunkSections(sections)` -> `[{ text, heading, page, hash }]` |

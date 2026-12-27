@@ -78,6 +78,7 @@ flowchart LR
 | Search | Exact vector search and full-text search in one statement, merged by rank |
 | Reranking | A small cross-encoder that runs on the server. Off when there is too little CPU |
 | Answer | One call with the five best passages, or fifteen without the reranker. Groq, Gemini and OpenRouter take over from each other; without any, you see the passages. People's own documents go only to Groq or a local model |
+| Speed | A question waits for the database 4 times, down from 10. Taking a place in the daily limit is one database function, and the query log is written while you read. `npm run bench` in `backend/` counts the trips |
 | Contradictions | Similar passages from SQL, a small local model, then a language model that must confirm and a second prompt that tries to refute |
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

@@ -129,3 +129,5 @@ A free Render server sleeps after 15 minutes without visitors. This one calls it
 ## Go back to version 1
 
 The last version before this one is tagged `v1`. In Render, open **Events** and choose **Rollback** on the last v1 deploy; in Netlify, open **Deploys** and choose **Publish deploy** on it. Version 1 needs its Pinecone variables.
+
+If you have moved the server to another region since then, resume the old Render service first and roll back there. The new service never ran version 1, and the v1 page has the old address built in.
