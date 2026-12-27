@@ -143,7 +143,7 @@ If no language model is available, the app shows the five closest passages and s
 
 ## 4. How your own file becomes searchable
 
-The free server is far too slow for a book: it needs about 0.65 seconds for each passage, and a book of 300 pages has over a thousand. So the visitor's own browser does the work, and the server checks and stores the result.
+The free server is far too slow for a book: it needs half a second or more for each passage, and a book of 300 pages has over a thousand. So the visitor's own browser does the work, and the server checks and stores the result.
 
 ```mermaid
 sequenceDiagram
@@ -455,7 +455,7 @@ What sets each number is in [DEPLOY.md](DEPLOY.md#how-large-a-file-can-be). In s
 | Few trips to the database for each question | Each trip can take over a tenth of a second when server and database are in different regions | Put both in one region, which is better still | Larger SQL statements, and one database function |
 | Several providers in a row | Free plans run out or go down | One provider | Answers vary a little in style |
 | Private documents only to private models | Some free plans learn from what they get | Send everything everywhere | Fewer fallbacks for real accounts |
-| Long files prepared in the browser | The free server would need a quarter of an hour for a book, and nobody else could upload meanwhile | A paid server or a queue | A 26 MB download once, and some minutes of waiting |
+| Long files prepared in the browser | The free server would need ten minutes or more for a book, and nobody else could upload meanwhile | A paid server or a queue | A 26 MB download once, and some minutes of waiting |
 | Uploads taken apart while they arrive | The largest one took a 512 MB server to 473 MB when it was read whole | Read it, then look at it | More code. The peak is now 249 MB |
 | Room counted by size | Text can be written to take many times the usual space | Count passages only | Hindi or Chinese books count for about twice as much |
 | Guests are ordinary accounts with an end date | The checks that keep accounts apart are reused | A separate system for visitors | A cleaning job |
@@ -551,10 +551,10 @@ As of 27 December 2026.
 | Part | State | How it was checked |
 |---|---|---|
 | Front page, start page, guide, privacy page | works | on the live site, at computer and phone size |
-| Your own file without an account: add, ask, open the source, delete | works | on the live site, before large files were added. The new way of uploading was checked on a local copy |
-| Large files | works in tests | on a local copy in Chrome, Firefox and WebKit. A PDF of 1.9 GB and 600 pages was ready after 12 minutes in Chrome on a busy laptop, and the answer was right |
+| Your own file without an account: add, ask, open the source, delete | works | on the live site, in Chrome at computer and phone size, in Firefox and in Safari's engine |
+| Large files | works | on the live site, a PDF of 23 MB and 320 pages was ready in under 3 minutes in Chrome. A question about page 224 got the right answer, and its source opened that page. On a local copy, a PDF of 1.9 GB and 600 pages was ready after 12 minutes on a busy laptop |
 | Google sign-in | works | on the live site, with a real account |
-| Demo company: four people, contradictions, quality, gaps | works | on the live site. The intern was refused all 10 documents that were tried |
+| Demo company: four people, contradictions, quality, gaps | works | on the live site. The intern couldn't open any of the 15 documents hidden from them |
 | Slack replies in the demo | works | on the live site, with the simulator |
 | Written answers | works, with a limit | Several quick questions in a row reach Groq's free limit for each minute. In the demo the next provider then answers. For people's own files the app shows the passages instead |
 | "Add from Google Drive" button | not set up | the live server has no picker key, so the button is hidden |
