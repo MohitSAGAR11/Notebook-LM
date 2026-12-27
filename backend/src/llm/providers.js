@@ -1,6 +1,7 @@
 /**
- * The free providers, in the order they are tried. Each speaks the same chat
- * completions format. Free models and limits change often: override them with
+ * The free providers, in the order they are tried: OpenRouter's free models can
+ * take half a minute, so it comes last. Each speaks the same chat completions
+ * format. Free models and limits change often: override them with
  * the *_MODEL variables and LLM_DAILY_LIMITS (checked December 2026).
  */
 const CLOUD_TIMEOUT_MS = 30_000; // per provider, while a person waits
@@ -14,17 +15,6 @@ const REASONING_BUDGET_TOKENS = 1024;
 const OPENROUTER_FALLBACK_MODEL = "openrouter/free"; // routes to any free model that is up
 
 const PROVIDERS = [
-  {
-    name: "openrouter",
-    url: "https://openrouter.ai/api/v1/chat/completions",
-    defaultModel: "nvidia/nemotron-3-ultra-550b-a55b:free",
-    defaultDailyLimit: 50,
-    extras: (model, limit) => ({
-      models: [...new Set([model, OPENROUTER_FALLBACK_MODEL])],
-      max_tokens: limit,
-      reasoning: { max_tokens: REASONING_BUDGET_TOKENS },
-    }),
-  },
   {
     name: "groq",
     url: "https://api.groq.com/openai/v1/chat/completions",
@@ -42,6 +32,17 @@ const PROVIDERS = [
     defaultModel: "gemini-3.5-flash-lite",
     defaultDailyLimit: 500,
     extras: (_model, limit) => ({ max_tokens: limit }),
+  },
+  {
+    name: "openrouter",
+    url: "https://openrouter.ai/api/v1/chat/completions",
+    defaultModel: "nvidia/nemotron-3-ultra-550b-a55b:free",
+    defaultDailyLimit: 50,
+    extras: (model, limit) => ({
+      models: [...new Set([model, OPENROUTER_FALLBACK_MODEL])],
+      max_tokens: limit,
+      reasoning: { max_tokens: REASONING_BUDGET_TOKENS },
+    }),
   },
 ];
 

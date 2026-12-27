@@ -5,7 +5,8 @@ import { createLlm } from "../../src/llm/gateway.js";
 import { createTestDb, resetDb } from "../helpers/db.js";
 import { testConfig } from "../helpers/fakes.js";
 
-const KEYS = { OPENROUTER_API_KEY: "sk-or-secret-1", GROQ_API_KEY: "gsk_secret_2", GEMINI_API_KEY: "AIzaSecret3" };
+// In the order they are tried.
+const KEYS = { GROQ_API_KEY: "gsk_secret_2", GEMINI_API_KEY: "AIzaSecret3", OPENROUTER_API_KEY: "sk-or-secret-1" };
 const MESSAGES = [{ role: "user", content: "the confidential prompt" }];
 
 let db;
@@ -58,21 +59,28 @@ const ask = (llm) => llm.complete({ messages: MESSAGES, purpose: "answer" });
 const usage = async () => (await db.query("select provider, model, day::text, requests, failures from llm_usage order by provider, day")).rows;
 
 test("the first provider answers and is counted under the requested model", async () => {
-  const { llm, names, calls } = gateway({ openrouter: reply(" Hello ") });
-  assert.deepEqual(await ask(llm), { text: "Hello", provider: "openrouter", model: "served-model" });
-  assert.deepEqual(names(), ["openrouter"]);
-  assert.deepEqual(calls[0].body.models, ["nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter/free"]);
+  const { llm, names } = gateway({ groq: reply(" Hello ") });
+  assert.deepEqual(await ask(llm), { text: "Hello", provider: "groq", model: "served-model" });
+  assert.deepEqual(names(), ["groq"]);
   assert.deepEqual(await usage(), [
-    { provider: "openrouter", model: "nvidia/nemotron-3-ultra-550b-a55b:free", day: "2026-03-01", requests: 1, failures: 0 },
+    { provider: "groq", model: "openai/gpt-oss-120b", day: "2026-03-01", requests: 1, failures: 0 },
   ]);
+});
+
+test("OpenRouter comes last, because its free models are slow, and names a second model to fall back on", async (t) => {
+  captureLogs(t);
+  const { llm, names, calls } = gateway({ groq: failure(429), google: failure(429), openrouter: reply("ok") });
+  assert.equal((await ask(llm)).provider, "openrouter");
+  assert.deepEqual(names(), ["groq", "google", "openrouter"]);
+  assert.deepEqual(calls[2].body.models, ["nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter/free"]);
 });
 
 for (const status of [404, 408, 429, 500, 503]) {
   test(`falls through on ${status}`, async (t) => {
     captureLogs(t);
-    const { llm, names } = gateway({ openrouter: failure(status), groq: reply("ok") });
-    assert.equal((await ask(llm)).provider, "groq");
-    assert.deepEqual(names(), ["openrouter", "groq"]);
+    const { llm, names } = gateway({ groq: failure(status), google: reply("ok") });
+    assert.equal((await ask(llm)).provider, "gemini");
+    assert.deepEqual(names(), ["groq", "google"]);
   });
 }
 
@@ -81,37 +89,37 @@ test("falls through on network errors, empty, thinking-only and broken replies, 
   const network = () => {
     throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET" } });
   };
-  const { llm, names } = gateway({ openrouter: network, groq: reply(""), google: reply("from gemini") });
-  assert.equal((await ask(llm)).text, "from gemini");
-  assert.deepEqual(names(), ["openrouter", "groq", "google"]);
+  const { llm, names } = gateway({ groq: network, google: reply(""), openrouter: reply("from openrouter") });
+  assert.equal((await ask(llm)).text, "from openrouter");
+  assert.deepEqual(names(), ["groq", "google", "openrouter"]);
 
-  const second = gateway({ openrouter: reply("<think>only thoughts"), groq: () => new Response("<html>"), google: reply("<think>x</think>yes") });
+  const second = gateway({ groq: reply("<think>only thoughts"), google: () => new Response("<html>"), openrouter: reply("<think>x</think>yes") });
   assert.equal((await ask(second.llm)).text, "yes");
 });
 
 test("an error reported inside a 200 is not treated as an answer", async (t) => {
   captureLogs(t);
-  const { llm } = gateway({ openrouter: reply("half an ans", { error: { code: 502 } }), groq: reply("whole answer") });
+  const { llm } = gateway({ groq: reply("half an ans", { error: { code: 502 } }), google: reply("whole answer") });
   assert.equal((await ask(llm)).text, "whole answer");
 });
 
 test("a rejected request goes to the next provider: some answer 400 to a bad key or a retired model", async (t) => {
   captureLogs(t);
   for (const status of [400, 413, 422]) {
-    const { llm, names } = gateway({ openrouter: failure(status), groq: reply("ok") });
-    assert.equal((await ask(llm)).provider, "groq");
-    assert.deepEqual(names(), ["openrouter", "groq"]);
+    const { llm, names } = gateway({ groq: failure(status), google: reply("ok") });
+    assert.equal((await ask(llm)).provider, "gemini");
+    assert.deepEqual(names(), ["groq", "google"]);
   }
 });
 
 test("a bad key or empty balance at one provider doesn't take the others down", async (t) => {
   const logs = captureLogs(t);
   for (const status of [401, 402, 403]) {
-    const { llm, names } = gateway({ openrouter: failure(status), groq: reply("ok") });
-    assert.equal((await ask(llm)).provider, "groq");
-    assert.deepEqual(names(), ["openrouter", "groq"]);
+    const { llm, names } = gateway({ groq: failure(status), google: reply("ok") });
+    assert.equal((await ask(llm)).provider, "gemini");
+    assert.deepEqual(names(), ["groq", "google"]);
   }
-  assert.match(logs(), /openrouter.*key rejected/);
+  assert.match(logs(), /groq.*key rejected/);
 });
 
 test("a server that never replies times out and the next one is used", async (t) => {
@@ -120,9 +128,9 @@ test("a server that never replies times out and the next one is used", async (t)
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.closeAllConnections() ?? server.close());
   const silent = `http://127.0.0.1:${server.address().port}/`;
-  const fetchImpl = (url, init) => (url.includes("openrouter") ? fetch(silent, init) : Promise.resolve(reply("ok")()));
+  const fetchImpl = (url, init) => (url.includes("groq") ? fetch(silent, init) : Promise.resolve(reply("ok")()));
   const llm = createLlm({ config: testConfig(KEYS), db, now: () => day, fetchImpl, timeoutMs: 100 });
-  assert.equal((await ask(llm)).provider, "groq");
+  assert.equal((await ask(llm)).provider, "gemini");
 });
 
 test("keys, prompts and provider messages never reach the logs or the thrown error", async (t) => {
@@ -135,13 +143,13 @@ test("keys, prompts and provider messages never reach the logs or the thrown err
   const err = await ask(llm).catch((e) => e);
   assert.equal(err.code, "llm_unavailable");
   assertNoSecrets(`${err.stack} ${JSON.stringify(err)} ${err.cause}`);
-  assert.match(logs(), /openrouter.*HTTP 500[\s\S]*groq.*TypeError[\s\S]*gemini.*key rejected/);
+  assert.match(logs(), /groq.*TypeError[\s\S]*gemini.*key rejected[\s\S]*openrouter.*HTTP 500/);
   assertNoSecrets(logs());
 });
 
 test("each key goes only to its own provider, in a header and never in the URL", async (t) => {
   captureLogs(t);
-  const { llm, calls } = gateway({ openrouter: failure(429), groq: failure(429), google: reply("ok") });
+  const { llm, calls } = gateway({ groq: failure(429), google: failure(429), openrouter: reply("ok") });
   await ask(llm);
   assert.deepEqual(calls.map((c) => c.headers.Authorization), Object.values(KEYS).map((k) => `Bearer ${k}`));
   for (const call of calls) assertNoSecrets(call.url);
@@ -149,22 +157,22 @@ test("each key goes only to its own provider, in a header and never in the URL",
 
 test("a provider that reached its daily limit is skipped until the next UTC day", async (t) => {
   captureLogs(t);
-  const env = { ...KEYS, LLM_DAILY_LIMITS: '{"openrouter":2}' };
-  const { llm, names } = gateway({ openrouter: reply("a"), groq: reply("b") }, { env });
+  const env = { ...KEYS, LLM_DAILY_LIMITS: '{"groq":2}' };
+  const { llm, names } = gateway({ groq: reply("a"), google: reply("b") }, { env });
   for (let i = 0; i < 3; i += 1) await ask(llm);
-  assert.deepEqual(names(), ["openrouter", "openrouter", "groq"]);
+  assert.deepEqual(names(), ["groq", "groq", "google"]);
   day = new Date("2026-03-02T00:01:00Z");
-  assert.equal((await ask(llm)).provider, "openrouter");
+  assert.equal((await ask(llm)).provider, "groq");
 });
 
 test("the limit covers the provider, whatever model was used, and failures count", async (t) => {
   captureLogs(t);
-  await db.query("insert into llm_usage (provider, model, day, requests) values ('openrouter', 'old-model', '2026-03-01', 49)");
-  const { llm, names } = gateway({ openrouter: failure(500), groq: reply("b") });
+  await db.query("insert into llm_usage (provider, model, day, requests) values ('groq', 'old-model', '2026-03-01', 99)");
+  const { llm, names } = gateway({ groq: failure(500), google: reply("b") });
   await ask(llm);
   await ask(llm);
-  assert.deepEqual(names(), ["openrouter", "groq", "groq"]);
-  const row = (await usage()).find((r) => r.model.startsWith("nvidia/"));
+  assert.deepEqual(names(), ["groq", "google", "google"]);
+  const row = (await usage()).find((r) => r.model.startsWith("openai/"));
   assert.deepEqual([row.requests, row.failures], [1, 1]);
 });
 
@@ -178,9 +186,9 @@ test("a limit of 0 switches a provider off, and every provider used up is a 503"
 
 test("a database failure while counting is logged and the answer still comes", async (t) => {
   const logs = captureLogs(t);
-  const { llm } = gateway({ openrouter: reply("ok") }, { database: brokenDb });
+  const { llm } = gateway({ groq: reply("ok") }, { database: brokenDb });
   assert.equal((await ask(llm)).text, "ok");
-  assert.match(logs(), /\[llm\] could not count usage for openrouter: db down/);
+  assert.match(logs(), /\[llm\] could not count usage for groq: db down/);
 });
 
 test("without any key it reports itself as not configured and throws a 503", async () => {
@@ -201,10 +209,10 @@ test("Ollama is last, needs OLLAMA_MODEL and is never used in production", async
 
 test("the token limit leaves room for thinking, and model overrides are used", async (t) => {
   captureLogs(t);
-  const env = { ...KEYS, GROQ_MODEL: "qwen/qwen3.8-27b" };
-  const { llm, calls } = gateway({ openrouter: failure(429), groq: reply("ok") }, { env });
+  const env = { GROQ_API_KEY: KEYS.GROQ_API_KEY, OPENROUTER_API_KEY: KEYS.OPENROUTER_API_KEY, GROQ_MODEL: "qwen/qwen3.8-27b" };
+  const { llm, calls } = gateway({ groq: failure(429), openrouter: reply("ok") }, { env });
   await llm.complete({ messages: MESSAGES, maxTokens: 500 });
-  assert.ok(calls[0].body.max_tokens > 500 + calls[0].body.reasoning.max_tokens);
-  assert.equal(calls[1].body.model, "qwen/qwen3.8-27b");
-  assert.equal("reasoning_effort" in calls[1].body, false);
+  assert.equal(calls[0].body.model, "qwen/qwen3.8-27b");
+  assert.equal("reasoning_effort" in calls[0].body, false);
+  assert.ok(calls[1].body.max_tokens > 500 + calls[1].body.reasoning.max_tokens);
 });

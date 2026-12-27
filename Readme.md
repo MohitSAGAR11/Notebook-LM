@@ -74,7 +74,7 @@ flowchart LR
 | Passages | Split along headings, with a little overlap. Only changed passages are processed again |
 | Search | Exact vector search and full-text search in one statement, merged by rank |
 | Reranking | A small cross-encoder that runs on the server. Off when there is too little CPU |
-| Answer | One call with the five best passages, or fifteen without the reranker. OpenRouter, Groq and Gemini take over from each other; without any, you see the passages |
+| Answer | One call with the five best passages, or fifteen without the reranker. Groq, Gemini and OpenRouter take over from each other; without any, you see the passages |
 | Contradictions | Similar passages from SQL, a small local model, then a language model that must confirm and a second prompt that tries to refute |
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

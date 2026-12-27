@@ -43,9 +43,9 @@ Under **Environment**:
 | `SESSION_SECRET` | yes | 32 or more random characters. Without it everybody is signed out at each restart |
 | `ALLOWED_ORIGINS` | yes | your frontend's address, e.g. `https://rag-notebook-lm.netlify.app` |
 | `RERANK_ENABLED` | yes, on the free plan | `false`. See "Speed" below |
-| `OPENROUTER_API_KEY` | one of these three | <https://openrouter.ai/settings/keys> |
-| `GROQ_API_KEY` | | <https://console.groq.com/keys> |
+| `GROQ_API_KEY` | one of these three | <https://console.groq.com/keys>. The fastest |
 | `GEMINI_API_KEY` | | <https://aistudio.google.com/apikey> |
+| `OPENROUTER_API_KEY` | | <https://openrouter.ai/settings/keys>. Its free models can take half a minute |
 | `LLM_DAILY_LIMITS` | no | the most requests per provider and day, e.g. `{"openrouter":50}` |
 | `LLM_VISITOR_SHARE_PERCENT` | no | how much of each daily limit visitors may use together, `0` to `100`. Default `60`; the rest is kept for `ADMIN_EMAILS` and `COMPANY_DOMAINS` |
 | `DEMO_MODE` | no | `true` lets visitors look around as an invented employee. `false` turns that off |
@@ -57,7 +57,7 @@ Make a random value with:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-With several LLM keys, the next provider is used when one fails or its limit is reached. With none, people see the best passages instead of a written answer.
+With several LLM keys, they are tried in this order: the next one is used when one fails or its limit is reached. With none, people see the best passages instead of a written answer.
 
 `PINECONE_API_KEY` and `PINECONE_INDEX_NAME` from version 1 are no longer used. Keep them until you are sure you won't go back to version 1.
 

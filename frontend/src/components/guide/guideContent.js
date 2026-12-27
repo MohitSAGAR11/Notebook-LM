@@ -10,7 +10,7 @@ export const STEPS = [
   },
   {
     title: "Ask a question",
-    body: "Click a suggested question, or type your own and press Enter. A new question can take half a minute on this free server.",
+    body: "Click a suggested question, or type your own and press Enter. An answer usually takes a few seconds, or up to half a minute when the free language model is busy.",
   },
   {
     title: "Check where the answer comes from",
