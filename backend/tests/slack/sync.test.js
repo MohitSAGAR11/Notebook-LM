@@ -45,6 +45,23 @@ test("a channel the bot joins while a sync runs keeps the members it just got", 
   assert.equal((await sees(ctx, "ada@x.com")).length, 3);
 });
 
+test("when the second channel list fails, a channel the bot was removed from is still closed", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const { ctx, source } = await connect(db, workspace());
+  await syncSlackSource(ctx, source);
+  const real = ctx.slackClientFor(source);
+  let calls = 0;
+  const listChannels = async () => {
+    calls += 1;
+    if (calls > 1) throw new Error("rate limited");
+    return (await real.listChannels()).filter((c) => c.id !== "C2");
+  };
+  const slackClientFor = () => ({ ...real, listChannels });
+  await assert.rejects(syncSlackSource({ ...ctx, slackClientFor }, source), /list of channels/);
+  assert.equal((await sees(ctx, "ada@x.com")).length, 2);
+  assert.deepEqual(await docIds(db), [`C1:${ts(0)}`, `C1:${ts(60)}`]);
+});
+
 test("people see only the channels they are in", async () => {
   const { ctx, source } = await connect(db, workspace());
   await syncSlackSource(ctx, source);

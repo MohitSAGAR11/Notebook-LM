@@ -30,6 +30,14 @@ for (const when of ["while a query runs", "between two queries"]) {
   });
 }
 
+test("a query that never comes back is given up, and its connection isn't used again", { skip: !url && "needs TEST_DATABASE_URL" }, async (t) => {
+  t.mock.method(console, "error", () => {});
+  const db = await createDb({ databaseUrl: url, queryTimeoutMs: 200 });
+  t.after(() => db.close());
+  await assert.rejects(db.tx((tx) => tx.query("select pg_sleep(3)")), /timeout/i);
+  for (let i = 0; i < 6; i += 1) assert.equal((await db.query("select 1 as ok")).rows[0].ok, 1);
+});
+
 test("work is repeated with growing pauses until it succeeds", async () => {
   const waits = [];
   let tries = 0;

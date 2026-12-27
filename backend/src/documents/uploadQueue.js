@@ -14,7 +14,11 @@ export function createUploadQueue({ maxWaiting, maxWaitMs }) {
   let isBusy = false;
   let waiting = [];
 
-  /** @param {AbortSignal} signal gives up the place when the person leaves */
+  /**
+   * @param {AbortSignal} signal gives up the place when the person leaves. Node
+   *   notices that at once for a small file only; with a big one half sent, the
+   *   place stays taken until its turn or `maxWaitMs`
+   */
   function takeTurn(signal) {
     if (!isBusy) {
       isBusy = true;

@@ -5,7 +5,13 @@ import { extractSections } from "../ingest/extract.js";
 import { ingestDocument } from "../ingest/ingestDocument.js";
 import { badRequest, forbidden, HttpError } from "../lib/errors.js";
 import { extensionOf } from "./fileName.js";
-import { ALL_UPLOADS_MAX_PASSAGES, UPLOAD_MAX_CHARACTERS, UPLOAD_MAX_PASSAGES, UPLOADS_PER_USER } from "./limits.js";
+import {
+  ALL_UPLOADS_MAX_PASSAGES,
+  UPLOAD_MAX_CHARACTERS,
+  UPLOAD_MAX_PASSAGES,
+  UPLOADS_PER_USER,
+  USER_MAX_PASSAGES,
+} from "./limits.js";
 import { getDocument } from "./read.js";
 
 const UPLOAD_SOURCE_LOCK = 728_118; // arbitrary, shared by every instance of this app
@@ -58,6 +64,7 @@ export async function uploadDocument(ctx, { user, file }, { extract = extractSec
 async function storedUploads({ db }, user, externalId) {
   const { rows } = await db.query(
     `select count(*) filter (where d.owner_email = $1)::int as "ownFiles",
+            coalesce(sum(d.chunk_count) filter (where d.owner_email = $1), 0)::int as "ownPassages",
             coalesce(sum(d.chunk_count), 0)::int as passages
      from documents d join sources s on s.id = d.source_id
      where s.connector = 'upload' and d.external_id <> $2`,
@@ -70,10 +77,13 @@ const uploadLimit = (message) => new HttpError(409, message, { code: "upload_lim
 const serverFull = () =>
   uploadLimit("This server has no room for that file. Delete files you no longer need, or try a shorter one.");
 
-function assertRoomFor({ ownFiles, passages }) {
+const personFull = () => uploadLimit("Your files take up all the room you have here. Delete one to add another.");
+
+function assertRoomFor({ ownFiles, ownPassages, passages }) {
   if (ownFiles >= UPLOADS_PER_USER) {
     throw uploadLimit(`You've reached the limit of ${UPLOADS_PER_USER} files. Delete one to add another.`);
   }
+  if (ownPassages >= USER_MAX_PASSAGES) throw personFull();
   if (passages >= ALL_UPLOADS_MAX_PASSAGES) throw serverFull();
 }
 
@@ -84,6 +94,7 @@ function assertFits(sections, stored) {
   const passages = chunkSections(sections).length;
   if (passages === 0) throw badRequest("There's no text to read in that file.");
   if (passages > UPLOAD_MAX_PASSAGES) throw tooManySections();
+  if (stored.ownPassages + passages > USER_MAX_PASSAGES) throw personFull();
   if (stored.passages + passages > ALL_UPLOADS_MAX_PASSAGES) throw serverFull();
 }
 

@@ -56,6 +56,21 @@ test("hidden documents don't use up search slots or shift ranks", async () => {
   assert.equal(passages[0].textRank, 1);
 });
 
+test("passages that match the words equally well are ordered by meaning, not by chance", async () => {
+  // Every passage shares one word with the question, so the word search can't tell them apart.
+  const passages = Array.from({ length: 9 }, (_, i) => `Kestrel ${"filler ".repeat(i + 1)}`.trim());
+  await add("Birds", ["domain:x.com"], ...passages.toReversed());
+  const { candidates } = await search(INTERN, "kestrel", { limit: 9 });
+  assert.deepEqual(candidates.map((p) => p.textRank), candidates.map((p) => p.vectorRank));
+  assert.deepEqual(candidates.map((p) => p.vectorRank), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+});
+
+test("identical passages in one document keep the document's order", async () => {
+  await add("Birds", ["domain:x.com"], ...Array(9).fill("Kestrel nest."));
+  const { candidates } = await search(INTERN, "kestrel", { limit: 9 });
+  assert.deepEqual(candidates.map((p) => p.chunkIndex), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+});
+
 test("the reranker is never shown a hidden passage", async () => {
   await add("Hidden", ["group:hr@x.com"], "Severance terms for the merger.");
   await add("Open", ["domain:x.com"], "Merger announcement.");

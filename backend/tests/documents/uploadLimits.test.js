@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { request } from "node:http";
 import { after, before, beforeEach, test } from "node:test";
 import express from "express";
-import { ALL_UPLOADS_MAX_PASSAGES, UPLOAD_MAX_BYTES, UPLOAD_MAX_PASSAGES, UPLOADS_WAITING } from "../../src/documents/limits.js";
+import {
+  ALL_UPLOADS_MAX_PASSAGES,
+  UPLOAD_MAX_BYTES,
+  UPLOAD_MAX_PASSAGES,
+  UPLOADS_WAITING,
+  USER_MAX_PASSAGES,
+} from "../../src/documents/limits.js";
 import { receiveFile } from "../../src/documents/receiveFile.js";
 import { uploadSourceId } from "../../src/documents/uploads.js";
 import { startApp } from "../auth/app.js";
@@ -170,6 +176,19 @@ test("uploads stop when all of them together reach the server's limit", async ()
   assert.equal((await upload(ada, "renamed.txt", "Already here.")).status, 201); // replaces, doesn't add
   await app.call(`/documents/${mine.id}`, { method: "DELETE", token: ada });
   assert.equal((await upload(bob, "c.txt", "One more.")).status, 201);
+});
+
+test("one person can't take the room that is meant for everyone", async () => {
+  assert.ok(USER_MAX_PASSAGES * 5 <= ALL_UPLOADS_MAX_PASSAGES);
+  const [ada, bob] = [await tokenFor("ada"), await tokenFor("bob")];
+  const { id } = (await upload(ada, "big.txt", "Pretend this is long.")).body.document;
+  await db.query("update documents set chunk_count = $2 where id = $1", [id, USER_MAX_PASSAGES - 1]);
+  const refused = await upload(ada, "b.md", "# One\n\nText.\n\n# Two\n\nText.");
+  assert.deepEqual([refused.status, refused.body.code], [409, "upload_limit"]);
+  assert.match(refused.body.error, /Your files take up all the room/);
+  assert.equal((await upload(ada, "c.txt", "One passage.")).status, 201);
+  assert.equal((await upload(ada, "d.txt", "One more.")).body.code, "upload_limit");
+  assert.equal((await upload(bob, "b.txt", "Somebody else's.")).status, 201);
 });
 
 test("documents from other sources don't use up the room for uploads", async () => {

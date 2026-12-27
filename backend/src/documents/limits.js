@@ -11,6 +11,8 @@ export const UPLOAD_MAX_CHARACTERS = 500_000;
 // Limits in passages, because each one stores a vector however short it is:
 // 19 KB of tiny sections took 11 MB. A stored passage is 2 to 13 KB, usually 6.
 export const UPLOAD_MAX_PASSAGES = 2_000;
+// One person's files together, so that a single account can't fill the space below.
+export const USER_MAX_PASSAGES = 4_000;
 // For everyone's uploads together, about 115 MB of the free database's 500 MB.
 export const ALL_UPLOADS_MAX_PASSAGES = 20_000;
 

@@ -25,6 +25,10 @@ const PER_DOCUMENT = 12; // of those, how many may come from one document, so a 
  * - Each word is quoted again as a tsquery, so no character in it is an operator.
  *   A question of stop words only has no words, and so no text hits.
  * - The title counts as part of each passage, since passages rarely repeat it.
+ * - Many passages share the same words and so the same text score, which is rounded
+ *   because the order of adding changes its last digits. The one closest in
+ *   meaning goes first, then the one earliest in its document. Ids are random, so
+ *   ordering by them would give another answer each time the documents are loaded.
  */
 const HYBRID_SQL = String.raw`
   with visible as materialized (
@@ -35,14 +39,14 @@ const HYBRID_SQL = String.raw`
     where ${visibleTo("d", "$1")}
   ),
   nearest as (
-    select c.id, 1 - (c.embedding <=> $2::vector) as score,
-           row_number() over (partition by c.document_id order by c.embedding <=> $2::vector, c.id) as nth
+    select c.id, c.document_id, c.chunk_index, 1 - (c.embedding <=> $2::vector) as score,
+           row_number() over (partition by c.document_id order by c.embedding <=> $2::vector, c.chunk_index) as nth
     from chunks c join visible v on v.id = c.document_id
   ),
   by_vector as (
-    select id, score, row_number() over (order by score desc, id) as rank
+    select id, score, row_number() over (order by score desc, chunk_index, id) as rank
     from nearest where nth <= $5
-    order by score desc, id
+    order by score desc, chunk_index, id
     limit $4
   ),
   words as (
@@ -58,15 +62,18 @@ const HYBRID_SQL = String.raw`
     select lexeme, ln(1 + (select count(*) from nearest)::float8 / count(*)) as weight from matches group by lexeme
   ),
   matching as (
-    select m.id, sum(w.weight) as score,
-           row_number() over (partition by c.document_id order by sum(w.weight) desc, c.id) as nth
-    from matches m join weights w using (lexeme) join chunks c on c.id = m.id
-    group by m.id, c.id
+    select m.id, round(sum(w.weight)::numeric, 9) as score, n.score as closeness, n.chunk_index, n.document_id
+    from matches m join weights w using (lexeme) join nearest n on n.id = m.id
+    group by m.id, n.score, n.chunk_index, n.document_id
+  ),
+  best_matching as (
+    select *, row_number() over (partition by document_id order by score desc, closeness desc, chunk_index) as nth
+    from matching
   ),
   by_text as (
-    select id, row_number() over (order by score desc, id) as rank
-    from matching where nth <= $5
-    order by score desc, id
+    select id, row_number() over (order by score desc, closeness desc, chunk_index, id) as rank
+    from best_matching where nth <= $5
+    order by score desc, closeness desc, chunk_index, id
     limit $4
   ),
   fused as (
@@ -81,7 +88,7 @@ const HYBRID_SQL = String.raw`
   from fused f
   join chunks c on c.id = f.id
   join visible v on v.id = c.document_id
-  order by f.rrf_score desc, f.vector_rank nulls last, c.id`;
+  order by f.rrf_score desc, f.vector_rank nulls last, f.text_rank`;
 
 /**
  * Passages the principals may read, best first by fused rank.

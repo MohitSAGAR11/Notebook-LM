@@ -34,7 +34,7 @@ export async function syncSlackSource(ctx, source, { checkpoint = always } = {})
     checkpoint();
     const results = [];
     for (const channel of channels) results.push(await syncChannel(ctx, workspace, channel, watch));
-    results.push(await dropOtherChannels(ctx, workspace, watch));
+    results.push(await dropOtherChannels(ctx, workspace, channels, watch));
 
     const stats = results.map((r) => r.stats).reduce(add, NO_CHANGES);
     const problems = results.flatMap((r) => r.problems);
@@ -106,13 +106,17 @@ async function syncThreads(ctx, workspace, channel, watch) {
 }
 
 /** Channels that were archived, deleted, or that the bot was removed from. */
-async function dropOtherChannels(ctx, { client, source, teamId }, watch) {
-  // Asked again: reading everything takes minutes, and the bot may have joined a channel meanwhile.
-  const channels = await client.listChannels();
+async function dropOtherChannels(ctx, { client, source, teamId }, channelsAtStart, watch) {
+  // Asked again: reading everything takes minutes, and the bot may have joined a
+  // channel meanwhile. If that fails, the first list still says which are gone.
+  let channels = channelsAtStart;
+  const { problems } = await tryStep("Couldn't read the list of channels again", async () => {
+    channels = await client.listChannels();
+  });
   const current = new Set(channels.map((c) => c.id));
   await keepOnlyChannels(ctx, source, channels.map((c) => channelPrincipal(teamId, c.id)));
   const gone = (await storedThreads(ctx, source)).filter((id) => !current.has(parseThreadId(id).channelId));
-  return { stats: { removed: await dropAll(ctx, source, gone, watch) }, problems: [] };
+  return { stats: { removed: await dropAll(ctx, source, gone, watch) }, problems };
 }
 
 async function dropAll(ctx, source, externalIds, watch) {

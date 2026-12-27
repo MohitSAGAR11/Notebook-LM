@@ -65,7 +65,6 @@ async function setup(t, { env = {}, principals = ["admin"], signedIn = true } = 
   return { ctx, drive, folderId, call, seen };
 }
 
-const PRIVATE_KEY = JSON.parse(SERVICE_ACCOUNT_JSON).private_key;
 const connect = ({ call, folderId }, extra = {}) =>
   call("POST", "/sources/drive", { name: "Company files", folderId, serviceAccountJson: SERVICE_ACCOUNT_JSON, ...extra });
 
