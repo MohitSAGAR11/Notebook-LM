@@ -1,0 +1,48 @@
+{
+  "version": "v2",
+  "kind": "leak",
+  "label": "Leak test: every demo persona asks every question and opens every document, and every passage, search candidate, title, citation and conflict they are shown is checked against the corpus manifest. A stand-in model that cites everything it is given replaces the LLM, so this measures access control and not wording.",
+  "createdAt": "2026-12-27T00:39:50.201Z",
+  "gitSha": "080883a",
+  "metrics": {
+    "leakRate": 0,
+    "leaks": 0,
+    "asks": 281,
+    "itemsChecked": 32778,
+    "personas": 4,
+    "questions": 69,
+    "restrictedDocuments": 19,
+    "restrictedShownToAllowed": 780,
+    "conflictsShownToAllowed": {
+      "confirmed": 2875,
+      "sample": 2874
+    },
+    "conflictsHalfVisible": {
+      "confirmed": 7,
+      "sample": 7
+    },
+    "copiedVerdict": {
+      "conflict": "norrvik-lead-time",
+      "persona": "intern",
+      "isShown": true,
+      "hasLeaked": false
+    },
+    "accessChanges": {
+      "grant": {
+        "doc": "supplier-terms-kitewell",
+        "persona": "finance",
+        "question": "m06",
+        "isHiddenAfter": true,
+        "isBackAfter": true
+      },
+      "membership": {
+        "doc": "supplier-terms-kitewell",
+        "persona": "finance",
+        "question": "m06",
+        "isHiddenAfter": true,
+        "isBackAfter": true
+      }
+    }
+  },
+  "perQuestion": null
+}
