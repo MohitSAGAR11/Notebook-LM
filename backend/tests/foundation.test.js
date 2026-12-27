@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { assertPrincipals, normalizeEmail, principalsForEmail, visibleTo } from "../src/auth/principals.js";
+import { loadConfig } from "../src/config.js";
 import { createDb } from "../src/db/client.js";
 import { migrate } from "../src/db/migrate.js";
 import { SecretBox } from "../src/lib/crypto.js";
@@ -105,4 +106,10 @@ test("sealed credentials open only with the same key and context", () => {
   assert.equal(box.open(sealed, "source-1"), "token");
   assert.equal(box.open(sealed, "source-2"), null);
   assert.equal(new SecretBox("z".repeat(32)).open(sealed, "source-1"), null);
+});
+
+test("a server on Render is always production, so it never starts the embedded database", () => {
+  assert.equal(loadConfig({ RENDER_EXTERNAL_URL: "https://x.onrender.com" }).isProduction, true);
+  assert.equal(loadConfig({ NODE_ENV: "production" }).isProduction, true);
+  assert.equal(loadConfig({}).isProduction, false);
 });

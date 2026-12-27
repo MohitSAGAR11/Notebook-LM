@@ -68,7 +68,8 @@ export function loadConfig(env = process.env) {
 
   return Object.freeze({
     env: e.NODE_ENV,
-    isProduction: e.NODE_ENV === "production",
+    // On Render even without the setting: the embedded database needs more memory than the server has.
+    isProduction: e.NODE_ENV === "production" || Boolean(e.RENDER_EXTERNAL_URL),
     port: e.PORT,
     externalUrl: e.RENDER_EXTERNAL_URL,
     allowedOrigins: e.ALLOWED_ORIGINS.split(",").map((o) => o.trim().replace(/\/+$/, "")).filter(Boolean),
