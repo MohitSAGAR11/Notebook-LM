@@ -49,6 +49,13 @@ export const HelpIcon = (p) => (
   </Svg>
 );
 
+export const GuideIcon = (p) => (
+  <Svg {...p}>
+    <path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2z" />
+    <path d="M12 6.5v14" />
+  </Svg>
+);
+
 export const NotebookIcon = (p) => (
   <Svg {...p}>
     <path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z" />

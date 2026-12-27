@@ -1,7 +1,9 @@
+import { STEPS } from "../guide/guideContent.js";
+import Steps from "../guide/Steps";
 import PillNav from "../ui/PillNav";
 import Reveal from "../ui/Reveal";
 import {
-  ArrowRight, BoxesIcon, ChartIcon, CompareIcon, GapIcon, HelpIcon, HomeIcon, LayersIcon, LibraryIcon, NotebookIcon, QuoteIcon, ReplyIcon,
+  ArrowRight, BoxesIcon, ChartIcon, CompareIcon, GapIcon, GuideIcon, HelpIcon, HomeIcon, LayersIcon, LibraryIcon, NotebookIcon, QuoteIcon, ReplyIcon,
 } from "../ui/Icons";
 import Heading from "./Heading";
 import IdCard from "./IdCard";
@@ -58,6 +60,20 @@ function Hero() {
         <Tile tone="orange" href={personaHref("intern")} icon={LibraryIcon} label="Try it as the intern" lines={WAVES} delay={80} />
         <Tile tone="lime" href={personaHref("ceo")} icon={QuoteIcon} label="Ask the same thing as the CEO" lines={ZIGZAG} delay={160} />
       </div>
+    </section>
+  );
+}
+
+function HowTo() {
+  return (
+    <section className="block" id="how-to" aria-labelledby="how-to-title">
+      <Heading id="how-to-title" top="How to" dim="use it" />
+      <Steps steps={STEPS} />
+      <Reveal className="start">
+        <a className="btn btn--orange btn--block" href={personaHref("intern")}>
+          Try it as the intern
+        </a>
+      </Reveal>
     </section>
   );
 }
@@ -206,6 +222,7 @@ function Footer() {
 export default function LandingPage({ onLaunch }) {
   const nav = [
     { label: "Home", href: "#top", icon: HomeIcon, current: true },
+    { label: "How to use it", href: "#how-to", icon: GuideIcon },
     { label: "How it works", href: "#pipeline", icon: LayersIcon },
     { label: "Stack", href: "#stack", icon: BoxesIcon },
     { label: "Questions", href: "#faq", icon: HelpIcon },
@@ -226,6 +243,7 @@ export default function LandingPage({ onLaunch }) {
         </div>
         <main id="main" className="frame__right" tabIndex={-1}>
           <Hero />
+          <HowTo />
           <WhoAsks />
           <Proof />
           <Features />

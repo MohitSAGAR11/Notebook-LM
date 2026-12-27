@@ -8,6 +8,7 @@ const PAGES = {
   quality: { title: "Quality" },
   gaps: { title: "Gaps" },
   sources: { title: "Sources" },
+  guide: { title: "How to use this" },
 };
 const ALIASES = { desk: "ask" }; // links to version 1
 const PERSONA = /^[a-z0-9-]{1,40}$/;

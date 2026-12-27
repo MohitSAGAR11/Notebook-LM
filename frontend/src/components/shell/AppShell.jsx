@@ -1,6 +1,6 @@
 import { REPO_URL } from "../landing/content";
 import {
-  ChartIcon, CompareIcon, GapIcon, GithubIcon, HomeIcon, LibraryIcon, NotebookIcon, PlugIcon, ReplyIcon,
+  ChartIcon, CompareIcon, GapIcon, GithubIcon, HelpIcon, HomeIcon, LibraryIcon, NotebookIcon, PlugIcon, ReplyIcon,
 } from "../ui/Icons";
 import PillNav from "../ui/PillNav";
 import AccountBar from "./AccountBar";
@@ -17,6 +17,7 @@ const PAGES = [
   { label: "Quality", page: "quality", icon: ChartIcon },
   { label: "Gaps", page: "gaps", icon: GapIcon },
   { label: "Sources", page: "sources", icon: PlugIcon, isAdminOnly: true },
+  { label: "Guide", page: "guide", icon: HelpIcon },
 ];
 const HOME = { label: "Front page", href: "#/", icon: HomeIcon };
 const REPO = { label: "Source on GitHub", href: REPO_URL, icon: GithubIcon, external: true };

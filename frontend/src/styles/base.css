@@ -306,6 +306,17 @@ svg {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+/* On a narrow phone the last label would stick out and make the page scroll sideways. */
+@media (max-width: 480px) {
+  .pill-nav__item:last-child .pill-nav__tip {
+    left: auto;
+    right: 0;
+    transform: translateY(-4px);
+  }
+  .pill-nav__item:last-child:is(:hover, :focus-visible) .pill-nav__tip {
+    transform: none;
+  }
+}
 
 /* ── The white identity card ────────────────────────────────────── */
 

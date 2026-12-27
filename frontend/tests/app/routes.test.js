@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { documentHref, parseRoute, withoutPersona } from "../../src/components/shell/routes.js";
 
 test("reads each page from its hash", () => {
-  const names = ["#/", "", "#/ask", "#/library", "#/conflicts", "#/actions", "#/quality", "#/gaps", "#/sources"].map(
+  const names = ["#/", "", "#/ask", "#/library", "#/conflicts", "#/actions", "#/quality", "#/gaps", "#/sources", "#/guide"].map(
     (hash) => parseRoute(hash).name,
   );
-  assert.deepEqual(names, ["landing", "landing", "ask", "library", "conflicts", "actions", "quality", "gaps", "sources"]);
+  assert.deepEqual(names, ["landing", "landing", "ask", "library", "conflicts", "actions", "quality", "gaps", "sources", "guide"]);
 });
 
 test("old notebook links still open the workspace", () => {

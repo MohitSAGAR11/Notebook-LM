@@ -34,7 +34,12 @@ function Empty({ user, documents, carried, suggestions, onAsk }) {
         <span>Ask the</span> <span className="dim">company</span>
       </h1>
       {carried && <Carried carried={carried} user={user} onAsk={onAsk} />}
-      <p className="lede">{reachLine(user, documents)}</p>
+      <p className="lede">
+        {reachLine(user, documents)} New here?{" "}
+        <a className="pg-link" href="#/guide">
+          See how to use this site
+        </a>
+      </p>
       <ul className="list empty__starters" aria-label="Questions to try">
         {others.map((s, i) => (
           <Reveal as="li" key={s.question} delay={i * 70}>

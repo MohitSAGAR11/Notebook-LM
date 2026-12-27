@@ -21,6 +21,7 @@ const LAZY_PAGES = {
   quality: lazy(() => import("../pages/QualityPage.jsx")),
   gaps: lazy(() => import("../pages/GapsPage.jsx")),
   sources: lazy(() => import("../pages/SourcesPage.jsx")),
+  guide: lazy(() => import("../pages/GuidePage.jsx")),
 };
 
 function NoPage() {

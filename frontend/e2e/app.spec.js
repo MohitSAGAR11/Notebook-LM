@@ -29,6 +29,38 @@ test("the landing page opens the demo as a person", async ({ page }) => {
   await expect(page.getByLabel("Your question")).toBeVisible();
 });
 
+test("the front page explains how to use the site", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "How to use it" }).click();
+  const guide = page.getByRole("region", { name: "How to use it" });
+  await expect(guide.getByRole("listitem")).toHaveCount(5);
+  await guide.getByRole("link", { name: "Try it as the intern" }).click();
+  await expect(page.getByLabel("Your question")).toBeVisible();
+});
+
+test("the guide is one click from the question box, and every page it names opens", async ({ page }) => {
+  await page.goto("/#/ask?as=intern");
+  await page.getByRole("link", { name: "See how to use this site" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "How to use this" })).toBeFocused();
+  const pages = page.getByRole("region", { name: "What each page is for" }).getByRole("link");
+  const hrefs = await pages.evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+  expect(hrefs).toEqual(["#/ask", "#/library", "#/conflicts", "#/actions", "#/quality", "#/gaps"]);
+  for (const href of hrefs) {
+    await page.goto(`/${href}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("There is no page at this address")).toHaveCount(0);
+  }
+});
+
+test("nothing sticks out sideways on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const address of ["/", "/#/ask?as=intern", "/#/guide"]) {
+    await page.goto(address);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(320);
+  }
+});
+
 test("the same question gives a different answer to a different person, and nothing leaks", async ({ page }) => {
   const received = recordResponses(page);
   await askAs(page, "intern", PAY_QUESTION);
