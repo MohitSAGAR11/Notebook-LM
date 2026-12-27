@@ -1,13 +1,14 @@
 /**
  * Runs sentence-transformers/all-MiniLM-L6-v2 locally with transformers.js
  * (quantized ONNX): 384-dim, mean-pooled, normalized vectors, no API key.
- * The model (~23 MB) downloads from the Hugging Face Hub on first use.
+ * The model (~23 MB) downloads from the Hugging Face Hub on first use. Visitors'
+ * browsers use the same one for long files, see shared/searchModel.js.
  */
 import { availableParallelism } from "node:os";
+import { SEARCH_MODEL, VECTOR_LENGTH } from "./shared/searchModel.js";
 
 export const EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2";
-export const EMBEDDING_DIMENSIONS = 384;
-const ONNX_MODEL = "Xenova/all-MiniLM-L6-v2";
+export const EMBEDDING_DIMENSIONS = VECTOR_LENGTH;
 const BATCH_SIZE = 16; // bounds peak memory on a 512 MB server
 
 /**
@@ -31,7 +32,7 @@ const clean = (text) => text.replace(/\s+/g, " ").trim();
 // Imported on first use: loading the library costs seconds on a small server.
 async function loadExtractor() {
   const { pipeline } = await import("@huggingface/transformers");
-  return pipeline("feature-extraction", ONNX_MODEL, SMALL_SESSION);
+  return pipeline("feature-extraction", SEARCH_MODEL.name, { ...SMALL_SESSION, revision: SEARCH_MODEL.revision });
 }
 
 /** @returns {{ embedQuery(text: string): Promise<number[]>, embedTexts(texts: string[]): Promise<number[][]>, warmUp(): Promise<void> }} */

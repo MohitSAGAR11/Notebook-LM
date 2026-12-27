@@ -4,6 +4,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { createTestDb, resetDb } from "../helpers/db.js";
 import { testConfig, testCtx } from "../helpers/fakes.js";
 import { addDocument, addMember, addSource, addUser } from "../helpers/seed.js";
+import { sendFile } from "../helpers/upload.js";
 import { startApp } from "./app.js";
 
 /**
@@ -165,9 +166,7 @@ test("public files reach real accounts, never demo personas", async () => {
 });
 
 test("a persona can't upload or reach an admin route, even when its email is listed as admin", async () => {
-  const form = new FormData();
-  form.append("file", new Blob(["hello"]), "note.txt");
-  assert.equal((await app.call("/documents", { method: "POST", token: tokens.ivy, form })).status, 403);
+  assert.equal((await sendFile(app, tokens.ivy, "note.txt", "hello")).status, 403);
   const adminRoutes = [
     ["GET", "/sources"],
     ["POST", "/sources/drive"],

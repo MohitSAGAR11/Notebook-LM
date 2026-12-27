@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { renderThread } from "../src/connectors/slack/renderThread.js";
-import { splitMarkdown } from "../src/ingest/markdown.js";
+import { splitMarkdown } from "../src/shared/markdown.js";
 
 /**
  * The invented demo company, read from backend/eval/corpus/. Files are parsed

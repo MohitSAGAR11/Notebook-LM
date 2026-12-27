@@ -13,10 +13,12 @@ import { titleFor } from "../shell/routes.js";
 import { ArrowUpRight } from "../ui/Icons";
 import AccessNote from "./AccessNote";
 import { canDelete } from "./documentList.js";
+import { withEarlier, withLater } from "./stretches.js";
 import "./library.css";
 
 const LIBRARY_HASH = "#/library";
 const PLAIN_TITLE = titleFor({ name: "document" });
+const IN_PLACE = Object.freeze({ preventScroll: true });
 
 function Delete({ document, onDeleted }) {
   const [isAsking, setIsAsking] = useState(false);
@@ -89,8 +91,51 @@ function PassageItem({ passage, kind, isTarget }) {
   );
 }
 
+/** The passages of a document. A long one starts near the passage someone came for, and shows more on request. */
+function Passages({ data, passageId }) {
+  const { document } = data;
+  const [shown, setShown] = useState(data);
+  const [error, setError] = useState(null);
+  const { busy, run } = useSubmit();
+  const listRef = useRef(null);
+  const { passages, previous, next } = shown;
+  useRefocus(listRef, passages.length, IN_PLACE); // the button that was pressed may be gone
+
+  const add = (from, join) => {
+    setError(null);
+    const load = async (signal) => {
+      const found = await getDocument(document.id, { from }, signal);
+      if (!signal.aborted) setShown((now) => join(now, found));
+    };
+    run(from, load, setError);
+  };
+  const more = (label, from, join) =>
+    from !== null && (
+      <ActionButton isSmall isUnavailable={busy !== null} onClick={() => add(from, join)}>
+        {busy === from ? "Fetching…" : label}
+      </ActionButton>
+    );
+  return (
+    <>
+      {passages.length < document.chunkCount && (
+        <p className="pg-count" role="status">
+          Passages {passages[0].index + 1} to {passages.at(-1).index + 1} of {document.chunkCount.toLocaleString("en")}
+        </p>
+      )}
+      {more("Show earlier passages", previous, withEarlier)}
+      <ol className="passages" ref={listRef} tabIndex={-1}>
+        {passages.map((p) => (
+          <PassageItem key={p.id} passage={p} kind={document.kind} isTarget={p.id === passageId} />
+        ))}
+      </ol>
+      {more("Show later passages", next, withLater)}
+      {error && <Failed title="The other passages didn't load" error={error} />}
+    </>
+  );
+}
+
 function Reading({ data, passageId, onDeleted }) {
-  const { document, passages } = data;
+  const { document } = data;
   useEffect(() => {
     window.document.title = `${document.title} · Notebook-LLM`;
     // The next person may not know this document exists, so its name can't stay in the tab.
@@ -103,18 +148,14 @@ function Reading({ data, passageId, onDeleted }) {
       <h1 className="doc-title">{document.title}</h1>
       <Facts document={document} />
       {canDelete(document) && <Delete document={document} onDeleted={onDeleted} />}
-      <ol className="passages">
-        {passages.map((p) => (
-          <PassageItem key={p.id} passage={p} kind={document.kind} isTarget={p.id === passageId} />
-        ))}
-      </ol>
+      {data.passages.length > 0 && <Passages data={data} passageId={passageId} />}
     </>
   );
 }
 
 /** One document as the brain reads it: passage by passage. */
 export default function DocumentPage({ user, documents, moveKey, id, passageId, onDeleted }) {
-  const load = useCallback((signal) => getDocument(id, signal), [id]);
+  const load = useCallback((signal) => getDocument(id, { passage: passageId }, signal), [id, passageId]);
   const resource = useResource(load);
 
   const leave = () => {

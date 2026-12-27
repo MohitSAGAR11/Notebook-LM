@@ -1,5 +1,6 @@
 import { Worker } from "node:worker_threads";
 import { badRequest, HttpError } from "../lib/errors.js";
+import { FileProblem } from "../shared/fileProblems.js";
 import {
   MAX_CHARACTERS,
   MEMORY_RESERVE_MB,
@@ -21,10 +22,10 @@ export const PDF_TOO_COSTLY = "pdf_too_costly";
 const tooComplex = (message, options) => new HttpError(422, message, options);
 const tooCostly = (message) => tooComplex(message, { code: PDF_TOO_COSTLY });
 const ERRORS = Object.freeze({
-  locked: () => badRequest("That PDF is locked with a password. Remove the password and try again."),
-  damaged: () => badRequest("That PDF couldn't be read. It may be damaged. Try exporting it again."),
-  maxPages: ({ maxPages }) => tooComplex(`That PDF has more than ${maxPages} pages. Split it into smaller files.`),
-  maxCharacters: ({ maxCharacters }) => tooMuchText(maxCharacters),
+  locked: () => badRequest(new FileProblem("locked").message),
+  damaged: () => badRequest(new FileProblem("damaged").message),
+  too_many_pages: ({ maxPages }) => tooComplex(`That PDF has more than ${maxPages} pages. Split it into smaller files.`),
+  too_much_text: ({ maxCharacters }) => tooMuchText(maxCharacters),
   timeout: () => tooCostly("That PDF takes too long to read. Split it into smaller files, or export it again."),
   memory: () => tooCostly("That PDF needs too much memory to read. Split it into smaller files, or export it again."),
 });

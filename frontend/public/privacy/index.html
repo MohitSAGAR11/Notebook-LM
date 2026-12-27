@@ -52,7 +52,7 @@
 
       <h2>Without an account</h2>
       <ul>
-        <li>The text of your files is stored, so it can be searched. The files themselves aren't kept.</li>
+        <li>Your browser reads your files and sends only their text, which is stored so it can be searched. The files themselves stay with you.</li>
         <li>On the site, nobody else can open them. Neither can you once you close the browser tab.</li>
         <li>They are deleted after 24 hours, or at once when you click “Delete and leave”.</li>
         <li>Your questions and the answers aren't stored.</li>
@@ -61,7 +61,7 @@
       <h2>With a Google account</h2>
       <ul>
         <li>Your name, email address, profile picture address and Google account number are stored. If a company or school runs your account, so is its domain.</li>
-        <li>The text of your files is stored until you delete them in the library. On the site, only you can open them.</li>
+        <li>Your browser reads your files and sends only their text, which is stored until you delete them in the library. On the site, only you can open them.</li>
         <li>Your questions are stored with the time, the documents that were used and whether they could be answered, until you delete your account. An administrator of the site can read the ones that got no answer. The answers aren't stored, apart from replies you draft.</li>
       </ul>
 
@@ -78,8 +78,8 @@
       </p>
       <p>
         “Add from Google Drive” opens Google's own window. The site gets access only to the file you pick there. Your
-        browser downloads it and sends it to the server like any other upload. The access itself stays in your browser and
-        ends within the hour.
+        browser downloads it and sends only its text to the server, as with any other file. The access itself stays in your
+        browser and ends within the hour.
       </p>
       <p>
         Notebook-LLM's use of information received from Google APIs follows the
@@ -95,13 +95,15 @@
         <li><strong>Mohit Sagar</strong> runs the site and has access to its database, but reads what people added only if they agree to it, to look into a security problem, or if the law demands it.</li>
         <li><strong>Neon</strong> stores the database. <strong>Render</strong> runs the server and <strong>Netlify</strong> serves the pages. Like any host, they see your internet address.</li>
         <li><strong>Google</strong> provides the sign-in and the typeface of these pages, so it sees your internet address too.</li>
+        <li><strong>Hugging Face</strong> and <strong>jsDelivr</strong> hand out the search model that prepares long files. When you add one, your browser downloads the model from them, so they see your internet address. They get nothing of your file.</li>
       </ul>
       <p>They may handle data outside your country. Nothing is sold or shared with anybody else, unless the law demands it.</p>
 
       <h2>In your browser</h2>
       <p>
         This site sets no cookies of its own and has no tracking or advertising. It keeps you signed in with a key that
-        goes away when you close the tab. Google's sign-in button may set cookies.
+        goes away when you close the tab. Google's sign-in button may set cookies. After you add a long file, your browser
+        keeps the search model, about 40 MB, so it needn't download it again. Nothing about you is in it.
       </p>
       <p>The server counts requests per internet address and per account to stop misuse. It keeps that count in memory only, not in the database.</p>
 

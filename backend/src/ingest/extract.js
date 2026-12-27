@@ -1,8 +1,8 @@
-import { isUtf8 } from "node:buffer";
 import { extname } from "node:path";
 import { badRequest } from "../lib/errors.js";
-import { MAX_CHARACTERS, tooMuchText } from "./limits.js";
-import { splitMarkdown, withoutImages } from "./markdown.js";
+import { FileProblem } from "../shared/fileProblems.js";
+import { readTextFile } from "../shared/textFile.js";
+import { MAX_CHARACTERS, TOO_MUCH_TEXT, tooMuchText } from "./limits.js";
 import { readPdfPages } from "./pdf.js";
 
 /** File types people can upload. */
@@ -15,7 +15,6 @@ const KIND_BY_MIME = Object.freeze({
   "text/x-markdown": "markdown",
   "text/plain": "text",
 });
-const NUL = "\u0000";
 
 /**
  * Turn a file into sections of text.
@@ -25,16 +24,15 @@ const NUL = "\u0000";
 export async function extractSections({ buffer, mimeType = "", fileName = "", maxCharacters = MAX_CHARACTERS }) {
   const kind = kindOf(mimeType, fileName);
   if (!kind) throw badRequest("That file type isn't supported. Use a PDF, Markdown or plain text file.");
-  if (buffer.length === 0) throw badRequest("That file is empty.");
+  if (buffer.length === 0) throw badRequest(new FileProblem("empty").message);
 
   if (kind === "pdf") return pdfSections(buffer, maxCharacters);
-  const decoded = decodeText(buffer);
-  const text = kind === "markdown" ? withoutImages(decoded) : decoded.trim();
-  // Checked before splitting: millions of tiny headings take over a gigabyte once split.
-  if (text.length > maxCharacters) throw tooMuchText(maxCharacters);
-  const sections = kind === "markdown" ? splitMarkdown(text) : [{ heading: null, page: null, text }];
-  if (!sections.some((section) => section.text)) throw badRequest("That file is empty.");
-  return sections;
+  try {
+    return readTextFile(buffer, { isMarkdown: kind === "markdown", maxCharacters });
+  } catch (err) {
+    if (!(err instanceof FileProblem)) throw err;
+    throw err.code === TOO_MUCH_TEXT ? tooMuchText(maxCharacters) : badRequest(err.message);
+  }
 }
 
 /** MIME type first: a Google Doc called "Handbook.pdf" arrives as exported markdown. */
@@ -48,20 +46,7 @@ function kindOf(mimeType, fileName) {
 async function pdfSections(buffer, maxCharacters) {
   const pages = await readPdfPages(buffer, { maxCharacters });
   if (pages.length === 0) {
-    throw badRequest("That PDF has no text in it. If it's a scan, run text recognition (OCR) on it first.");
+    throw badRequest(new FileProblem("no_text").message);
   }
   return pages.map(({ page, text }) => ({ heading: null, page, text }));
-}
-
-function decodeText(buffer) {
-  const text = decoderFor(buffer).decode(buffer);
-  if (text.includes(NUL)) throw badRequest("That isn't a text file, even though its name says so.");
-  return text;
-}
-
-/** UTF-8 unless the bytes say otherwise; older Windows files are often neither UTF-8 nor marked. */
-function decoderFor(buffer) {
-  if (buffer[0] === 0xff && buffer[1] === 0xfe) return new TextDecoder("utf-16le");
-  if (buffer[0] === 0xfe && buffer[1] === 0xff) return new TextDecoder("utf-16be");
-  return new TextDecoder(isUtf8(buffer) ? "utf-8" : "windows-1252");
 }

@@ -123,5 +123,10 @@ function createMissingDb() {
   return { kind: "none", query: fail, exec: fail, tx: fail, close: async () => {} };
 }
 
-/** Format an embedding for a `$n::vector` parameter. @param {number[]} values */
-export const toVector = (values) => `[${values.join(",")}]`;
+// More digits than this say nothing about 384 numbers that together have the
+// length one, and they would double what is sent for every passage.
+const VECTOR_ROUNDING = 1e7;
+
+/** Format an embedding for a `$n::vector` parameter. @param {ArrayLike<number>} values */
+export const toVector = (values) =>
+  `[${Array.from(values, (value) => Math.round(value * VECTOR_ROUNDING) / VECTOR_ROUNDING).join(",")}]`;

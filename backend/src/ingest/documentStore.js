@@ -1,6 +1,9 @@
 import { toVector } from "../db/client.js";
+import { roomFor } from "../shared/passages.js";
 
 /** SQL for writing documents. Every function runs inside the caller's transaction. */
+
+const ROWS_AT_ONCE = 200; // about a megabyte on its way to the database, most of it the vectors
 
 /** @typedef {import("../db/client.js").Queryable} Queryable */
 
@@ -79,7 +82,7 @@ export async function replaceGrants(tx, documentId, principals) {
 /**
  * @param {Queryable} tx
  * @param {ReturnType<import("./planChunks.js").planChunks>} plan
- * @param {Map<string, number[]>} vectors by chunk hash
+ * @param {Map<string, ArrayLike<number>>} vectors by chunk hash
  */
 export async function applyChunkPlan(tx, documentId, { kept, added, removedIds }, vectors) {
   await tx.query("delete from chunks where id = any($1::uuid[])", [removedIds]);
@@ -90,6 +93,14 @@ export async function applyChunkPlan(tx, documentId, { kept, added, removedIds }
      where c.id = k.id and (c.chunk_index, c.page) is distinct from (k.chunk_index, k.page)`,
     [kept.map((c) => c.id), kept.map((c) => c.index), kept.map((c) => c.page)],
   );
+  for (let start = 0; start < added.length; start += ROWS_AT_ONCE) {
+    await insertChunks(tx, documentId, added.slice(start, start + ROWS_AT_ONCE), vectors);
+  }
+  const all = [...kept, ...added];
+  await tx.query("update documents set chunk_count = $2, room = $3 where id = $1", [documentId, all.length, roomFor(all)]);
+}
+
+async function insertChunks(tx, documentId, chunks, vectors) {
   await tx.query(
     `insert into chunks (document_id, chunk_index, heading, page, text, chunk_hash, embedding)
      select $1::uuid, n.chunk_index, n.heading, n.page, n.text, n.hash, n.embedding::vector
@@ -97,13 +108,12 @@ export async function applyChunkPlan(tx, documentId, { kept, added, removedIds }
        as n (chunk_index, heading, page, text, hash, embedding)`,
     [
       documentId,
-      added.map((c) => c.index),
-      added.map((c) => c.heading),
-      added.map((c) => c.page),
-      added.map((c) => c.text),
-      added.map((c) => c.hash),
-      added.map((c) => toVector(vectors.get(c.hash))),
+      chunks.map((c) => c.index),
+      chunks.map((c) => c.heading),
+      chunks.map((c) => c.page),
+      chunks.map((c) => c.text),
+      chunks.map((c) => c.hash),
+      chunks.map((c) => toVector(vectors.get(c.hash))),
     ],
   );
-  await tx.query("update documents set chunk_count = $2 where id = $1", [documentId, kept.length + added.length]);
 }

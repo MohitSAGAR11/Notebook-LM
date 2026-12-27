@@ -127,12 +127,16 @@ select.text-field {
 }
 .progress__steps li {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 0 12px;
   padding: 6px 0;
   color: var(--field-muted);
   font-size: var(--small);
   font-variant-numeric: tabular-nums;
+}
+.progress__steps li span:last-child {
+  margin-left: auto;
+  white-space: nowrap;
 }
 .progress__steps li.is-current {
   color: var(--ink);

@@ -3,12 +3,13 @@ import { after, before, beforeEach, test } from "node:test";
 import { deleteExpiredGuests, GUEST_HOURS, startGuestCleanup } from "../../src/auth/guests.js";
 import { principalsForEmail } from "../../src/auth/principals.js";
 import { deleteAccount } from "../../src/auth/users.js";
-import { GUEST_LIMITS } from "../../src/documents/limits.js";
-import { uploadDocument, uploadSourceId } from "../../src/documents/uploads.js";
+import { GUEST_EMBED_HERE_MAX, GUEST_LIMITS } from "../../src/documents/limits.js";
+import { storeUpload, uploadSourceId } from "../../src/documents/uploads.js";
 import { ingestDocument } from "../../src/ingest/ingestDocument.js";
 import { createTestDb, resetDb } from "../helpers/db.js";
 import { createFakeLlm, testConfig, testCtx } from "../helpers/fakes.js";
 import { addDocument, addMember, addSource, addUser } from "../helpers/seed.js";
+import { checkOf, parsedFile, sendFile } from "../helpers/upload.js";
 import { startApp } from "./app.js";
 
 /**
@@ -37,11 +38,9 @@ beforeEach(async (t) => {
 
 const later = (hours) => (clock = new Date(clock.getTime() + hours * HOUR_MS));
 const enter = async (on = app) => (await on.call("/auth/guest", { method: "POST" })).body;
-const upload = (token, name, content) => {
-  const form = new FormData();
-  form.append("file", new Blob([content]), name);
-  return app.call("/documents", { method: "POST", token, form });
-};
+const upload = (token, name, content, options) => sendFile(app, token, name, content, options);
+const check = (token, name, content) => app.call("/documents/check", { method: "POST", token, json: checkOf(name, content) });
+const parts = (amount) => Array.from({ length: amount }, (_, i) => `# Part ${i}\n\nText ${i}.`).join("\n\n");
 const ask = (token, question) => app.call("/chat", { method: "POST", token, json: { question } });
 const titles = async (token) => (await app.call("/documents", { token })).body.documents.map((d) => d.title);
 const count = async (table) => (await db.query(`select count(*)::int as n from ${table}`)).rows[0].n;
@@ -171,12 +170,12 @@ test("nobody is told that their files are deleted before they are", async () => 
 
 test("a file isn't kept when its guest leaves while it is being read", async () => {
   const { user } = await enter();
-  const file = { name: "a.txt", buffer: Buffer.from("Some text of a guest.") };
+  const file = await parsedFile("a.txt", "Some text of a guest.");
   const leaveMeanwhile = async (...args) => {
     await deleteAccount(ctx, user);
     return ingestDocument(...args);
   };
-  await assert.rejects(uploadDocument(ctx, { user, file }, { ingest: leaveMeanwhile }), { status: 401 });
+  await assert.rejects(storeUpload(ctx, { user, file }, { ingest: leaveMeanwhile }), { status: 401 });
   assert.deepEqual([await count("documents"), await count("chunks")], [0, 0]);
 });
 
@@ -231,16 +230,16 @@ test("leaving deletes the files at once, and nobody else's", async () => {
 test("guests have little room, and can't use up what accounts have", async () => {
   const guest = await enter();
   const sourceId = await uploadSourceId(ctx);
-  const store = async (email, passages) => {
+  const store = async (email, room) => {
     const { id } = await addDocument(db, { sourceId, principals: [`user:${email}`], passages: [] });
-    await db.query("update documents set owner_email = $2, chunk_count = $3 where id = $1", [id, email, passages]);
+    await db.query("update documents set owner_email = $2, room = $3 where id = $1", [id, email, room]);
     return id;
   };
-  const tooLong = await upload(guest.token, "long.md", Array.from({ length: GUEST_LIMITS.passages + 1 }, (_, i) => `# Part ${i}\n\nText ${i}.`).join("\n\n"));
-  assert.equal(tooLong.status, 409);
-  assert.equal(tooLong.body.code, "upload_limit");
-  const tooMuchText = await upload(guest.token, "long.txt", "word ".repeat(GUEST_LIMITS.characters / 5 + 1));
-  assert.deepEqual([tooMuchText.status, tooMuchText.body.error], [409, tooLong.body.error]); // splitting it wouldn't help
+  const long = parts(GUEST_LIMITS.passages + 1);
+  for (const tooLong of [await check(guest.token, "long.md", long), await upload(guest.token, "long.md", long)]) {
+    assert.deepEqual([tooLong.status, tooLong.body.code], [409, "upload_limit"]);
+    assert.match(tooLong.body.error, /room for about 750 pages/);
+  }
 
   const files = [];
   for (let i = 0; i < GUEST_LIMITS.files; i += 1) files.push(await store(guest.user.email, 1));
@@ -254,6 +253,31 @@ test("guests have little room, and can't use up what accounts have", async () =>
   assert.deepEqual([full.status, full.body.code], [409, "upload_limit"]);
   const ada = await app.tokenFor(await addUser(db, { email: "ada@x.com" }));
   assert.equal((await upload(ada, "a.txt", "Text.")).status, 201);
+});
+
+test("guests are refused long before the database is too full for people with an account", async () => {
+  const sizes = { used: 0.65 * 1024 ** 3, limit: 1024 ** 3 };
+  const { query } = db;
+  const sized = { ...db, query: (text, values) => (text.includes("pg_database_size") ? { rows: [sizes] } : query(text, values)) };
+  const own = await startApp({ ...ctx, db: sized });
+  try {
+    const refused = await sendFile(own, (await enter()).token, "a.txt", "Text.");
+    assert.deepEqual([refused.status, refused.body.code], [409, "upload_limit"]);
+    assert.match(refused.body.error, /Too many people are trying/);
+    const ada = await own.tokenFor(await addUser(db, { email: "ada@x.com" }));
+    assert.equal((await sendFile(own, ada, "a.txt", "Text.")).status, 201);
+  } finally {
+    await own.close();
+  }
+});
+
+test("a guest's long file needs a browser that prepares it, so guests can't keep the server busy", async () => {
+  const { token } = await enter();
+  const long = parts(GUEST_EMBED_HERE_MAX + 1);
+  assert.equal((await check(token, "long.md", long)).body.vectors, "required");
+  const refused = await upload(token, "long.md", long);
+  assert.deepEqual([refused.status, refused.body.code], [422, "vectors_missing"]);
+  assert.equal((await upload(token, "long.md", long, { withVectors: true })).status, 201);
 });
 
 test("guests at one address share an allowance, so a new visit doesn't bring a fresh one", async () => {
@@ -272,16 +296,33 @@ test("a guest's questions are counted by the day", async () => {
 });
 
 test("one address can't take all the room for guests, and a refused file doesn't count", async () => {
-  const send = async (content) => {
+  const send = async (content, name = "a.txt") => {
     const { token } = await enter();
-    return (await upload(token, "a.txt", content)).status;
+    return (await upload(token, name, content)).status;
   };
-  assert.equal(await send(""), 400);
+  assert.equal(await send("Text.", "a.exe"), 400);
   for (let i = 0; i < GUEST_LIMITS.filesPerDay; i += 1) assert.equal(await send(`Text ${i}.`), 201);
   assert.equal(await send("One more."), 429);
   assert.ok(GUEST_LIMITS.filesPerDay * GUEST_LIMITS.passages <= GUEST_LIMITS.sharedPassages / 2);
   const ada = await app.tokenFor(await addUser(db, { email: "ada@x.com" }));
   assert.equal((await upload(ada, "a.txt", "Text.")).status, 201);
+});
+
+test("a guest who hangs up before the answer is counted too, because the file is kept", async () => {
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const { embedTexts } = ctx.embedder;
+  for (let i = 0; i < GUEST_LIMITS.filesPerDay; i += 1) {
+    const { token } = await enter();
+    const leaving = new AbortController();
+    ctx.embedder.embedTexts = async (texts) => {
+      leaving.abort();
+      await wait(50); // until the server has noticed
+      return embedTexts(texts);
+    };
+    await assert.rejects(upload(token, "a.txt", `Text ${i}.`, { signal: leaving.signal }), { name: "AbortError" });
+    while ((await count("documents")) <= i) await wait(10);
+  }
+  assert.equal((await upload((await enter()).token, "a.txt", "One more.")).status, 429);
 });
 
 test("one address can't start visits without end", async () => {
@@ -302,7 +343,8 @@ test("guests can be switched off, also for those already here", async () => {
       await closed.close();
     }
   }
-  assert.deepEqual((await app.call("/config")).body.guest, { hours: GUEST_HOURS, maxFiles: GUEST_LIMITS.files });
+  const { hours, maxFiles } = (await app.call("/config")).body.guest;
+  assert.deepEqual([hours, maxFiles], [GUEST_HOURS, GUEST_LIMITS.files]);
 });
 
 test("a guest's words go only to a private language model", async () => {

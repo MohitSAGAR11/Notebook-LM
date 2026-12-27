@@ -5,6 +5,9 @@ import { canSeeSharing, describeAccess, isOwnedBy } from "./access.js";
 
 // Far above what one workspace holds; hitting it is logged, not hidden.
 const LIST_LIMIT = 2000;
+// A book has thousands of passages: all at once they would be megabytes for the page to draw.
+const PASSAGES_AT_ONCE = 200;
+const BEFORE_TARGET = 20; // so the passage someone came for isn't the first thing on the page
 
 const HIDDEN_OR_MISSING = "That document doesn't exist, or you don't have access to it.";
 
@@ -45,17 +48,34 @@ export async function getDocument({ db }, reader, id) {
   return toDocument(rows[0], reader);
 }
 
-/** One document with its passages in reading order. @param {Reader} reader @param {string} id */
-export async function readDocument(ctx, reader, id) {
+/**
+ * One document with a stretch of its passages in reading order. `previous` and
+ * `next` are where the stretches before and after it start, or null.
+ * @param {Reader} reader
+ * @param {string} id
+ * @param {{ from?: number, passageId?: string }} [start] an index, or a passage to have in view
+ */
+export async function readDocument(ctx, reader, id, { from = 0, passageId } = {}) {
   const document = await getDocument(ctx, reader, id);
   const { rows: passages } = await ctx.db.query(
     `select c.id, c.chunk_index as index, c.heading, c.page, c.text
      from chunks c join documents d on d.id = c.document_id
      where d.id = $2 and ${visibleTo("d", "$1")}
-     order by c.chunk_index`,
-    [reader.principals, id],
+       and c.chunk_index >= coalesce(
+         (select t.chunk_index - $5::int from chunks t where t.id = $4::uuid and t.document_id = d.id), $3::int)
+     order by c.chunk_index limit $6`,
+    [reader.principals, id, from, passageId ?? null, BEFORE_TARGET, PASSAGES_AT_ONCE],
   );
-  return { document, passages };
+  return { document, passages, ...neighbours(passages, document.chunkCount) };
+}
+
+function neighbours(passages, count) {
+  if (passages.length === 0) return { previous: null, next: null };
+  const [first, last] = [passages[0].index, passages.at(-1).index];
+  return {
+    previous: first > 0 ? Math.max(0, first - PASSAGES_AT_ONCE) : null,
+    next: last + 1 < count ? last + 1 : null,
+  };
 }
 
 /** The contract's `Document`, as this reader may see it. */

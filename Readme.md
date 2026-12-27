@@ -14,7 +14,7 @@
 
 - **Answers with sources.** The numbers in an answer are its sources, and each one opens the exact passage. An answer that cites nothing isn't shown. When the documents don't cover a question, it says so. Follow-up questions work too.
 - **Respects permissions.** Access comes from Google Drive sharing and Slack channel membership, and is applied inside the search query, before anything is ranked. Remove someone from a file and it is gone from their answers at the next sync.
-- **Works with your own files.** Add a PDF, Markdown or text file without an account and ask about it. Only you can open it, and it is deleted after a day, or at once when you click "Delete and leave". If you sign in with Google, your files stay until you delete them.
+- **Works with your own files, even whole books.** Add a PDF, Markdown or text file of up to 2 GB without an account and ask about it. Your browser reads it and sends only its text. Only you can open it, and it is deleted after a day, or at once when you click "Delete and leave". If you sign in with Google, your files stay until you delete them.
 - **"View as".** In the demo, switch person and ask the same question again.
 - **Shows what it used.** The library lists every document you can open and why you can see it. Under each answer you can look up which passages were considered and how long each step took.
 - **Spots contradictions.** A nightly job looks for documents that disagree and shows both sides, only to people who can open both.
@@ -93,8 +93,8 @@ They run in a throwaway database. Each run writes its result to `backend/eval/re
 flowchart LR
   Drive[Google Drive] --> Sync
   Slack --> Sync
-  Upload --> Sync
   Sync["Sync: text, passages, who may see it"] --> DB[(Postgres + pgvector)]
+  File[Your own file] --> Browser["Your browser: text, passages, vectors"] --> DB
   Question --> Who["Who is asking?"] --> Search["Search only what they may open:<br/>meaning + words"]
   DB --> Search --> Rerank["Rerank locally"] --> LLM["One language model call<br/>(two for a follow-up)"] --> Answer["Answer with sources"]
 ```
@@ -103,6 +103,7 @@ flowchart LR
 |---|---|
 | Permissions | Each document has a list of principals: a person, a group, a company domain, a Slack channel. One SQL condition filters by them, and search refuses to run without knowing who is asking |
 | Passages | Split along headings, with a little overlap. Only changed passages are processed again |
+| Your own files | Read and prepared in your browser with the server's own search model, because the free server is too small for a book. It gets only text and vectors, and checks them |
 | Search | Exact vector search and full-text search in one statement, merged by rank |
 | Reranking | A small cross-encoder that runs on the server. Off by default when the server has only one CPU or less |
 | Answer | One call with the five best passages, or fifteen without the reranker. A follow-up question takes one more call first, to rewrite it so it makes sense on its own. Groq, Gemini and OpenRouter take over from each other; without any, you see the passages. People's own documents go only to Groq or a local model |
@@ -112,7 +113,7 @@ flowchart LR
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), with the [HTTP API](docs/ARCHITECTURE.md#http-api).
 
-**Stack:** Node, Express 5, Postgres with pgvector, transformers.js, React 19, Vite. The embedding, reranking and contradiction models run locally and need no key.
+**Stack:** Node, Express 5, Postgres with pgvector, transformers.js, React 19, Vite, and pdf.js and ONNX Runtime in the browser. The embedding, reranking and contradiction models run locally and need no key.
 
 ## Run it
 
@@ -189,7 +190,7 @@ On every push and pull request, GitHub runs all three suites, the leak test, the
 - Google Groups: a file shared only with a group is shown to admins only, because the app can't see who is in the group.
 - Scanned PDFs need text recognition first. In a connected Drive folder, Sheets, Slides and files over 20 MB are skipped. The "Add from Google Drive" button adds a Sheet or Slides file as a PDF.
 - Removing access takes effect at the next sync for Drive (30 minutes by default). For Slack it takes effect when Slack's event arrives, normally within seconds, or else at the next sync.
-- An uploaded file can have up to 10 MB and about 250 pages of text. With an account there is room for 25 files. Without one there is room for 3, about 50 pages together, and one internet address can add 10 files and ask 30 questions a day.
+- An uploaded file can have up to 2 GB. With an account there is room for 25 files and about 10,000 pages of text, up to 5,000 in one file. Without one there is room for 3 files and about 750 pages, and one internet address can add 10 files and ask 30 questions a day. A book takes some minutes to prepare in your browser. [What sets these limits](docs/DEPLOY.md#how-large-a-file-can-be)
 - Each language model has a daily limit. When all of them are used up, you see the passages instead of a written answer. Visitors together get at most 60% of each limit by default, and the rest is kept for the company's own people.
 - Free language models may use what you send for training, so people's own documents go only to Groq, which [doesn't keep requests by default](https://console.groq.com/docs/your-data). It may log some for up to 30 days to look into faults or abuse, so don't upload anything secret.
 - One server is for one company. It isn't built to keep several companies apart.
@@ -197,7 +198,7 @@ On every push and pull request, GitHub runs all three suites, the leak test, the
 
 ## Your data
 
-- The text of a file is stored, so it can be searched. The file itself isn't kept.
+- The text of a file is stored, so it can be searched. The file itself isn't: one that you add stays on your computer, because your browser reads it and sends only the text.
 - What you ask about your own file without an account isn't stored.
 - In the demo, questions and drafts are stored without a name, because everybody shares the same four people.
 - With an account, your questions are stored until you delete the account. An admin can read the ones that got no answer.

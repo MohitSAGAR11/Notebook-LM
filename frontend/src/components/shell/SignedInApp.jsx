@@ -1,5 +1,5 @@
 import { lazy, useCallback, useState } from "react";
-import { uploadNotice } from "../../hooks/upload.js";
+import { canStop, uploadNotice } from "../../hooks/upload.js";
 import { useConversation } from "../../hooks/useConversation.js";
 import { useUnloadWarning } from "../../hooks/useUnloadWarning.js";
 import { useUpload } from "../../hooks/useUpload.js";
@@ -80,7 +80,7 @@ export default function SignedInApp({ account, route, moveKey, landing }) {
   );
   const conversation = useConversation(onAsked);
   const [draftEdits, setDraftEdits] = useState({}); // reply text typed but not saved
-  useUnloadWarning(Object.keys(draftEdits).length > 0);
+  useUnloadWarning(Object.keys(draftEdits).length > 0 || canStop(upload.phase));
 
   if (route.name === "landing") return landing;
 

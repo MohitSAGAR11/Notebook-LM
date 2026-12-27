@@ -99,10 +99,28 @@ In the repository, under **Settings > Secrets and variables > Actions**, add `DA
 - Google sign-in and Drive: [SETUP_GOOGLE.md](SETUP_GOOGLE.md)
 - Slack: [SETUP_SLACK.md](SETUP_SLACK.md)
 
+## How large a file can be
+
+| | With an account | Without one |
+|---|---|---|
+| One file | 2 GB, about 5,000 pages of text | 2 GB, about 750 pages of text |
+| All files of a person | 25 files, about 10,000 pages | 3 files, about 750 pages |
+
+The visitor's browser reads the file and prepares its text for search. The server only gets text and numbers, so the size of the file costs it nothing. What sets the limits, and what you could raise with paid plans, all in `backend/src/documents/limits.js`:
+
+- **2 GB** is as much as a browser can read of a PDF.
+- **5,000 pages** (20,000 passages) in one file: the free Render server takes about a minute and a half to save them.
+- **10,000 pages** (40,000 passages) per person, so that one account can't fill the database, and because a question reads all of them: with this many the search takes a little over a second.
+- **200,000 passages** for everybody, about 620 MB of the 1 GB in Neon's free plan. Uploads also stop when the database is 90% full, and those without an account at 60%.
+
+These numbers are for text like that of an English book, which takes 3 KB of the database for each passage. Hindi or Chinese takes about twice that, so half as many passages fit.
+
+A book of 300 pages takes some minutes to prepare on a laptop, and longer on a phone. The first time, the browser also downloads the search model, about 26 MB, from Hugging Face and jsDelivr. If it can't, the server prepares files of up to 800 passages itself, 200 without an account.
+
 ## Visitors with their own files
 
 - Each visit is an account of its own that ends after 24 hours. Its files, passages and account are deleted then, or at once when the visitor leaves. The server cleans up when it starts and whenever a visit ends.
-- A visitor gets room for 3 files and 200 passages, about 50 pages. All visitors together get 4,000 of the 20,000 passages that uploads may take, so they can't crowd out people with an account. The numbers are in `backend/src/documents/limits.js`.
+- A visitor gets room for 3 files and 3,000 passages, about 750 pages. All visitors together get 60,000 of the 200,000 passages that uploads may take, so they can't crowd out people with an account. The numbers are in `backend/src/documents/limits.js`.
 - One address can start 20 visits an hour, and add 10 files and ask 30 questions a day without an account. These are counted per address because starting a new visit is free. People who share an address, such as a school, share them too.
 - Only one guest's file at a time stands in the line for uploads, so people with an account wait for one of them at most.
 - `GUEST_MODE=false` switches this off on the server. The front page and the privacy page are static and still mention it, so change `frontend/src/components/landing`, `FRONT_STEPS` in `frontend/src/components/guide/guideContent.js` and `frontend/public/privacy/index.html` too.
@@ -121,6 +139,8 @@ Measured in a container with Render's free limits (0.1 CPU, 512 MB), without a l
 | Search per question, once the model is loaded | 0.5 to 1.5 s |
 | A question asked while the model still loads | 36 s |
 | Memory in use | 148 MB, and up to about 240 MB while loading the demo |
+| Saving a file of 3,000 passages, about 750 pages | 20 s |
+| Saving a file of 20,000 passages, about 5,000 pages | 90 s, with up to 249 MB of memory. Other requests wait up to 8 s meanwhile |
 
 The language model's own time comes on top.
 

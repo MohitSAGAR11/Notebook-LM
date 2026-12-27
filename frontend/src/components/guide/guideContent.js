@@ -120,11 +120,19 @@ const NO_UPLOAD = {
 };
 const FILE_REFUSED = {
   title: "Your file isn't accepted",
-  body: "PDF, Markdown and text files up to 10 MB work. A scanned PDF has no text to read, so run text recognition (OCR) on it first.",
+  body: "PDF, Markdown and text files up to 2 GB work. A scanned PDF has no text to read, so run text recognition (OCR) on it first.",
+};
+const LONG_FILE = {
+  title: "A long file takes a while",
+  body: "Your own browser prepares it, which takes some minutes for a book. Keep the tab open until it says that the file is ready. A computer is faster than a phone.",
 };
 const GUEST_ROOM = {
   title: "There's no more room",
-  body: "Without an account you can keep three files, about 50 pages together. Delete one in the library to add another.",
+  body: "Without an account you can keep three files, about 750 pages together. Delete one in the library to add another.",
+};
+const ACCOUNT_ROOM = {
+  title: "There's no more room",
+  body: "You can keep 25 files and about 10,000 pages together. Delete a file in the library to add another.",
 };
 const FILES_GONE = {
   title: "Your files are gone",
@@ -134,8 +142,8 @@ const FILES_GONE = {
 const SHARED_TIPS = [NO_ANSWER, ONLY_PASSAGES, SLOW_START];
 const TIPS = {
   demo: [...SHARED_TIPS, NO_UPLOAD],
-  guest: [FILE_REFUSED, GUEST_ROOM, FILES_GONE, ...SHARED_TIPS],
-  account: [FILE_REFUSED, ...SHARED_TIPS],
+  guest: [FILE_REFUSED, LONG_FILE, GUEST_ROOM, FILES_GONE, ...SHARED_TIPS],
+  account: [FILE_REFUSED, LONG_FILE, ACCOUNT_ROOM, ...SHARED_TIPS],
 };
 
 const kindOf = (user) => (user.isDemo ? "demo" : user.isGuest ? "guest" : "account");

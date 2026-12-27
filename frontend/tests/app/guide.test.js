@@ -1,7 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import {
+  GUEST_LIMITS,
+  pagesFor as pagesOf,
+  UPLOAD_MAX_BYTES,
+  UPLOADS_PER_USER,
+  USER_MAX_PASSAGES,
+} from "../../../backend/src/documents/limits.js";
 import { FRONT_STEPS, pagesFor, stepsFor, tipsFor } from "../../src/components/guide/guideContent.js";
+import { FAQ } from "../../src/components/landing/content.js";
 import { parseRoute } from "../../src/components/shell/routes.js";
+import { formatBytes } from "../../src/lib/api.js";
 
 const DEMO = { isDemo: true, isAdmin: false };
 const GUEST = { isDemo: false, isGuest: true, isAdmin: false };
@@ -43,4 +52,14 @@ test("people with their own files aren't told to switch person, which they can't
 test("guests are told when their files go, and account holders aren't", () => {
   const mentions = (user) => /deleted after a day/.test(JSON.stringify(stepsFor(user)));
   assert.deepEqual([mentions(GUEST), mentions(COLLEAGUE)], [true, false]);
+});
+
+test("the sizes people read about are the ones the server allows", () => {
+  const size = `up to ${formatBytes(UPLOAD_MAX_BYTES)}`;
+  const guestRoom = `about ${pagesOf(GUEST_LIMITS.passages).toLocaleString("en")} pages`;
+  const ownRoom = `${UPLOADS_PER_USER} files and about ${pagesOf(USER_MAX_PASSAGES).toLocaleString("en")} pages`;
+  const says = (content, text) => assert.ok(JSON.stringify(content).includes(text), text);
+  for (const content of [tipsFor(GUEST), tipsFor(COLLEAGUE), FAQ]) says(content, size);
+  for (const content of [tipsFor(GUEST), FAQ]) says(content, guestRoom);
+  for (const content of [tipsFor(COLLEAGUE), FAQ]) says(content, ownRoom);
 });

@@ -66,7 +66,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: backend/node_modules/@huggingface/transformers/.cache
-          key: models-minilm-msmarco-v1
+          key: models-minilm-msmarco-v2
       - run: npm run eval -- --leak
       - run: npm run eval -- --retrieval --check
 
@@ -115,7 +115,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: backend/node_modules/@huggingface/transformers/.cache
-          key: models-minilm-msmarco-v1
+          key: models-minilm-msmarco-v2
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - run: npm run test:e2e

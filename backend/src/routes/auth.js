@@ -5,7 +5,14 @@ import { requireUser } from "../auth/middleware.js";
 import { rateLimited } from "../auth/rateLimit.js";
 import { createSessionToken } from "../auth/session.js";
 import { deleteAccount, findPersona, listPersonas, signInWithGoogle, toPublicUser } from "../auth/users.js";
-import { GUEST_LIMITS, UPLOAD_EXTENSIONS, UPLOAD_MAX_BYTES } from "../documents/limits.js";
+import {
+  GUEST_LIMITS,
+  pagesFor,
+  UPLOAD_EXTENSIONS,
+  UPLOAD_MAX_BYTES,
+  UPLOAD_MAX_CHARACTERS,
+  UPLOAD_MAX_PASSAGES,
+} from "../documents/limits.js";
 import { forbidden, notFound, parseInput } from "../lib/errors.js";
 
 const MAX_CREDENTIAL_LENGTH = 8192; // Google's ID tokens are about 1.2 kB
@@ -33,9 +40,16 @@ export function authRoutes(ctx) {
       demoMode: config.demoMode,
       googleClientId: config.googleClientId ?? null, // public by design: the sign-in button needs it
       googlePicker: config.googlePicker, // public by design: the browser opens the file window with it
-      guest: config.guestMode ? { hours: GUEST_HOURS, maxFiles: GUEST_LIMITS.files } : null,
+      guest: config.guestMode
+        ? { hours: GUEST_HOURS, maxFiles: GUEST_LIMITS.files, maxPages: pagesFor(GUEST_LIMITS.passages) }
+        : null,
       llmConfigured: ctx.llm.isConfigured(),
-      upload: { maxBytes: UPLOAD_MAX_BYTES, extensions: UPLOAD_EXTENSIONS },
+      upload: {
+        maxBytes: UPLOAD_MAX_BYTES,
+        extensions: UPLOAD_EXTENSIONS,
+        maxPages: pagesFor(UPLOAD_MAX_PASSAGES),
+        maxCharacters: UPLOAD_MAX_CHARACTERS,
+      },
     });
   });
 

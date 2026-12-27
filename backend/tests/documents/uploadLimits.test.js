@@ -2,24 +2,17 @@ import assert from "node:assert/strict";
 import { request } from "node:http";
 import { after, before, beforeEach, test } from "node:test";
 import express from "express";
-import {
-  ALL_UPLOADS_MAX_PASSAGES,
-  UPLOAD_MAX_BYTES,
-  UPLOAD_MAX_PASSAGES,
-  UPLOADS_WAITING,
-  USER_MAX_PASSAGES,
-} from "../../src/documents/limits.js";
-import { receiveFile } from "../../src/documents/receiveFile.js";
+import { ALL_UPLOADS_MAX_PASSAGES, UPLOADS_WAITING, USER_MAX_PASSAGES } from "../../src/documents/limits.js";
+import { receiveBody } from "../../src/documents/receiveBody.js";
 import { uploadSourceId } from "../../src/documents/uploads.js";
+import { badRequest } from "../../src/lib/errors.js";
 import { startApp } from "../auth/app.js";
 import { createTestDb, resetDb } from "../helpers/db.js";
 import { testCtx } from "../helpers/fakes.js";
 import { addDocument, addSource, addUser } from "../helpers/seed.js";
+import { BINARY, checkOf, sendFile } from "../helpers/upload.js";
 
-const BOUNDARY = "x";
-const PART_HEAD = `--${BOUNDARY}\r\nContent-Disposition: form-data; name="file"; filename="a.txt"\r\n\r\n`;
-const PART_END = `\r\n--${BOUNDARY}--\r\n`;
-const MULTIPART = { "content-type": `multipart/form-data; boundary=${BOUNDARY}` };
+const MEGABYTE = 1024 * 1024;
 
 let db;
 let ctx;
@@ -37,12 +30,7 @@ beforeEach(async (t) => {
 });
 
 const tokenFor = async (name) => app.tokenFor(await addUser(db, { email: `${name}@x.com` }));
-const upload = (token, name, content) => {
-  const form = new FormData();
-  form.append("file", new Blob([content]), name);
-  return app.call("/documents", { method: "POST", token, form });
-};
-const count = async (table) => (await db.query(`select count(*)::int as n from ${table}`)).rows[0].n;
+const upload = (token, name, content, options) => sendFile(app, token, name, content, options);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(condition) {
   while (!condition()) await wait(10);
@@ -65,21 +53,45 @@ function holdSaving(t) {
 }
 
 /** An upload written by hand, so a test can see whether the server is reading it. */
-function rawUpload(token, headers = {}) {
-  const url = new URL(`${app.base}/documents`);
-  const req = request(url, { method: "POST", headers: { ...MULTIPART, authorization: `Bearer ${token}`, ...headers } });
+function rawUpload(token) {
+  const headers = { ...BINARY, authorization: `Bearer ${token}` };
+  const req = request(new URL(`${app.base}/documents`), { method: "POST", headers });
   const status = new Promise((resolve, reject) => {
     req.once("response", (res) => resolve(res.resume().statusCode));
     req.once("error", reject);
   });
   status.catch(() => {}); // a test that hangs up on purpose never looks at it
-  req.write(PART_HEAD);
+  req.write("the start");
   return { req, status };
 }
 
 /** Has room for the upload queue, plus the one being saved, plus one too many. */
 async function crowd(size) {
   return Promise.all(Array.from({ length: size }, (_, i) => tokenFor(`person${i}`)));
+}
+
+/** A server that only receives, and says what. */
+async function startReceiver(t, limits) {
+  const server = express()
+    .post("/", async (req, res) => {
+      const pieces = [];
+      const onPiece = (piece) => {
+        if (piece.includes("nonsense")) throw badRequest("No nonsense here.");
+        pieces.push(piece);
+      };
+      await receiveBody(req, res, { lingerMs: 100, onPiece, ...limits });
+      res.json(Buffer.concat(pieces).toString());
+    })
+    .use((err, _req, res, _next) => res.status(err.status).json({ error: err.message, code: err.code }))
+    .listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => server.close());
+  return (headers = {}) => request({ port: server.address().port, host: "127.0.0.1", method: "POST", headers });
+}
+
+async function answerTo(req) {
+  const res = await new Promise((resolve) => req.once("response", resolve));
+  return { status: res.statusCode, body: JSON.parse((await res.toArray()).join("")) };
 }
 
 test("different people's uploads are handled one at a time, and all get through", async (t) => {
@@ -120,9 +132,7 @@ test("guests take one place in the queue, so an account's file goes before the n
   };
   const guestAt = async (address, content) => {
     const { token } = (await app.call("/auth/guest", { method: "POST" })).body;
-    const form = new FormData();
-    form.append("file", new Blob([content]), "a.txt");
-    return app.call("/documents", { method: "POST", token, form, headers: { "x-forwarded-for": address } });
+    return upload(token, "a.txt", content, { headers: { "x-forwarded-for": address } });
   };
   const uploads = [guestAt("203.0.113.1", "From the first guest.")];
   await until(() => saving.now === 1);
@@ -142,15 +152,15 @@ test("a file isn't read into memory while its upload waits", async (t) => {
   await until(() => saving.now === 1);
 
   const { req, status } = rawUpload(second);
-  const file = Buffer.alloc(UPLOAD_MAX_BYTES - 1000, "word ");
+  const file = Buffer.alloc(20 * MEGABYTE, "word ");
   const before = process.memoryUsage().arrayBuffers;
   req.write(file);
   await wait(500);
-  const heldMb = (process.memoryUsage().arrayBuffers - before) / 1024 / 1024;
+  const heldMb = (process.memoryUsage().arrayBuffers - before) / MEGABYTE;
   saving.open();
   assert.equal((await holding).status, 201);
-  req.end(PART_END);
-  assert.equal(await status, 422); // read only now, and then found to be too long
+  req.end();
+  assert.equal(await status, 400); // read only now, and then found to be no upload
   assert.ok(heldMb < 1, `the server held ${heldMb.toFixed(1)} MB of a file it couldn't handle yet`);
 });
 
@@ -169,28 +179,78 @@ test("someone who leaves the queue gives up their place at once", async (t) => {
   assert.deepEqual([(await holding).status, (await again).status], [201, 201]);
 });
 
+test("a body arrives whole, whether or not its length is known beforehand", async (t) => {
+  const open = await startReceiver(t, { maxBytes: 100, timeoutMs: 5000 });
+  for (const headers of [{ "content-length": 10 }, {}]) {
+    const req = open(headers);
+    req.write("first");
+    await wait(50);
+    req.end(" last");
+    assert.deepEqual(await answerTo(req), { status: 200, body: "first last" });
+  }
+});
+
+test("a body that is too large is refused, at once when it says so itself", async (t) => {
+  const open = await startReceiver(t, { maxBytes: 100, timeoutMs: 5000 });
+  const honest = open({ "content-length": 101 });
+  honest.on("error", () => {}); // the server hangs up on us
+  honest.write("only the start");
+  const { status, body } = await answerTo(honest);
+  assert.deepEqual([status, body.code], [413, "file_too_large"]);
+
+  const endless = open();
+  endless.on("error", () => {});
+  endless.write("x".repeat(101));
+  assert.equal((await answerTo(endless)).status, 413);
+});
+
+test("a body that turns out to be nonsense is refused at once, and the sender gets to hear it", async (t) => {
+  const open = await startReceiver(t, { maxBytes: 100 * MEGABYTE, timeoutMs: 5000 });
+  const req = open();
+  const closed = new Promise((resolve) => req.once("close", resolve));
+  req.on("error", () => {}); // the server hangs up on us in the end
+  const answer = answerTo(req);
+  req.write("nonsense");
+  await wait(20);
+  req.write(Buffer.alloc(3 * MEGABYTE)); // still sending when the server has made up its mind
+  assert.deepEqual(await answer, { status: 400, body: { error: "No nonsense here." } });
+  await closed;
+});
+
 test("a sender who stalls is cut off, so the next upload can start", async (t) => {
-  const server = express()
-    .post("/", async (req, res) => res.json(await receiveFile(req, res, { timeoutMs: 300 })))
-    .use((err, _req, res, _next) => res.status(err.status).json({ error: err.message }))
-    .listen(0, "127.0.0.1");
-  await new Promise((resolve) => server.once("listening", resolve));
-  t.after(() => server.close());
-  const req = request({ port: server.address().port, host: "127.0.0.1", method: "POST", headers: MULTIPART });
+  const open = await startReceiver(t, { maxBytes: 100, timeoutMs: 300 });
+  const req = open({ "content-length": 100 });
   const closed = new Promise((resolve) => req.once("close", resolve));
   req.on("error", () => {}); // the server hangs up on us
-  req.write(`${PART_HEAD}only the start`);
-  const res = await new Promise((resolve) => req.once("response", resolve));
-  assert.equal(res.statusCode, 408);
-  assert.match((await res.toArray()).join(""), /took too long/);
+  req.write("only the start");
+  const { status, body } = await answerTo(req);
+  assert.equal(status, 408);
+  assert.match(body.error, /took too long/);
   await closed;
+});
+
+test("a sender who goes quiet is cut off long before the time is up, and a slow one isn't", async (t) => {
+  const open = await startReceiver(t, { maxBytes: 100, timeoutMs: 60_000, idleMs: 300 });
+  const quiet = open({ "content-length": 100 });
+  quiet.on("error", () => {}); // the server hangs up on us
+  quiet.write("only the start");
+  assert.equal((await answerTo(quiet)).status, 408);
+
+  const slow = open({ "content-length": 6 });
+  const answer = answerTo(slow);
+  for (const letter of "steady") {
+    slow.write(letter);
+    await wait(100);
+  }
+  slow.end();
+  assert.deepEqual(await answer, { status: 200, body: "steady" });
 });
 
 test("uploads stop when all of them together reach the server's limit", async () => {
   const [ada, bob] = [await tokenFor("ada"), await tokenFor("bob")];
   const mine = (await upload(ada, "mine.txt", "Already here.")).body.document;
   const full = await addDocument(db, { sourceId: await uploadSourceId(ctx), principals: ["user:bob@x.com"], passages: [] });
-  const fill = (passages) => db.query("update documents set chunk_count = $2 where id = $1", [full.id, passages]);
+  const fill = (room) => db.query("update documents set room = $2 where id = $1", [full.id, room]);
 
   await fill(ALL_UPLOADS_MAX_PASSAGES - 2); // room for one more passage beside the one above
   const tooBig = await upload(bob, "b.md", "# One\n\nText.\n\n# Two\n\nText.");
@@ -204,11 +264,29 @@ test("uploads stop when all of them together reach the server's limit", async ()
   assert.equal((await upload(bob, "c.txt", "One more.")).status, 201);
 });
 
+test("uploads stop before the database is full, because then nobody could even sign in", async () => {
+  const { query } = db;
+  const sizes = { used: 100 * MEGABYTE, limit: 1024 * MEGABYTE };
+  const sized = { ...db, query: (text, values) => (text.includes("pg_database_size") ? { rows: [sizes] } : query(text, values)) };
+  const own = await startApp({ ...ctx, db: sized });
+  try {
+    const token = await tokenFor("ada");
+    assert.equal((await sendFile(own, token, "a.txt", "Some text.")).status, 201);
+    sizes.used = 0.95 * sizes.limit;
+    const full = await sendFile(own, token, "b.txt", "More text.");
+    assert.deepEqual([full.status, full.body.code], [409, "upload_limit"]);
+    sizes.limit = null; // a server that sets no limit
+    assert.equal((await sendFile(own, token, "b.txt", "More text.")).status, 201);
+  } finally {
+    await own.close();
+  }
+});
+
 test("one person can't take the room that is meant for everyone", async () => {
   assert.ok(USER_MAX_PASSAGES * 5 <= ALL_UPLOADS_MAX_PASSAGES);
   const [ada, bob] = [await tokenFor("ada"), await tokenFor("bob")];
   const { id } = (await upload(ada, "big.txt", "Pretend this is long.")).body.document;
-  await db.query("update documents set chunk_count = $2 where id = $1", [id, USER_MAX_PASSAGES - 1]);
+  await db.query("update documents set room = $2 where id = $1", [id, USER_MAX_PASSAGES - 1]);
   const refused = await upload(ada, "b.md", "# One\n\nText.\n\n# Two\n\nText.");
   assert.deepEqual([refused.status, refused.body.code], [409, "upload_limit"]);
   assert.match(refused.body.error, /Your files take up all the room/);
@@ -217,17 +295,20 @@ test("one person can't take the room that is meant for everyone", async () => {
   assert.equal((await upload(bob, "b.txt", "Somebody else's.")).status, 201);
 });
 
+test("text that takes more bytes uses up more of a person's room", async () => {
+  const ada = await tokenFor("ada");
+  const { id } = (await upload(ada, "big.txt", "Pretend this is long.")).body.document;
+  await db.query("update documents set room = $2 where id = $1", [id, USER_MAX_PASSAGES - 1]);
+  const hindi = "क".repeat(800); // one passage, and room for two
+  const early = await app.call("/documents/check", { method: "POST", token: ada, json: checkOf("a.txt", hindi) });
+  assert.deepEqual([early.status, early.body.code], [409, "upload_limit"]);
+  assert.equal((await upload(ada, "a.txt", hindi)).body.code, "upload_limit");
+  assert.equal((await upload(ada, "a.txt", "क".repeat(400))).status, 201);
+});
+
 test("documents from other sources don't use up the room for uploads", async () => {
   const drive = await addSource(db, { connector: "drive" });
   const doc = await addDocument(db, { sourceId: drive.id, principals: ["anyone"], passages: [] });
-  await db.query("update documents set chunk_count = $2 where id = $1", [doc.id, ALL_UPLOADS_MAX_PASSAGES]);
+  await db.query("update documents set room = $2 where id = $1", [doc.id, ALL_UPLOADS_MAX_PASSAGES]);
   assert.equal((await upload(await tokenFor("ada"), "a.txt", "Some text.")).status, 201);
-});
-
-test("a small file of countless tiny sections is refused", async () => {
-  // Little text, but each section costs a vector: 200 KB of these would take 70 MB to store.
-  const { status, body } = await upload(await tokenFor("ada"), "a.md", "# a\nb\n".repeat(UPLOAD_MAX_PASSAGES + 1));
-  assert.equal(status, 422);
-  assert.match(body.error, /too many separate sections/);
-  assert.equal(await count("documents"), 0);
 });

@@ -92,8 +92,8 @@ export const PIPELINE = [
   {
     title: "Cut them into passages",
     body: "Text is cut at headings, paragraphs and sentences. A passage repeats up to 150 characters of the one before it, so a fact on the edge stays whole.",
-    meta: ["chunker.js", "Up to 1,000 characters"],
-    href: `${SRC}/ingest/chunker.js`,
+    meta: ["passages.js", "Up to 1,000 characters"],
+    href: `${SRC}/shared/passages.js`,
   },
   {
     title: "Save who may open each one",
@@ -122,17 +122,17 @@ export const PIPELINE = [
 ];
 
 export const STACK_NOTE =
-  "Embedding, search and ranking run on the server with no outside calls. Only the final answer uses a hosted language model.";
+  "Small open models do the embedding and ranking, on the server or, for your own long files, in your browser. Only the final answer uses a hosted language model.";
 
 export const FAQ = [
   {
     q: "Can I use my own files?",
-    a: "Yes, without an account. Add up to three PDF, Markdown or text files, about 50 pages together, and ask about them. They are deleted after a day, or as soon as you click “Delete and leave”.",
+    a: "Yes, without an account. Add up to three PDF, Markdown or text files of up to 2 GB, about 750 pages together, and ask about them. They are deleted after a day, or as soon as you click “Delete and leave”. With a Google account there is room for 25 files and about 10,000 pages, and they stay until you delete them.",
     meta: ["Your files", "No account"],
   },
   {
     q: "Who can see my file?",
-    a: "Only your browser tab can open it, and only its text is stored. To write an answer, your question and the matching passages are sent to Groq, which runs the language model. Groq says it doesn't keep requests by default, but may log some for up to 30 days to look into faults or abuse. Don't add anything secret.",
+    a: "Only your browser tab can open it. The file itself never leaves your device: your browser reads it, and only its text is sent and stored. To write an answer, your question and the matching passages are sent to Groq, which runs the language model. Groq says it doesn't keep requests by default, but may log some for up to 30 days to look into faults or abuse. Don't add anything secret.",
     meta: ["Your files", "Privacy"],
   },
   {

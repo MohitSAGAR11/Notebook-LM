@@ -5,47 +5,40 @@ import { canSendAgain, validateFile } from "../lib/api.js";
 export const IDLE = Object.freeze({ name: "idle" });
 const ONE_AT_A_TIME = "That was more than one file. Send them one after another.";
 
-/** idle, sending (real byte progress), reading (the server extracts and indexes), done or failed. */
-export const isUploading = ({ name }) => name === "sending" || name === "reading";
+/** idle; reading, preparing and sending here in the browser; saving on the server; done or failed. */
+const IN_BROWSER = new Set(["reading", "preparing", "sending"]);
+
+/** The server saves a file it has received whatever we do here, so from then on there is nothing left to cancel. */
+export const canStop = ({ name }) => IN_BROWSER.has(name);
+export const isUploading = (phase) => canStop(phase) || phase.name === "saving";
 
 const refused = (error) => ({ name: "failed", error, file: null });
 
 /**
- * @param {{ upload: Function, onPhase: (phase: object) => void, onFiled: (document: object) => void, now?: () => number }} deps
+ * @param {{ add: ReturnType<typeof import("../upload/addFile.js").createAdder>, onPhase: (phase: object) => void, onFiled: (document: object) => void }} deps
  */
-export function createUploader({ upload, onPhase, onFiled, now = Date.now }) {
+export function createUploader({ add, onPhase, onFiled }) {
   let current = null;
 
-  const run = (file) => {
-    const controller = new AbortController();
-    let isSent = false;
-    // The server indexes a file it has received whatever we do here, so from
-    // then on there is nothing left to cancel.
-    const mine = { controller, cancel: () => !isSent && controller.abort() };
-    const isCurrent = () => current === mine;
+  const run = (file, limits) => {
+    const mine = { controller: new AbortController(), phase: IDLE };
+    const show = (phase) => {
+      if (current !== mine) return;
+      mine.phase = phase;
+      onPhase({ ...phase, file });
+    };
     const finish = (phase) => {
+      if (current !== mine) return false;
       current = null;
       onPhase(phase);
+      return true;
     };
 
     current = mine;
-    onPhase({ name: "sending", file, progress: 0 });
-    upload(file, {
-      signal: controller.signal,
-      onProgress: (progress) => isCurrent() && !isSent && onPhase({ name: "sending", file, progress }),
-      onSent: () => {
-        if (!isCurrent()) return;
-        isSent = true;
-        onPhase({ name: "reading", file, since: now() });
-      },
-    }).then(
-      ({ document }) => {
-        if (!isCurrent()) return;
-        finish({ name: "done", document });
-        onFiled(document);
-      },
+    show({ name: "reading", page: 0, pages: null, progress: 0 });
+    add(file, { limits, signal: mine.controller.signal, onPhase: show }).then(
+      ({ document }) => finish({ name: "done", document }) && onFiled(document),
       (err) => {
-        if (!isCurrent()) return;
         if (err.name === "AbortError") finish(IDLE);
         else finish({ name: "failed", error: err.message, file: canSendAgain(err) ? file : null });
       },
@@ -53,7 +46,7 @@ export function createUploader({ upload, onPhase, onFiled, now = Date.now }) {
   };
 
   return {
-    /** @returns {boolean} false when nothing was sent */
+    /** @returns {boolean} false when nothing was started */
     start(files, limits) {
       if (current || files.length === 0) return false;
       const problem = files.length > 1 ? ONE_AT_A_TIME : validateFile(files[0], limits);
@@ -61,11 +54,11 @@ export function createUploader({ upload, onPhase, onFiled, now = Date.now }) {
         onPhase(refused(problem));
         return false;
       }
-      run(files[0]);
+      run(files[0], limits);
       return true;
     },
     isBusy: () => current !== null,
-    cancel: () => current?.cancel(),
+    cancel: () => current && canStop(current.phase) && current.controller.abort(),
     /** The person left. A file the server already has is still added to their library. */
     close() {
       const stopped = current;

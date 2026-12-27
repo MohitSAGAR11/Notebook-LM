@@ -15,7 +15,7 @@ import Intake from "./Intake";
 import { byNewest, filterDocuments, sourceNames } from "./documentList.js";
 import "./library.css";
 
-function Upload({ upload }) {
+function Upload({ user, upload }) {
   const { phase } = upload;
   // Back from another page: show how the upload is doing.
   const [isOpen, setIsOpen] = useState(phase.name !== "idle");
@@ -36,7 +36,7 @@ function Upload({ upload }) {
       </button>
       {!isOpen && isUploading(phase) && <p className="pg-note">“{phase.file.name}” is still being added.</p>}
       <div id="upload-panel" hidden={!isOpen}>
-        <Intake config={config} upload={upload} />
+        <Intake config={config} user={user} upload={upload} />
       </div>
     </div>
   );
@@ -174,7 +174,7 @@ export default function Library({ user, documents, upload, moveKey, onSignOut })
         <span>What you</span> <span className="dim">can see</span>
       </h1>
       <p className="lede">Every document answers can use when you ask. Anything not shared with you isn&apos;t listed.</p>
-      {user.canUpload ? <Upload upload={upload} /> : <ReadOnly onSignOut={onSignOut} />}
+      {user.canUpload ? <Upload user={user} upload={upload} /> : <ReadOnly onSignOut={onSignOut} />}
       <ResourceView resource={documents} loading="Fetching your documents…" failedTitle="The library didn't load">
         {(data) => <Documents documents={data.documents} user={user} />}
       </ResourceView>

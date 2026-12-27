@@ -68,7 +68,7 @@ test("an answer built on a restricted document stays with the persona who may re
   assert.match((await ask(hr, { reply: "400 pounds [1][2]." })).response.answer, /400/);
   const { response, requests } = await ask(intern);
   assert.equal(response.trace.isPrepared, false);
-  assert.doesNotMatch(JSON.stringify([response, requests]), /400|executives|HR travel/);
+  assert.doesNotMatch(JSON.stringify([response, requests]), /400 pounds|executives|HR travel/); // a random id may contain 400
 });
 
 const changes = {

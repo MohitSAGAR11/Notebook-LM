@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { normalizeEmail } from "../auth/principals.js";
 import { notFound, parseInput } from "../lib/errors.js";
+import { textToEmbed } from "../shared/passages.js";
 import { chunkSections } from "./chunker.js";
 import { applyChunkPlan, findDocument, replaceGrants, storedChunks, upsertDocument } from "./documentStore.js";
 import { planChunks } from "./planChunks.js";
@@ -21,9 +22,9 @@ const DocumentSchema = z.object({
   url: z.string().nullish(),
   mimeType: z.string().nullish(),
   ownerEmail: z.string().nullish().transform(normalizeEmail),
-  sections: z.array(
-    z.object({ heading: z.string().nullish(), page: z.number().int().positive().nullish(), text: z.string() }),
-  ),
+  sections: z
+    .array(z.object({ heading: z.string().nullish(), page: z.number().int().positive().nullish(), text: z.string() }))
+    .default([]),
   contentHash: z.string().min(1),
   sourceUpdatedAt: z.union([z.date(), z.string()]).nullish(),
   metadata: z.record(z.string(), z.unknown()).default({}),
@@ -39,15 +40,18 @@ class DocumentChanged extends Error {}
  * the transaction; inside it, the plan is made again from what is stored then.
  * @param {object} ctx
  * @param {z.input<typeof DocumentSchema>} input see docs/ARCHITECTURE.md
+ * @param {{ chunks?: ReturnType<typeof chunkSections>, vectors?: Map<string, ArrayLike<number>> | null }} [ready]
+ *   passages that are cut already, instead of `sections`, and vectors by chunk hash for those that have one
  * @returns {Promise<{ documentId: string, changed: boolean, embedded: number, kept: number, removed: number }>}
  */
-export async function ingestDocument(ctx, input) {
+export async function ingestDocument(ctx, input, { chunks, vectors } = {}) {
   const doc = parseInput(DocumentSchema, input);
   const job = {
     doc,
     access: resolveAccess(doc.access),
-    chunks: chunkSections(doc.sections),
-    vectors: new Map(), // by chunk hash
+    chunks: chunks ?? chunkSections(doc.sections),
+    vectors: new Map(vectors), // by chunk hash
+    given: vectors?.size ?? 0,
   };
   try {
     return await embedAndSave(ctx, job, await chunksNotStored(ctx.db, job));
@@ -112,15 +116,13 @@ async function addVectors(embedder, vectors, chunks) {
   [...distinct.keys()].forEach((hash, i) => vectors.set(hash, embedded[i]));
 }
 
-/** The heading says what the passage is about, so it is part of its meaning. */
-const textToEmbed = ({ heading, text }) => (heading ? `${heading}\n${text}` : text);
-
-async function writeDocument(tx, { doc, access, chunks, vectors }) {
+async function writeDocument(tx, { doc, access, chunks, vectors, given }) {
+  const embedded = vectors.size - given;
   const before = await findDocument(tx, doc, { lock: true });
   const documentId = await upsertDocument(tx, doc, access);
   await replaceGrants(tx, documentId, access.principals);
   if (before?.contentHash === doc.contentHash) {
-    return { documentId, changed: false, embedded: vectors.size, kept: before.chunkCount, removed: 0 };
+    return { documentId, changed: false, embedded, kept: before.chunkCount, removed: 0 };
   }
 
   const plan = planChunks(await storedChunks(tx, documentId), chunks);
@@ -129,7 +131,7 @@ async function writeDocument(tx, { doc, access, chunks, vectors }) {
   return {
     documentId,
     changed: true,
-    embedded: vectors.size,
+    embedded,
     kept: plan.kept.length,
     removed: plan.removedIds.length,
   };

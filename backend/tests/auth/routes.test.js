@@ -53,9 +53,9 @@ test("config is public, needs no database and gives away no secret", async () =>
     demoMode: true,
     googleClientId: "client-id",
     googlePicker: null,
-    guest: { hours: 24, maxFiles: 3 },
+    guest: { hours: 24, maxFiles: 3, maxPages: 750 },
     llmConfigured: true,
-    upload: { maxBytes: 10 * 1024 * 1024, extensions: [".pdf", ".md", ".txt"] },
+    upload: { maxBytes: 2000 * 1024 * 1024, extensions: [".pdf", ".md", ".txt"], maxPages: 5000, maxCharacters: 20_000_000 },
   });
 });
 

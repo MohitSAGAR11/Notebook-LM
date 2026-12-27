@@ -11,7 +11,7 @@ export async function startApp(ctx) {
   });
   const base = `http://127.0.0.1:${server.address().port}/api`;
 
-  const call = async (path, { token, method = "GET", json, form, headers = {} } = {}) => {
+  const call = async (path, { token, method = "GET", json, form, headers = {}, signal } = {}) => {
     const res = await fetch(base + path, {
       method,
       headers: {
@@ -20,6 +20,7 @@ export async function startApp(ctx) {
         ...headers,
       },
       body: form ?? (json === undefined ? undefined : JSON.stringify(json)),
+      signal,
     });
     const text = await res.text();
     return { status: res.status, body: text ? JSON.parse(text) : null, headers: res.headers };

@@ -7,6 +7,7 @@ import { createContext } from "./context.js";
 import { startSyncSchedule } from "./connectors/sync.js";
 import { migrate } from "./db/migrate.js";
 import { seedDemo } from "./demo/seed.js";
+import { UPLOAD_LONGEST_MS } from "./documents/limits.js";
 import { drainJobs } from "./jobs/drainJobs.js";
 import { retryUntilDone } from "./lib/retry.js";
 import { importEvalResults } from "./quality/importResults.js";
@@ -81,6 +82,7 @@ async function main() {
   });
   server.keepAliveTimeout = KEEP_CONNECTION_MS;
   server.headersTimeout = KEEP_CONNECTION_MS + 1_000;
+  server.requestTimeout = UPLOAD_LONGEST_MS; // Node's 5 minutes would end an upload that waits in line
   keepAwake(config.externalUrl);
   stopCleanly(server, ctx);
 

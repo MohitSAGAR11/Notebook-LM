@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canSendAgain, formatBytes, readChatReply, validateFile } from "../../src/lib/api.js";
 
-const limits = { maxBytes: 10 * 1024 * 1024, extensions: [".pdf", ".txt", ".md"] };
+const MB = 1024 * 1024;
+const limits = { maxBytes: 2000 * MB, extensions: [".pdf", ".txt", ".md"] };
 const file = (name, size = 10) => ({ name, size });
 
 test("accepts the allowed types whatever the case", () => {
@@ -12,14 +13,17 @@ test("accepts the allowed types whatever the case", () => {
 
 test("explains what is wrong with a file before sending it", () => {
   assert.match(validateFile(file("a.docx"), limits), /\.pdf, \.txt and \.md/);
-  assert.match(validateFile(file("a.pdf", 11 * 1024 * 1024), limits), /10 MB/);
+  assert.equal(validateFile(file("book.pdf", 1900 * MB), limits), null);
+  assert.match(validateFile(file("a.pdf", 2600 * MB), limits), /is 2\.5 GB\. The limit is 2 GB/);
   assert.match(validateFile(file("a.pdf", 0), limits), /empty/);
 });
 
 test("formats sizes", () => {
   assert.equal(formatBytes(900), "900 B");
   assert.equal(formatBytes(10 * 1024 * 1024), "10 MB");
-  assert.equal(formatBytes(1.5 * 1024 * 1024), "1.5 MB");
+  assert.equal(formatBytes(1.5 * MB), "1.5 MB");
+  assert.equal(formatBytes(1023 * MB), "1023 MB");
+  assert.equal(formatBytes(2000 * MB), "2 GB");
 });
 
 test("a reply without its optional parts is still safe to draw", () => {

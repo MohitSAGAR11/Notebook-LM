@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
-import { UPLOAD_MAX_BYTES, UPLOAD_MAX_CHARACTERS, UPLOADS_PER_USER } from "../../src/documents/limits.js";
-import { uploadDocument, uploadSourceId } from "../../src/documents/uploads.js";
+import { EASY_PASSAGES, EMBED_HERE_MAX, UPLOAD_MAX_PASSAGES, UPLOADS_PER_USER } from "../../src/documents/limits.js";
+import { storeUpload, uploadSourceId } from "../../src/documents/uploads.js";
 import { startApp } from "../auth/app.js";
 import { createTestDb, resetDb } from "../helpers/db.js";
 import { testCtx } from "../helpers/fakes.js";
 import { addDocument, addSource, addUser } from "../helpers/seed.js";
+import { checkOf, parsedFile, sendFile } from "../helpers/upload.js";
 
 let db;
 let ctx;
@@ -26,14 +27,11 @@ beforeEach(async (t) => {
   token = await app.tokenFor(ada);
 });
 
-const fileForm = (...files) => {
-  const form = new FormData();
-  for (const [name, content] of files) form.append("file", new Blob([content]), name);
-  return form;
-};
-const upload = (name, content, as = token) =>
-  app.call("/documents", { method: "POST", token: as, form: fileForm([name, content]) });
+const upload = (name, content, as = token, options) => sendFile(app, as, name, content, options);
+const NEW = Object.freeze({ name: "book.pdf", passages: 1, room: 1, contentHash: "0".repeat(64) });
+const check = (json, as = token) => app.call("/documents/check", { method: "POST", token: as, json: { ...NEW, ...json } });
 const count = async (table) => (await db.query(`select count(*)::int as n from ${table}`)).rows[0].n;
+const parts = (amount) => Array.from({ length: amount }, (_, i) => `# Part ${i}\n\nShelf ${i} holds item${i}.`).join("\n\n");
 
 /** Fills someone's quota without going through the slow path. */
 async function addUploads(email, amount) {
@@ -70,6 +68,74 @@ test("an upload is readable at once, by its owner and nobody else", async () => 
   assert.deepEqual((await db.query("select principal from document_acl")).rows, [{ principal: "user:ada@x.com" }]);
 });
 
+test("a long file is stored with the vectors that came with it, in order, and is found by them", async () => {
+  const amount = 450; // more than one round of inserting
+  const { status, body } = await upload("Shelves.md", parts(amount), token, { withVectors: true });
+  assert.deepEqual([status, body.document.chunkCount], [201, amount]);
+  assert.ok(ctx.embedder.calls.texts <= 2, `the server made ${ctx.embedder.calls.texts} vectors itself`);
+
+  const { rows } = await db.query("select heading, text from chunks order by chunk_index");
+  assert.deepEqual([rows.length, rows[0].heading, rows.at(-1).text], [amount, "Part 0", "Shelf 449 holds item449."]);
+  const { body: reply } = await app.call("/chat", { method: "POST", token, json: { question: "Which shelf holds item321?" } });
+  assert.match(reply.citations[0].text, /Shelf 321 holds item321/);
+});
+
+test("the site learns beforehand who makes the vectors", async () => {
+  const answers = [EASY_PASSAGES, EASY_PASSAGES + 1, EMBED_HERE_MAX, EMBED_HERE_MAX + 1, UPLOAD_MAX_PASSAGES];
+  const got = [];
+  for (const passages of answers) got.push((await check({ passages })).body.vectors);
+  assert.deepEqual(got, ["skip", "wanted", "wanted", "required", "required"]);
+});
+
+test("the site learns beforehand that a file won't be accepted", async () => {
+  const tooLong = await check({ passages: UPLOAD_MAX_PASSAGES + 1 });
+  assert.deepEqual([tooLong.status, tooLong.body.code], [422, "too_much_text"]);
+  assert.match(tooLong.body.error, /about 5,000 pages/);
+  const wrongType = await check({ name: "tool.pdf\u202E.exe" });
+  assert.deepEqual([wrongType.status, wrongType.body.code], [400, "unsupported_type"]);
+  for (const odd of [{ passages: 0 }, { room: 0 }, { contentHash: "x" }, { name: "" }]) {
+    assert.equal((await check(odd)).status, 400);
+  }
+  await addUploads("ada@x.com", UPLOADS_PER_USER);
+  const full = await check({});
+  assert.deepEqual([full.status, full.body.code], [409, "upload_limit"]);
+  assert.equal((await check({}, null)).status, 401);
+});
+
+test("a long file that is here already isn't prepared again, and takes no more room", async () => {
+  const long = parts(EMBED_HERE_MAX + 1);
+  assert.equal((await check(checkOf("book.md", long))).body.vectors, "required");
+  const first = await upload("book.md", long, token, { withVectors: true });
+  assert.equal(first.status, 201);
+  await addUploads("ada@x.com", UPLOADS_PER_USER - 1);
+
+  assert.deepEqual((await check(checkOf("renamed.md", long))).body, { vectors: "skip" });
+  const again = await upload("renamed.md", long);
+  assert.deepEqual([again.status, again.body.document.id], [201, first.body.document.id]);
+  assert.equal(again.body.document.title, "renamed.md");
+
+  const bob = await app.tokenFor(await addUser(db, { email: "bob@x.com" }));
+  assert.equal((await check(checkOf("book.md", long), bob)).body.vectors, "required"); // Ada's copy stays her secret
+});
+
+test("a long file without vectors is refused when it would keep the server busy for too long", async () => {
+  const refused = await upload("long.md", parts(EMBED_HERE_MAX + 1));
+  assert.deepEqual([refused.status, refused.body.code], [422, "vectors_missing"]);
+  assert.equal(ctx.embedder.calls.texts, 0);
+  assert.equal(await count("documents"), 0);
+});
+
+test("deleting a long file while it is sent again doesn't leave its vectors to the server", async () => {
+  const long = parts(EMBED_HERE_MAX + 1);
+  assert.equal((await upload("book.md", long, token, { withVectors: true })).status, 201);
+  ctx.embedder.calls.texts = 0;
+  const { tx } = db;
+  const deletedMeanwhile = { ...db, tx: async (work) => (await db.query("delete from documents"), tx(work)) };
+  const sending = storeUpload({ ...ctx, db: deletedMeanwhile }, { user: ada, file: await parsedFile("book.md", long) });
+  await assert.rejects(sending, { code: "vectors_missing" });
+  assert.equal(ctx.embedder.calls.texts, 0);
+});
+
 test("the owner can delete an upload, and its passages go too", async () => {
   const { id } = (await upload("a.txt", "Some text.")).body.document;
   const bob = await app.tokenFor(await addUser(db, { email: "bob@x.com" }));
@@ -97,7 +163,7 @@ test("a file that came from Drive can't be deleted here, even by its owner", asy
   assert.equal(await count("documents"), 1);
 });
 
-test("the same file sent twice is one document; two people's copies stay separate", async () => {
+test("the same text sent twice is one document; two people's copies stay separate", async () => {
   const first = await upload("a.txt", "Same words.");
   const again = await upload("renamed.txt", "Same words.");
   assert.equal(again.body.document.id, first.body.document.id);
@@ -113,38 +179,6 @@ test("the same file sent twice is one document; two people's copies stay separat
 test("file names are cleaned, and non-English ones survive", async () => {
   assert.equal((await upload("休暇規程.txt", "a")).body.document.title, "休暇規程.txt");
   assert.equal((await upload("..\\..\\plan\u202E.txt", "b")).body.document.title, "plan.txt");
-});
-
-test("unusable files are refused with a readable reason and store nothing", async () => {
-  const cases = {
-    type: [await upload("tool.exe", "MZ"), 400],
-    disguised: [await upload("tool.pdf\u202E.exe", "MZ"), 400],
-    empty: [await upload("a.txt", ""), 400],
-    blank: [await upload("a.txt", " \n "), 400],
-    binary: [await upload("a.txt", new Uint8Array([1, 0, 2, 0])), 400],
-    brokenPdf: [await upload("a.pdf", "not a pdf"), 400],
-    tooLarge: [await upload("a.txt", new Uint8Array(UPLOAD_MAX_BYTES + 1)), 413],
-    tooMuchText: [await upload("a.txt", "word ".repeat(UPLOAD_MAX_CHARACTERS / 5 + 1)), 422],
-    twoFiles: [
-      await app.call("/documents", { method: "POST", token, form: fileForm(["a.txt", "a"], ["b.txt", "b"]) }),
-      400,
-    ],
-    noFile: [await app.call("/documents", { method: "POST", token, json: {} }), 400],
-    malformed: [
-      await app.call("/documents", {
-        method: "POST",
-        token,
-        form: "--x\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.txt\"\r\n\r\ncut off",
-        headers: { "content-type": "multipart/form-data; boundary=x" },
-      }),
-      400,
-    ],
-  };
-  for (const [name, [{ status, body }, expected]] of Object.entries(cases)) {
-    assert.equal(status, expected, `${name}: ${JSON.stringify(body)}`);
-    assert.match(body.error, /[a-z]/i, name);
-  }
-  assert.equal(await count("documents"), 0);
 });
 
 test("the file limit holds, frees up after a delete, and ignores other people's files", async () => {
@@ -185,8 +219,9 @@ test("a failed save leaves nothing behind and doesn't block the next upload", as
 
 test("signed-out people and personas are refused before the file is read", async () => {
   const persona = await app.tokenFor(await addUser(db, { email: "ivy@demo.example", personaKey: "intern" }));
-  assert.equal((await upload("a.exe", "x", null)).status, 401);
-  assert.equal((await upload("a.exe", "x", persona)).status, 403);
+  assert.equal((await upload("a.txt", "x", null)).status, 401);
+  assert.equal((await upload("a.txt", "x", persona)).status, 403);
+  assert.equal((await check({}, persona)).status, 403);
   assert.equal(await count("sources"), 0);
 });
 
@@ -206,14 +241,14 @@ test("everyone's first upload at once still makes one shared source", async () =
 
 test("the grant given to ingestion is the owner alone", async () => {
   const asked = [];
-  const extract = async () => [{ heading: null, page: 1, text: "hello" }];
   const ingest = async (_ctx, input) => {
     asked.push(input);
     const doc = await addDocument(db, { sourceId: input.sourceId, principals: input.access.principals, passages: [] });
     return { documentId: doc.id };
   };
-  const file = { name: "a.pdf", buffer: Buffer.from("bytes") };
-  await uploadDocument(ctx, { user: { id: ada.id, email: ada.email }, file }, { extract, ingest });
+  const chunks = [{ heading: null, page: 1, text: "hello", hash: "h" }];
+  const file = { name: "a.pdf", bytes: 5, chunks, vectors: null };
+  await storeUpload(ctx, { user: { id: ada.id, email: ada.email }, file }, { ingest });
   assert.deepEqual(asked[0].access, { principals: ["user:ada@x.com"], status: "ok", note: null });
   assert.equal(asked[0].mimeType, "application/pdf");
   assert.equal(asked[0].ownerEmail, "ada@x.com");

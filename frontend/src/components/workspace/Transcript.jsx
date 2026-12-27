@@ -47,9 +47,9 @@ function wantsFiles({ user, documents, upload }) {
   return user.isGuest || upload.phase.name !== "idle" || documents.data?.documents.length === 0;
 }
 
-function AddFile({ upload }) {
+function AddFile({ user, upload }) {
   const config = useResource(getConfig);
-  return <Intake config={config} upload={upload} next="Ask about it below." />;
+  return <Intake config={config} user={user} upload={upload} next="Ask about it below." />;
 }
 
 const titleEnd = (user) => (user.isDemo ? "company" : user.isGuest ? "own files" : "documents");
@@ -68,7 +68,7 @@ function Empty({ user, documents, upload, carried, suggestions, onAsk }) {
           See how to use this site
         </a>
       </p>
-      {wantsFiles({ user, documents, upload }) && <AddFile upload={upload} />}
+      {wantsFiles({ user, documents, upload }) && <AddFile user={user} upload={upload} />}
       {others.length > 0 && (
         <ul className="list empty__starters" aria-label="Questions to try">
           {others.map((s, i) => (
