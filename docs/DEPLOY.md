@@ -92,7 +92,7 @@ Base directory `frontend`, build command `npm run build`, publish directory `fro
 
 ## 6. Turn on the nightly checks (GitHub)
 
-In the repository, under **Settings > Secrets and variables > Actions**, add `DATABASE_URL` and the LLM keys you use. Every night the workflow then looks for contradicting documents and scores 20 answers with a language model. Without `DATABASE_URL` it does nothing. To run it now: **Actions > Nightly quality > Run workflow**.
+In the repository, under **Settings > Secrets and variables > Actions**, add `DATABASE_URL` and the LLM keys you use. Every night the workflow then looks for contradicting documents and scores 20 answers with a language model. Without `DATABASE_URL` it does nothing. Without an LLM key the scan still runs, but its findings stay unconfirmed, so only admins see them, and no answers are scored. To run it now: **Actions > Nightly quality > Run workflow**.
 
 ## 7. Connect real documents
 

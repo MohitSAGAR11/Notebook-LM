@@ -559,7 +559,7 @@ As of 27 December 2026.
 | Written answers | works, with a limit | Several quick questions in a row reach Groq's free limit for each minute. In the demo the next provider then answers. For people's own files the app shows the passages instead |
 | "Add from Google Drive" button | not set up | the live server has no picker key, so the button is hidden |
 | Syncing a real Drive folder or Slack workspace | not tested | only with stand-ins |
-| Nightly checks | not set up | the repository has no `DATABASE_URL` secret |
+| Nightly checks | partly | the contradiction scan ran on 27 December 2026 and compared 329 pairs of passages. The repository has no language model key yet, so its findings stay unconfirmed and no answers are scored |
 | Reranker | off | the free server is too small for it |
 | How faithful the written answers are | not measured | |
 | Scans without text, Sheets and Slides in a synced folder, members of Google Groups | not supported | |
