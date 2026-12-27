@@ -1,6 +1,6 @@
 import { forbidden, unauthorized } from "../lib/errors.js";
 import { isVisitOver } from "./guests.js";
-import { principalsForEmail } from "./principals.js";
+import { principalsForAccount } from "./principals.js";
 import { readSessionToken } from "./session.js";
 import { deleteAccount, findUserById, toPublicUser } from "./users.js";
 
@@ -30,7 +30,7 @@ export function attachUser(ctx) {
     const { row, sessionId } = await signedIn(ctx, header);
     req.sessionId = sessionId;
     req.user = toPublicUser(ctx.config, row);
-    req.principals = await principalsForEmail(ctx, row.email);
+    req.principals = await principalsForAccount(ctx, row);
     next();
   };
 }

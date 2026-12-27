@@ -61,7 +61,24 @@ export async function principalsForEmail({ db, config }, rawEmail) {
     db.query("select hosted_domain, persona_key from users where email = $1", [email]),
     db.query("select distinct principal from principal_members where member_email = $1", [email]),
   ]);
-  const user = users[0];
+  return principalsFrom(config, email, users[0], memberships.map((row) => row.principal));
+}
+
+/**
+ * principalsForEmail for an account that is already read, without asking the database again.
+ * @param {{ db: import("../db/client.js").Queryable, config: any }} ctx
+ * @param {object} account a users row with its `memberships`, as findUserById returns it
+ */
+export async function principalsForAccount(ctx, account) {
+  const email = normalizeEmail(account.email);
+  // Stored addresses are already normal. Any other was not the one the memberships were read for.
+  if (email !== account.email) return principalsForEmail(ctx, account.email);
+  if (isGuestAddress(email)) return [`user:${email}`];
+  return principalsFrom(ctx.config, email, account, account.memberships);
+}
+
+/** The one place a person's principals are put together from what the database says about their address. */
+function principalsFrom(config, email, user, memberships) {
   const isPersona = Boolean(user?.persona_key);
   const domain = email.split("@")[1];
   // An address alone doesn't prove Workspace membership: anyone can open a
@@ -70,7 +87,7 @@ export async function principalsForEmail({ db, config }, rawEmail) {
 
   return [
     `user:${email}`,
-    ...memberships.map((row) => row.principal),
+    ...memberships,
     ...(isDomainMember ? [`domain:${domain}`] : []),
     ...(isPersona ? [] : ["anyone"]),
     ...(!isPersona && isAdmin(config, { email, hostedDomain: user?.hosted_domain }) ? ["admin"] : []),

@@ -28,7 +28,12 @@ export function toPublicUser(config, row) {
 }
 
 export async function findUserById({ db }, id) {
-  const { rows } = await db.query("select * from users where id = $1", [id]);
+  // With the memberships of their address, so that a request asks only once who someone is.
+  const { rows } = await db.query(
+    `select u.*, array(select distinct m.principal from principal_members m where m.member_email = u.email) as memberships
+     from users u where u.id = $1`,
+    [id],
+  );
   return rows[0] ?? null;
 }
 
