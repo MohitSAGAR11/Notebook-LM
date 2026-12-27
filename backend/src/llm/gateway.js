@@ -12,7 +12,7 @@ export const VISITOR_SHARE_USED = "llm_visitor_share_used";
 const SKIPPED = {
   limit_reached: "daily limit reached",
   visitor_share_used: "the visitors' share of the daily limit is used up",
-  not_counted: "visitor use could not be counted",
+  not_counted: "use could not be counted",
 };
 
 const STATUS_HINTS = { 400: "request rejected", 401: "key rejected", 402: "out of credit", 403: "key rejected", 413: "request too large" };

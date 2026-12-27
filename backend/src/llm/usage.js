@@ -8,6 +8,8 @@ export const DEFAULT_VISITOR_SHARE_PERCENT = 60;
 const LOCK_CLASS = 728_118; // arbitrary, shared by every instance of this app
 const VISITOR_PREFIX = "visitor:"; // their requests get their own row, which the full limit counts too
 
+const UNDEFINED_FUNCTION = "42883"; // PostgreSQL's error code
+
 const rowName = (model, isVisitor) => (isVisitor ? `${VISITOR_PREFIX}${model}` : model);
 
 const ADD = `
@@ -44,8 +46,9 @@ export function createUsage({ db, now, visitorSharePercent = DEFAULT_VISITOR_SHA
       return await takePlace(entry, isVisitor);
     } catch (err) {
       console.error(`[llm] could not count usage for ${entry.name}: ${err.message}`);
-      // An uncounted visitor could eat into what is kept for the company's own people.
-      return isVisitor ? "not_counted" : "ok";
+      // An uncounted visitor could eat into what is kept for the company's own people. And until the
+      // migration has run, nothing is counted for anyone, so there would be no limit at all.
+      return isVisitor || err.code === UNDEFINED_FUNCTION ? "not_counted" : "ok";
     }
   }
 

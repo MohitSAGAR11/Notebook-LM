@@ -95,3 +95,14 @@ test("a provider without a daily limit is counted and never refused, even with n
   assert.equal(await usage.reserve({ name: "ollama", model: "m" }, { isVisitor: true }), "ok");
   assert.equal(await counted(db), 1);
 });
+
+test("nobody gets a place while the function that counts them is missing", async () => {
+  const beforeMigration = {
+    query: async () => {
+      throw Object.assign(new Error("function reserve_llm_request(...) does not exist"), { code: "42883" });
+    },
+  };
+  const usage = createUsage({ db: beforeMigration, now: NOW });
+  assert.equal(await usage.reserve(ENTRY, { isVisitor: false }), "not_counted");
+  assert.equal(await usage.reserve(ENTRY, { isVisitor: true }), "not_counted");
+});
