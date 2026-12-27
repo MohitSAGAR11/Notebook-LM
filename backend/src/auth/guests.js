@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { deleteUploads } from "../documents/ownership.js";
-import { GUEST_DOMAIN, isGuestColumn } from "./principals.js";
+import { GUEST_DOMAIN } from "./principals.js";
 
 /**
  * People who try the site with their own file and no account. Each visit is a
@@ -27,17 +26,9 @@ export function isVisitOver({ config, now }, row) {
   return !config.guestMode || new Date(row.guest_expires_at) <= now();
 }
 
-/** The visit is over: its files and account go now. @param {{ id: string }} user */
-export async function deleteGuest({ db }, user) {
-  await db.tx(async (tx) => {
-    const { rows } = await tx.query("delete from users where id = $1 and guest_expires_at is not null returning email", [user.id]);
-    if (rows[0]) await deleteUploads(tx, { ownerEmail: rows[0].email });
-  });
-}
-
 /**
- * Delete every visit that is over, and any file whose guest is gone: an upload
- * that was still being read when they left is stored after them.
+ * Delete every visit that is over, and any upload whose owner is gone: one that
+ * was still being read when they left is stored after them.
  * @returns {Promise<{ guests: number, files: number }>} how many were deleted
  */
 export async function deleteExpiredGuests({ db, now }) {
@@ -45,7 +36,7 @@ export async function deleteExpiredGuests({ db, now }) {
     const { rows: guests } = await tx.query("delete from users where guest_expires_at <= $1 returning id", [now()]);
     const { rows: files } = await tx.query(
       `delete from documents d using sources s
-       where s.id = d.source_id and s.connector = 'upload' and ${isGuestColumn("d.owner_email")}
+       where s.id = d.source_id and s.connector = 'upload' and d.owner_email is not null
          and not exists (select 1 from users u where u.email = d.owner_email)
        returning d.id`,
     );

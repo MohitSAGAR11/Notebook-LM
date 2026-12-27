@@ -6,9 +6,10 @@ export const ipOf = (req) => ipKeyGenerator(req.ip);
 /**
  * Who to count. Demo personas are shared, and a guest visit costs nothing to
  * start, so those people are counted by address: switching or starting again
- * must not give them a fresh allowance.
+ * must not give them a fresh allowance. Neither must deleting an account and
+ * signing in again, so accounts are counted by email and not by their new id.
  */
-export const personKey = (req) => (req.user.isDemo || req.user.isGuest ? `visitor:${ipOf(req)}` : `user:${req.user.id}`);
+export const personKey = (req) => (req.user.isDemo || req.user.isGuest ? `visitor:${ipOf(req)}` : `user:${req.user.email}`);
 
 /**
  * A limiter that answers in the app's own error shape. Counts live in memory,

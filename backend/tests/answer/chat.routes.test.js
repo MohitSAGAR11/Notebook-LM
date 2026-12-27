@@ -5,7 +5,7 @@ import { HttpError } from "../../src/lib/errors.js";
 import { chatRoutes } from "../../src/routes/chat.js";
 import { testCtx } from "../helpers/fakes.js";
 
-const REAL = { id: "u1", isDemo: false };
+const REAL = { id: "u1", email: "u1@x.com", isDemo: false };
 const INTERN = { id: "p1", isDemo: true, personaKey: "intern" };
 const CEO = { id: "p2", isDemo: true, personaKey: "ceo" };
 
@@ -118,14 +118,15 @@ test("demo visitors share one limit per address, whichever persona they switch t
 
 test("a real person has their own, higher limit that follows them across addresses", async () => {
   assert.equal(passed(await statuses(61, (i) => ({ ip: `198.51.100.${i}` }))), 60);
-  currentUser = { id: "u2", isDemo: false };
+  currentUser = { id: "u2", email: "u2@x.com", isDemo: false };
   assert.equal((await chat({ question: "Hi there" })).status, 200);
 });
 
 test("one address can't get around the limit with many accounts", async () => {
   let n = 0;
   const seen = await statuses(121, () => {
-    currentUser = { id: `bulk-${(n += 1) % 10}`, isDemo: false };
+    n += 1;
+    currentUser = { id: `bulk-${n % 10}`, email: `bulk-${n % 10}@x.com`, isDemo: false };
     return {};
   });
   assert.equal(passed(seen), 120);

@@ -1,8 +1,8 @@
 import { forbidden, unauthorized } from "../lib/errors.js";
-import { deleteGuest, isVisitOver } from "./guests.js";
+import { isVisitOver } from "./guests.js";
 import { principalsForEmail } from "./principals.js";
 import { readSessionToken } from "./session.js";
-import { findUserById, toPublicUser } from "./users.js";
+import { deleteAccount, findUserById, toPublicUser } from "./users.js";
 
 const SESSION_OVER = "Your session has ended. Sign in again.";
 const VISIT_OVER = "Your visit as a guest is over, and your files are deleted.";
@@ -42,7 +42,7 @@ async function signedIn(ctx, header) {
   if (!row) throw unauthorized(SESSION_OVER);
   if (row.persona_key && !ctx.config.demoMode) throw unauthorized("The demo is switched off. Sign in with Google instead.");
   if (isVisitOver(ctx, row)) {
-    await deleteGuest(ctx, row); // so that the message is true
+    await deleteAccount(ctx, row); // so that the message is true
     throw unauthorized(VISIT_OVER);
   }
   return { row, sessionId: session.sessionId };

@@ -70,9 +70,9 @@ Base directory `frontend`, build command `npm run build`, publish directory `fro
 ## 5. Check it
 
 1. Open `https://YOUR-BACKEND/api/health`. It says `ok`.
-2. Open the site, choose **Intern** and ask "How do pay rises work here?".
+2. Open the site, click **Try the demo** and ask "How do pay rises work here?".
 3. Use **View as** to become the HR manager and ask again. The second answer uses a document the intern can't see.
-4. Choose **Try it with your own file** on the front page, add a text file and ask about it. Then click **Delete and leave**.
+4. Click **Open the app** on the front page, then **Use my own file**. Add a text file and ask about it. Then click **Delete and leave**.
 
 ## 6. Turn on the nightly checks (GitHub)
 
@@ -89,8 +89,8 @@ In the repository, under **Settings > Secrets and variables > Actions**, add `DA
 - A visitor gets room for 3 files and 200 passages, about 50 pages. All visitors together get 4,000 of the 20,000 passages that uploads may take, so they can't crowd out people with an account. The numbers are in `backend/src/documents/limits.js`.
 - One address can start 20 visits an hour, and add 10 files and ask 30 questions a day without an account. These are counted per address because starting a new visit is free. People who share an address, such as a school, share them too.
 - Only one guest's file at a time stands in the line for uploads, so people with an account wait for one of them at most.
-- `GUEST_MODE=false` switches this off on the server. The front page is static and still mentions it, so change `frontend/src/components/landing` too.
-- What visitors ask isn't logged, and the nightly scan leaves their files out.
+- `GUEST_MODE=false` switches this off on the server. The front page and the privacy page are static and still mention it, so change `frontend/src/components/landing`, `FRONT_STEPS` in `frontend/src/components/guide/guideContent.js` and `frontend/public/privacy/index.html` too.
+- What visitors ask isn't logged. The nightly scan leaves out every uploaded file, with or without an account.
 - Neon keeps a history for restoring the database, so deleted rows can be brought back by the owner until that window has passed.
 
 ## Speed

@@ -38,7 +38,7 @@ const claimKey = (sides) => JSON.stringify(sides.map(([documentId, claim]) => `$
 
 /**
  * Overlapping passages repeat sentences. One disagreement should be one row and one LLM check.
- * The order decides who gets the LLM budget. Anyone may upload files, so those come last.
+ * The order decides who gets the LLM budget.
  */
 function dropRepeats(suspects, known) {
   const owner = new Map(
@@ -47,9 +47,7 @@ function dropRepeats(suspects, known) {
       `${row.chunk_a} ${row.chunk_b}`,
     ]),
   );
-  const inOrder = [...suspects].sort(
-    (x, y) => Number(x.involvesUpload) - Number(y.involvesUpload) || y.contradiction - x.contradiction,
-  );
+  const inOrder = [...suspects].sort((x, y) => y.contradiction - x.contradiction);
   return inOrder.filter((pair) => {
     const key = claimKey([[pair.a.documentId, pair.claimA], [pair.b.documentId, pair.claimB]]);
     const self = `${pair.a.chunkId} ${pair.b.chunkId}`;

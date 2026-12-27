@@ -14,7 +14,6 @@ import {
   UPLOADS_PER_USER,
   USER_MAX_PASSAGES,
 } from "./limits.js";
-import { deleteUploads } from "./ownership.js";
 import { getDocument } from "./read.js";
 
 const UPLOAD_SOURCE_LOCK = 728_118; // arbitrary, shared by every instance of this app
@@ -65,21 +64,22 @@ export async function uploadDocument(ctx, { user, file }, { extract = extractSec
     metadata: { bytes: file.buffer.length },
     access: { principals: [grant], status: "ok", note: null },
   });
-  if (isGuest) await assertStillHere(ctx, user);
+  await assertStillHere(ctx, user, documentId);
   return getDocument(ctx, { user, principals: [grant] }, documentId);
 }
 
 /**
- * A guest may leave while their file is being read. The lock makes this and
- * deleteGuest wait for each other, so whichever is second sees what the first did.
+ * Someone may leave for good, or get another address, while their file is being
+ * read, and then nobody could open it. The lock makes this
+ * and the deletion wait for each other, so whichever is second sees what the first did.
  */
-async function assertStillHere({ db }, user) {
+async function assertStillHere({ db }, user, documentId) {
   const isHere = await db.tx(async (tx) => {
-    const { rows } = await tx.query("select 1 from users where id = $1 for share", [user.id]);
-    if (rows.length === 0) await deleteUploads(tx, { ownerEmail: user.email });
+    const { rows } = await tx.query("select 1 from users where id = $1 and email = $2 for share", [user.id, user.email]);
+    if (rows.length === 0) await tx.query("delete from documents where id = $1", [documentId]);
     return rows.length > 0;
   });
-  if (!isHere) throw unauthorized("Your visit is over, so that file wasn't kept.");
+  if (!isHere) throw unauthorized("Your visit or account has ended or changed, so that file wasn't kept.");
 }
 
 /** What is stored already, apart from an older copy of this file, which will be replaced. */

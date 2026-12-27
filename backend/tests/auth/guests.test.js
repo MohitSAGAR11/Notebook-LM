@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
-import { deleteExpiredGuests, deleteGuest, GUEST_HOURS, startGuestCleanup } from "../../src/auth/guests.js";
+import { deleteExpiredGuests, GUEST_HOURS, startGuestCleanup } from "../../src/auth/guests.js";
 import { principalsForEmail } from "../../src/auth/principals.js";
+import { deleteAccount } from "../../src/auth/users.js";
 import { GUEST_LIMITS } from "../../src/documents/limits.js";
 import { uploadDocument, uploadSourceId } from "../../src/documents/uploads.js";
 import { ingestDocument } from "../../src/ingest/ingestDocument.js";
@@ -172,7 +173,7 @@ test("a file isn't kept when its guest leaves while it is being read", async () 
   const { user } = await enter();
   const file = { name: "a.txt", buffer: Buffer.from("Some text of a guest.") };
   const leaveMeanwhile = async (...args) => {
-    await deleteGuest(ctx, user);
+    await deleteAccount(ctx, user);
     return ingestDocument(...args);
   };
   await assert.rejects(uploadDocument(ctx, { user, file }, { ingest: leaveMeanwhile }), { status: 401 });
@@ -214,7 +215,7 @@ test("a file that was still being read when its guest left is deleted too", asyn
   assert.equal(await count("documents"), 0);
 });
 
-test("leaving deletes the files at once, and only guests can do it", async () => {
+test("leaving deletes the files at once, and nobody else's", async () => {
   const { token } = await enter();
   await upload(token, "a.txt", "Some text of a guest.");
   const other = await enter();
@@ -224,11 +225,7 @@ test("leaving deletes the files at once, and only guests can do it", async () =>
   assert.deepEqual(await titles(other.token), ["b.txt"]);
   assert.deepEqual([await count("documents"), await count("users")], [1, 1]);
 
-  const ada = await app.tokenFor(await addUser(db, { email: "ada@x.com" }));
-  const ivy = await app.tokenFor(await addUser(db, { email: "ivy@demo.example", personaKey: "intern" }));
-  for (const each of [ada, ivy]) assert.equal((await app.call("/me", { method: "DELETE", token: each })).status, 403);
   assert.equal((await app.call("/me", { method: "DELETE" })).status, 401);
-  assert.equal(await count("users"), 3);
 });
 
 test("guests have little room, and can't use up what accounts have", async () => {

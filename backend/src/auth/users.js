@@ -72,8 +72,9 @@ export async function signInWithGoogle({ db }, identity) {
   }
   return db.tx(async (tx) => {
     // One sign-in at a time, so two requests can't both find an address free.
+    // The row lock makes a deletion and a sign-in wait for each other.
     await tx.query("select pg_advisory_xact_lock($1)", [SIGN_IN_LOCK]);
-    const { rows } = await tx.query("select * from users where google_sub = $1 or email = $2", [identity.sub, email]);
+    const { rows } = await tx.query("select * from users where google_sub = $1 or email = $2 for update", [identity.sub, email]);
     const known = rows.find((row) => row.google_sub === identity.sub);
     const holder = rows.find((row) => row.email === email);
     assertAddressIsFree({ known, holder });
@@ -82,6 +83,23 @@ export async function signInWithGoogle({ db }, identity) {
     if (!account) return createAccount(tx, { ...identity, email });
     if (account.email !== email) await moveUploads(tx, { from: account.email, to: email });
     return updateAccount(tx, account.id, { ...identity, email });
+  });
+}
+
+/**
+ * Someone deletes themselves: their questions, files and account go together,
+ * and their drafts with the account. Never a demo persona, which visitors share.
+ * The lock keeps a question that is being answered from being logged after this.
+ * @param {{ db: import("../db/client.js").Db }} ctx
+ * @param {{ id: string }} user
+ */
+export async function deleteAccount({ db }, { id }) {
+  await db.tx(async (tx) => {
+    const { rows } = await tx.query("select email from users where id = $1 and persona_key is null for update", [id]);
+    if (!rows[0]) return;
+    await tx.query("delete from query_log where user_id = $1", [id]);
+    await deleteUploads(tx, { ownerEmail: rows[0].email, userId: id });
+    await tx.query("delete from users where id = $1", [id]);
   });
 }
 

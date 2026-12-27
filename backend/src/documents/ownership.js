@@ -18,12 +18,17 @@ export async function moveUploads(tx, { from, to }) {
   );
 }
 
-/** @returns {Promise<number>} how many were deleted */
-export async function deleteUploads(tx, { ownerEmail }) {
+/**
+ * @param {{ ownerEmail: string, userId?: string }} owner the id also finds files
+ *   that were being read while the address changed (see uploads.js for external ids)
+ * @returns {Promise<number>} how many were deleted
+ */
+export async function deleteUploads(tx, { ownerEmail, userId = null }) {
   const { rows } = await tx.query(
     `delete from documents d using sources s
-     where s.id = d.source_id and s.connector = 'upload' and d.owner_email = $1 returning d.id`,
-    [ownerEmail],
+     where s.id = d.source_id and s.connector = 'upload'
+       and (d.owner_email = $1 or starts_with(d.external_id, $2::text || '/')) returning d.id`,
+    [ownerEmail, userId],
   );
   return rows.length;
 }

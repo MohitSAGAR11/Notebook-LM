@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
-import { createGuest, deleteGuest, GUEST_HOURS } from "../auth/guests.js";
+import { createGuest, GUEST_HOURS } from "../auth/guests.js";
 import { requireUser } from "../auth/middleware.js";
 import { rateLimited } from "../auth/rateLimit.js";
 import { createSessionToken } from "../auth/session.js";
-import { findPersona, listPersonas, signInWithGoogle, toPublicUser } from "../auth/users.js";
+import { deleteAccount, findPersona, listPersonas, signInWithGoogle, toPublicUser } from "../auth/users.js";
 import { GUEST_LIMITS, UPLOAD_EXTENSIONS, UPLOAD_MAX_BYTES } from "../documents/limits.js";
 import { forbidden, notFound, parseInput } from "../lib/errors.js";
 
@@ -65,8 +65,8 @@ export function authRoutes(ctx) {
   router.get("/me", requireUser, (req, res) => res.json({ user: req.user }));
 
   router.delete("/me", requireUser, async (req, res) => {
-    if (!req.user.isGuest) throw forbidden("Only a visit without an account can be deleted here.");
-    await deleteGuest(ctx, req.user);
+    if (req.user.isDemo) throw forbidden("Demo people can't be deleted: every visitor shares them.");
+    await deleteAccount(ctx, req.user);
     res.status(204).end();
   });
 

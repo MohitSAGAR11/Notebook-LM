@@ -49,7 +49,7 @@ before(async () => (db = await createTestDb()));
 after(() => db.close());
 beforeEach(async () => {
   await resetDb(db);
-  source = await addSource(db);
+  source = await addSource(db, { connector: "drive" }); // uploads are never compared
 });
 
 const add = (title, passages) => addDocument(db, { sourceId: source.id, title, principals: ["anyone"], passages });
@@ -282,34 +282,6 @@ test("a claim that isn't in the passage itself is left out", async () => {
 const upload = async () => (await db.query("insert into sources (connector, name) values ('upload', 'Uploads') returning id")).rows[0].id;
 const addUpload = (sourceId, title, text) => addDocument(db, { sourceId, title, principals: ["user:stranger@x.com"], passages: [text] });
 
-test("the LLM budget goes to connected sources before anything that involves an upload", async () => {
-  source = await addSource(db, { connector: "drive" });
-  const uploads = await upload();
-  // Closer to each other than the company's own pair, so only the origin can put them last.
-  await addUpload(uploads, "Upload A", "Each engineer has a yearly training budget of 900 dollars.");
-  await addUpload(uploads, "Upload B", "Each engineer has a yearly training budget of 1500 dollars.");
-  await add("Travel 2024", [`${HOTEL_180} Book rooms early.`]);
-  await add("Travel 2025", [HOTEL_220]);
-  const llm = createFakeLlm([YES, STANDS]);
-  await scanConflicts(testCtx({ db, llm }), { nli: createFakeNli(), maxLlmCalls: 2 });
-  const { rows } = await db.query("select d.title from conflicts c join documents d on d.id in (c.document_a, c.document_b) where c.stage = 'confirmed' order by 1");
-  assert.deepEqual(rows.map((row) => row.title), ["Travel 2024", "Travel 2025"]);
-});
-
-test("many uploaded copies can't crowd a real contradiction out of the comparison", async () => {
-  source = await addSource(db, { connector: "drive" });
-  await add("Travel 2024", [HOTEL_180]);
-  await add("Travel 2025", [HOTEL_220]);
-  const uploads = await upload();
-  for (let i = 0; i < 12; i += 1) {
-    await addUpload(uploads, `Flood ${i}`, HOTEL_180);
-    await addUpload(uploads, `Flood ${i}b`, HOTEL_220);
-  }
-  const [first] = await findUnjudgedPairs(db);
-  assert.deepEqual([first.a.title, first.b.title].sort(), ["Travel 2024", "Travel 2025"]);
-  assert.equal(first.involvesUpload, false);
-});
-
 test("real documents are judged by a private model only, the invented ones by any", async () => {
   const askedFor = async (connector) => {
     await resetDb(db);
@@ -321,12 +293,13 @@ test("real documents are judged by a private model only, the invented ones by an
   };
   assert.deepEqual(await askedFor("demo"), [false, false]);
   assert.deepEqual(await askedFor("drive"), [true, true]);
-  assert.deepEqual(await askedFor("upload"), [true, true]);
 });
 
-test("a guest's file is never compared, so nothing from it is kept", async () => {
-  const [mine] = await addHotelPair();
-  await db.query("update documents set owner_email = 'guest-1@guest.invalid' where id = $1", [mine.id]);
+test("a file somebody uploaded is never compared, so nothing from it is kept", async () => {
+  await add("Travel 2024", [HOTEL_180]);
+  const uploads = await upload();
+  await addUpload(uploads, "Mine", HOTEL_220);
+  await addUpload(uploads, "Mine too", HOTEL_180);
   const nli = createFakeNli();
   const result = await scanConflicts(testCtx({ db, llm: createFakeLlm([YES, STANDS]) }), { nli });
   assert.deepEqual([result.pairs, nli.seen.length], [0, 0]);
