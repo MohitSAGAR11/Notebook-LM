@@ -21,7 +21,9 @@ const JSON_LIMIT = "200kb";
  */
 export function createApp(ctx) {
   const app = express();
-  app.set("trust proxy", 1); // one hop: Render's load balancer. Rate limits need the real IP.
+  // Rate limits need the visitor's own address. Too few, and all visitors share
+  // one allowance; too many, and they can make an address up.
+  app.set("trust proxy", ctx.config.trustedProxies);
   app.disable("x-powered-by");
   app.use(helmet());
   app.use(cors({ origin: ctx.config.allowedOrigins, maxAge: 86_400 }));

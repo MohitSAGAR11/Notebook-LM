@@ -71,6 +71,8 @@ export function loadConfig(env = process.env) {
     // On Render even without the setting: the embedded database needs more memory than the server has.
     isProduction: e.NODE_ENV === "production" || Boolean(e.RENDER_EXTERNAL_URL),
     port: e.PORT,
+    // Render's own balancer, Cloudflare in front of it, and the connection itself.
+    trustedProxies: e.RENDER_EXTERNAL_URL ? 3 : 1,
     externalUrl: e.RENDER_EXTERNAL_URL,
     allowedOrigins: e.ALLOWED_ORIGINS.split(",").map((o) => o.trim().replace(/\/+$/, "")).filter(Boolean),
     databaseUrl: e.DATABASE_URL,
