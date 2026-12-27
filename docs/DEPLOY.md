@@ -6,7 +6,7 @@ You only need step 1 to 4 for the public demo. Google sign-in, Drive and Slack c
 
 ## 1. Create the database (Neon)
 
-1. Sign up at <https://neon.com> and create a project. Choose a region close to your Render server.
+1. Sign up at <https://neon.com> and create a project. Choose the region your Render server will run in (see [below](#keep-the-server-and-the-database-in-the-same-region)).
 2. Open **Connect**, keep **Connection pooling** on, and copy the connection string. It starts with `postgresql://`.
 
 This string contains a password. Don't commit it or paste it into a chat.
@@ -62,6 +62,22 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 With several LLM keys, they are tried in this order: the next one is used when one fails or its limit is reached. The demo company's invented documents may go to any of them, everyone else's only to private ones. With none, people see the best passages instead of a written answer.
 
 `PINECONE_API_KEY` and `PINECONE_INDEX_NAME` from version 1 are no longer used. Keep them until you are sure you won't go back to version 1.
+
+## Keep the server and the database in the same region
+
+The server asks the database several things in turn for each request, and every one is a full round trip. Between Oregon and Singapore, for example, each is well over a tenth of a second, and opening a new connection takes several. In the same region each takes a few milliseconds. No code change can make up for that, so create both in one region.
+
+Render can't change the region of an existing service ([Regions](https://render.com/docs/regions#changing-a-services-region)). To move a server to a database in Singapore, make a new service next to the old one:
+
+1. In Render, create a **New > Web Service** from the same repository and branch. Choose the region **Singapore**, with the settings in step 3.
+2. Copy every environment variable from the old service. `DATABASE_URL`, `SESSION_SECRET` and `ENCRYPTION_KEY` must be exactly the same: with another `ENCRYPTION_KEY` the stored Drive and Slack credentials can't be read.
+3. Deploy, and open `/api/health` on the new address. The new service gets an address of its own.
+4. In Netlify, set `VITE_API_URL` to the new address and deploy the frontend again. The address is built into the page and its content security policy.
+5. If Slack is connected, set the app's **Event Subscriptions > Request URL** to `https://NEW-BACKEND/api/slack/events` and wait until Slack marks it verified.
+6. Change anything else of yours that calls the old address, such as an uptime monitor. Google sign-in and Drive list the frontend's address, so they stay as they are.
+7. Check the live site as in step 5, then suspend the old service. Two free services would share one month's free hours, and both would sync the same sources.
+
+The server's own keep-alive follows the new address by itself (`RENDER_EXTERNAL_URL`). The nightly GitHub job connects to the database directly and needs no change.
 
 ## 4. Set up the frontend (Netlify)
 
