@@ -10,11 +10,6 @@ const VISITOR_PREFIX = "visitor:"; // their requests get their own row, which th
 
 const rowName = (model, isVisitor) => (isVisitor ? `${VISITOR_PREFIX}${model}` : model);
 
-const USED_TODAY = `
-  select coalesce(sum(requests), 0)::int as total,
-         coalesce(sum(requests) filter (where starts_with(model, $3)), 0)::int as visitors
-  from llm_usage where provider = $1 and day = $2`;
-
 const ADD = `
   insert into llm_usage (provider, model, day, requests, failures) values ($1, $2, $3, $4, $5)
   on conflict (provider, model, day) do update
@@ -26,22 +21,18 @@ const ADD = `
 export function createUsage({ db, now, visitorSharePercent = DEFAULT_VISITOR_SHARE_PERCENT }) {
   const today = () => now().toISOString().slice(0, 10);
 
-  function refusalFor({ total, visitors }, { dailyLimit, isVisitor }) {
-    if (total >= dailyLimit) return "limit_reached";
-    if (isVisitor && visitors >= Math.floor((dailyLimit * visitorSharePercent) / 100)) return "visitor_share_used";
-    return null;
+  /**
+   * Check and count in one step under a lock, so requests that arrive together can't all see the last free place.
+   * The database does all of it (db/migrations/003), because it can be far away.
+   */
+  async function takePlace({ name, model, dailyLimit }, isVisitor) {
+    const hasLimit = dailyLimit !== undefined;
+    const visitorLimit = hasLimit && isVisitor ? Math.floor((dailyLimit * visitorSharePercent) / 100) : null;
+    const { rows } = await db.query("select reserve_llm_request($1, $2, $3, $4, $5, $6, $7) as outcome", [
+      LOCK_CLASS, name, rowName(model, isVisitor), today(), VISITOR_PREFIX, hasLimit ? dailyLimit : null, visitorLimit,
+    ]);
+    return rows[0].outcome;
   }
-
-  /** Check and count in one step under a lock, so requests that arrive together can't all see the last free place. */
-  const takePlace = ({ name, model, dailyLimit }, isVisitor) =>
-    db.tx(async (tx) => {
-      await tx.query("select pg_advisory_xact_lock($1, hashtext($2))", [LOCK_CLASS, name]);
-      const { rows } = await tx.query(USED_TODAY, [name, today(), VISITOR_PREFIX]);
-      const refusal = refusalFor(rows[0], { dailyLimit: dailyLimit ?? Infinity, isVisitor });
-      if (refusal) return refusal;
-      await tx.query(ADD, [name, rowName(model, isVisitor), today(), 1, 0]);
-      return "ok";
-    });
 
   /**
    * Take one request from today's quota, before sending it: providers count failed attempts too.
