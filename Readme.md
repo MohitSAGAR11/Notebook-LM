@@ -4,6 +4,8 @@
 
 **Live demo:** [rag-notebook-lm.netlify.app](https://rag-notebook-lm.netlify.app/) (no sign-up: ask about your own file, or look around an invented company as its intern, HR manager, finance lead or CEO)
 
+**In 20 seconds:** [watch the same question asked by two people](https://mohitsagar11.github.io/#notebooklm)
+
 ![The question "What are the salary bands?" asked by two people. The HR manager gets the salary bands document. The intern gets the benefits summary and the handbook, and no sign that the other document exists.](docs/view-as.png)
 
 *The same question, asked by the HR manager and by the intern. Taken without a language model key, so the app shows the passages it found instead of a written answer.*
