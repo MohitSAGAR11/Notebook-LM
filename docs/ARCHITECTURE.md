@@ -99,7 +99,7 @@ JSON, `Authorization: Bearer <token>`. Errors are `{ error: string, code?: strin
 | `POST /api/chat` `{ question, history }` | signed in | chat response |
 | `GET /api/documents` | signed in | `{ documents: [Document] }` |
 | `GET /api/documents/:id` | signed in | `{ document, passages: [{ id, index, heading, page, text }] }` |
-| `POST /api/documents` multipart `file` | writer | 201 `{ document }`; one upload at a time per person |
+| `POST /api/documents` multipart `file` | writer | 201 `{ document }`; one upload at a time per person and one for the whole server, others wait up to 2 minutes (429 `upload_busy`). 408 when sending takes over 2 minutes, 409 `upload_limit` when there is no room, 422 for a file that is too big or too slow to read |
 | `DELETE /api/documents/:id` | owner of an upload | 204 |
 | `GET /api/sources` | admin | `{ sources: [Source], serviceAccountEmail? }` |
 | `POST /api/sources/drive` `{ name, folderId, serviceAccountJson? }` | admin | 201 `{ source, serviceAccountEmail }` |

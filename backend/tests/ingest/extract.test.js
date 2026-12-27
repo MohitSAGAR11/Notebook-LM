@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EXTENSIONS, extractSections } from "../../src/ingest/extract.js";
+import { MAX_CHARACTERS } from "../../src/ingest/limits.js";
 import { makePdf } from "./pdf-fixture.js";
 
 const extract = (content, fileName, mimeType) =>
@@ -102,4 +103,28 @@ test("unsupported, empty and binary files are refused with a reason", async () =
   await refuses(extract(" \n\n ", "a.txt", "text/plain"), /empty/i);
   await refuses(extract("", "a.pdf", "application/pdf"), /empty/i);
   await refuses(extract("GIF\u0000\u0001\u0000\u0002", "renamed.txt", "text/plain"), /isn't a text file/i);
+});
+
+test("a file with too much text is refused, whatever its type", async () => {
+  const text = "word ".repeat(300);
+  const files = { "a.txt": text, "a.md": `# Title\n${text}`, "a.pdf": makePdf(Array.from({ length: 30 }, () => ["word ".repeat(10)])) };
+  for (const [fileName, content] of Object.entries(files)) {
+    const read = (maxCharacters) => extractSections({ buffer: Buffer.from(content), fileName, maxCharacters });
+    await assert.rejects(read(1000), { name: "HttpError", status: 422, message: /more text than this server can read/ });
+    assert.ok((await read(2000)).length > 0, fileName);
+  }
+});
+
+test("a file of a million tiny headings is refused before it is split up", async () => {
+  const buffer = Buffer.from("# a\nb\n".repeat(1_600_000)); // split first, this needed 1.5 GB of memory
+  const startMemory = process.memoryUsage().heapUsed;
+  await assert.rejects(extractSections({ buffer, fileName: "a.md" }), { status: 422 });
+  const usedMb = (process.memoryUsage().heapUsed - startMemory) / 1024 / 1024;
+  assert.ok(usedMb < 100, `used ${Math.round(usedMb)} MB`);
+});
+
+test("embedded images don't count towards the text limit", async () => {
+  const image = `data:image/png;base64,${"iVBORw0KGgo".repeat(MAX_CHARACTERS / 10)}`;
+  const buffer = Buffer.from(`See ![chart][image1] below.\n\n[image1]: <${image}>`);
+  assert.equal((await extractSections({ buffer, fileName: "plan.md" }))[0].text, "See ![chart][image1] below.");
 });

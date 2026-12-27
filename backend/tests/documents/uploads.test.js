@@ -124,7 +124,7 @@ test("unusable files are refused with a readable reason and store nothing", asyn
     binary: [await upload("a.txt", new Uint8Array([1, 0, 2, 0])), 400],
     brokenPdf: [await upload("a.pdf", "not a pdf"), 400],
     tooLarge: [await upload("a.txt", new Uint8Array(UPLOAD_MAX_BYTES + 1)), 413],
-    tooMuchText: [await upload("a.txt", "word ".repeat(UPLOAD_MAX_CHARACTERS / 5 + 1)), 400],
+    tooMuchText: [await upload("a.txt", "word ".repeat(UPLOAD_MAX_CHARACTERS / 5 + 1)), 422],
     twoFiles: [
       await app.call("/documents", { method: "POST", token, form: fileForm(["a.txt", "a"], ["b.txt", "b"]) }),
       400,

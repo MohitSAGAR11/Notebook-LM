@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { hash } from "node:crypto";
 
 /**
  * Splits sections into passages that survive edits.
@@ -20,7 +20,7 @@ const sentences = new Intl.Segmenter("en", { granularity: "sentence" });
 // A single newline is a line wrap, unless the next line is a list item, quote or table row.
 const LINE_WRAP = /\n(?!\s*(?:[-*+•|>]|\d+[.)]\s))/g;
 
-const sha256 = (value) => createHash("sha256").update(value).digest("hex");
+const sha256 = (value) => hash("sha256", value);
 const tidy = (text) => text.replace(/\u0000/g, "").replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n");
 
 /**
@@ -42,6 +42,9 @@ export function chunkSections(sections) {
 /** @typedef {{ start: number, end: number, startsParagraph: boolean }} Unit a sentence, as offsets into the section */
 
 function sliceSection(text) {
+  const whole = text.trim();
+  if (whole.length <= MAX_BODY) return whole ? [whole] : [];
+
   const units = splitUnits(text);
   const slices = [];
   for (let first = 0; first < units.length; ) {
@@ -97,12 +100,26 @@ function overlapBefore(text, units, first) {
 
 /** @returns {Unit[]} sentences without surrounding whitespace, none longer than MAX_BODY */
 function splitUnits(text) {
-  return paragraphSpans(text).flatMap(({ start, end }) => {
-    const prose = text.slice(start, end).replace(LINE_WRAP, " "); // same length, so offsets still match
-    return [...sentences.segment(prose)]
-      .flatMap(({ index, segment }) => splitLong(text, start + index, start + index + segment.length))
-      .map((span, i) => ({ ...span, startsParagraph: i === 0 }));
+  const paragraphs = paragraphSpans(text);
+  const starts = new Set(paragraphs.map(({ start }) => start));
+  // One call for the whole section: starting the segmenter costs far more than
+  // a sentence does, so thousands of tiny paragraphs would otherwise take seconds.
+  const units = [];
+  for (const { index, segment } of sentences.segment(unwrapLines(text, paragraphs))) {
+    for (const { start, end } of splitLong(text, index, index + segment.length)) {
+      units.push({ start, end, startsParagraph: starts.has(start) });
+    }
+  }
+  return units;
+}
+
+/** The same text with line wraps as spaces. The length stays the same, so offsets still match. */
+function unwrapLines(text, paragraphs) {
+  const parts = paragraphs.map(({ start, end }, i) => {
+    const gap = "\n".repeat(start - (paragraphs[i - 1]?.end ?? 0)); // a newline always ends a sentence
+    return gap + text.slice(start, end).replace(LINE_WRAP, " ");
   });
+  return parts.join("");
 }
 
 function paragraphSpans(text) {

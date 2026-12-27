@@ -79,7 +79,7 @@ export function validateFile(file, { maxBytes, extensions }) {
 }
 
 /** Whether sending the same file again could work: it can't when the file itself was refused. */
-export const canSendAgain = ({ status, code }) => !status || status >= 500 || code === "upload_busy";
+export const canSendAgain = ({ status, code }) => !status || status === 408 || status >= 500 || code === "upload_busy";
 
 function readUpload(xhr, token) {
   const body = xhr.response;

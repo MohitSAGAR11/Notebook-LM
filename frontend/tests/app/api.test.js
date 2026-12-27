@@ -37,6 +37,7 @@ test("an unknown reply is an error, never a blank answer", () => {
 test("offers to send a file again only when that could help", () => {
   assert.equal(canSendAgain({ status: 0 }), true);
   assert.equal(canSendAgain({ status: 503 }), true);
+  assert.equal(canSendAgain({ status: 408 }), true);
   assert.equal(canSendAgain({ status: 429, code: "upload_busy" }), true);
   assert.equal(canSendAgain({ status: 409, code: "upload_limit" }), false);
   assert.equal(canSendAgain({ status: 400 }), false);
