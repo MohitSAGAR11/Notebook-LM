@@ -82,7 +82,7 @@ In the repository, under **Settings > Secrets and variables > Actions**, add `DA
 
 ## Speed
 
-The reranker reads the 20 best passages again and puts them in a better order. That takes about 3 seconds of CPU time per question, so about half a minute on a tenth of a CPU. That is why the free server runs without it and gives the language model 12 passages instead of 5. The quality page shows the scores for both. With one full CPU or more, set `RERANK_ENABLED=true`.
+The reranker reads the 20 best passages again and puts them in a better order. That takes about 3 seconds of CPU time per question, so about half a minute on a tenth of a CPU. That is why the free server runs without it and gives the language model 15 passages instead of 5. The quality page shows the scores for both. With one full CPU or more, set `RERANK_ENABLED=true`.
 
 Measured in a container with Render's free limits (0.1 CPU, 512 MB), without a language model:
 

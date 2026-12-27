@@ -278,14 +278,16 @@ test("refuses to run without principals", async () => {
 
 test("without a reranker the model gets more passages, but people are shown only the best five", async (t) => {
   captureLogs(t);
-  const texts = Array.from({ length: 14 }, (_, i) => `The hotel limit in city number ${i} is ${100 + i} pounds per night.`);
-  await add("Travel policy", texts);
+  const limits = (from) =>
+    Array.from({ length: 10 }, (_, i) => `The hotel limit in city number ${from + i} is ${100 + from + i} pounds per night.`);
+  await add("Travel policy", limits(0));
+  await add("Travel policy abroad", limits(10));
   const plain = testConfig({ RERANK_ENABLED: "false" });
   const question = "What is the hotel limit per night?";
   const given = ({ response }) => response.trace.candidates.filter((c) => c.isUsed).length;
 
   assert.equal(given(await ask(question)), 5);
-  assert.equal(given(await ask(question, { config: plain })), 12);
+  assert.equal(given(await ask(question, { config: plain })), 15);
   const shown = await ask(question, { config: plain, llm: createFakeLlm([new Error("down")]) });
   assert.deepEqual([shown.response.status, shown.response.citations.length, given(shown)], ["passages", 5, 5]);
 });
