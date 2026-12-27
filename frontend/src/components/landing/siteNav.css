@@ -1,0 +1,62 @@
+/* ── The bar at the top of the front page ───────────────────────── */
+
+.site-nav {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(var(--frame), calc(100% - 2 * var(--gutter)));
+  padding: 8px 8px 8px 20px;
+  border-radius: var(--r-l);
+  background: rgba(30, 28, 27, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transform: translateX(-50%);
+}
+.site-nav__brand {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.site-nav__links {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.site-nav__link {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-m);
+  color: var(--ink-soft);
+  font-size: var(--small);
+  font-weight: 500;
+  transition: background-color 200ms var(--ease), color 200ms var(--ease);
+}
+.site-nav__link:hover {
+  background: var(--plate-strong);
+  color: var(--ink);
+}
+/* Moving through the page by keyboard must not leave a link hidden under the bar. */
+.landing :is(a, button) {
+  scroll-margin-top: 92px;
+}
+@media (max-width: 359px) {
+  .site-nav {
+    gap: 8px;
+    padding-left: 14px;
+  }
+  .site-nav .btn {
+    padding: 0 14px;
+  }
+}
+@media (max-width: 799px) {
+  .site-nav__links {
+    display: none; /* the page itself is the list, and the button matters more */
+  }
+}

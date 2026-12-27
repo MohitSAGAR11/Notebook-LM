@@ -1,4 +1,5 @@
 /* The order matters: the last part holds the overrides for small screens. */
+@import "./siteNav.css";
 @import "./idCard.css";
 @import "./hero.css";
 @import "./sections.css";

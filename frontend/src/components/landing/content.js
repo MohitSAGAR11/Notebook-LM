@@ -20,6 +20,8 @@ export const STATS = [
 
 /** One question, and which files each demo person can open that speak to it. */
 export const EXAMPLE = {
+  intro:
+    "No file at hand? Look around Brightpine Supply Co., a made-up company. Its people can open different documents, so the same question gets each of them a different answer.",
   question: "How do pay rises work here?",
   people: [
     {
@@ -124,11 +126,6 @@ export const STACK_NOTE =
 
 export const FAQ = [
   {
-    q: "Is this a real company?",
-    a: "No. The demo runs on Brightpine Supply Co., an invented outdoor wholesaler. Its files, people and channels are made up, its Slack is simulated, and nothing is ever sent to Slack.",
-    meta: ["Demo", "Invented data"],
-  },
-  {
     q: "Can I use my own files?",
     a: "Yes, without an account. Add up to three PDF, Markdown or text files, about 50 pages together, and ask about them. They are deleted after a day, or as soon as you click “Delete and leave”.",
     meta: ["Your files", "No account"],
@@ -137,6 +134,11 @@ export const FAQ = [
     q: "Who can see my file?",
     a: "Only your browser tab can open it, and only its text is stored. To write an answer, your question and the matching passages are sent to Groq, which runs the language model. Groq says it doesn't keep requests by default, but may log some for up to 30 days to look into faults or abuse. Don't add anything secret.",
     meta: ["Your files", "Privacy"],
+  },
+  {
+    q: "Is this a real company?",
+    a: "No. The demo runs on Brightpine Supply Co., an invented outdoor wholesaler. Its files, people and channels are made up, its Slack is simulated, and nothing is ever sent to Slack.",
+    meta: ["Demo", "Invented data"],
   },
   {
     q: "Can I connect a whole Drive or Slack?",

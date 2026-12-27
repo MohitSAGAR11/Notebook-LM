@@ -41,14 +41,20 @@ The button opens Google's own file window in the visitor's browser. The app gets
 
 1. In the same project, enable the [Google Picker API](https://console.cloud.google.com/apis/library/picker.googleapis.com) and the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).
 2. Open <https://console.cloud.google.com/auth/scopes>, click **Add or remove scopes**, tick `.../auth/drive.file`, then **Update** and **Save**. Google lists it as non-sensitive, so it needs no review.
-3. Open <https://console.cloud.google.com/auth/audience> and click **Publish app**. While the app is in testing, only the people on its test user list can use the Drive button.
-4. Open <https://console.cloud.google.com/apis/credentials> and click **Create credentials** > **API key**.
-5. Under **Application restrictions**, choose **Websites** and add each of these:
+3. Open <https://console.cloud.google.com/auth/branding> and fill in what Google wants to know before you can publish:
+   - **App name** and **User support email**
+   - **Application home page:** `https://rag-notebook-lm.netlify.app/`
+   - **Application privacy policy link:** `https://rag-notebook-lm.netlify.app/privacy/`
+
+   Leave the logo empty, because with a logo Google has to check your brand first. Click **Save**. If you run your own copy, use your own address and change the text in `frontend/public/privacy/index.html`: it names the person and the services behind this site.
+4. Open <https://console.cloud.google.com/auth/audience> and click **Publish app**. While the app is in testing, only the people on its test user list can use the Drive button.
+5. Open <https://console.cloud.google.com/apis/credentials> and click **Create credentials** > **API key**.
+6. Under **Application restrictions**, choose **Websites** and add each of these:
    - `https://rag-notebook-lm.netlify.app/*` (your live site)
    - `http://localhost:5173/*`
    - `https://docs.google.com/*` (Google's window runs there; without it you get "API developer key is invalid")
-6. Under **API restrictions**, choose **Restrict key** and select only **Google Picker API** and **Google Drive API**. Click **Create** and copy the key.
-7. In Render, add it as `GOOGLE_PICKER_API_KEY`.
+7. Under **API restrictions**, choose **Restrict key** and select only **Google Picker API** and **Google Drive API**. Click **Create** and copy the key.
+8. In Render, add it as `GOOGLE_PICKER_API_KEY`.
 
 This key is visible to every visitor's browser, which is how Google means it to be used. The restrictions make it useless anywhere else, so don't skip them, and don't use the key of a language model here.
 

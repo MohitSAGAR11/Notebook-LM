@@ -22,9 +22,10 @@ test("guests hear about the pages that work with their own files", () => {
   assert.deepEqual(hrefs(GUEST), ["#/ask", "#/library"]);
 });
 
-test("the front page tells newcomers they can use their own file", () => {
-  assert.equal(FRONT_STEPS.length, 5);
-  assert.match(FRONT_STEPS[0].body, /your own file/);
+test("the front page starts with opening the app and adding a file, not with the demo", () => {
+  assert.deepEqual(FRONT_STEPS.slice(0, 2).map((step) => step.title), ["Open the app", "Add a file"]);
+  assert.match(FRONT_STEPS[0].body, /“Use my own file”/);
+  assert.doesNotMatch(JSON.stringify(FRONT_STEPS), /View as|invented|made-up|demo/i);
 });
 
 test("demo visitors learn to pick and switch people", () => {

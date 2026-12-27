@@ -65,7 +65,7 @@ function Notice({ text, onDismiss }) {
  * change of person throws away every answer, source, title and open request.
  */
 export default function SignedInApp({ account, route, moveKey, landing }) {
-  const { session, enterAs, signOut, endVisit, noteQuestion, notice } = account;
+  const { session, enterAs, signOut, deleteMe, noteQuestion, notice } = account;
   const { user } = session;
   const documents = useResource(getDocuments);
   const suggestions = useResource(getSuggestions);
@@ -114,7 +114,7 @@ export default function SignedInApp({ account, route, moveKey, landing }) {
       route={route}
       onSwitch={enterAs}
       onSignOut={signOut}
-      onEndVisit={endVisit}
+      onDeleteMe={deleteMe}
       onDismissError={() => notice(null)}
     >
       {session.notice && <Notice text={session.notice} onDismiss={() => notice(null)} />}

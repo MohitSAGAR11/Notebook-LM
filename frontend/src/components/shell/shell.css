@@ -13,24 +13,23 @@
 @media (max-width: 999px) {
   .app-frame {
     gap: 40px;
-    padding-top: 148px; /* room for the account bar under the navigation */
+    padding-top: 156px; /* room for the account bar under the navigation */
+  }
+}
+/* On a phone the menu of the whole app takes two rows, so everything moves down by one. */
+@media (max-width: 599px) {
+  .pill-nav--long ~ .account {
+    top: 134px;
+  }
+  .desk:has(.pill-nav--long) .app-frame {
+    padding-top: 206px;
+  }
+  .desk:has(.pill-nav--long) .shell-notice {
+    margin: 194px auto -170px;
   }
 }
 .app-frame .display span {
   overflow-wrap: anywhere;
-}
-
-/* Eight destinations have to fit a 375px phone. */
-.desk .pill-nav {
-  gap: 8px;
-  padding: 0 12px;
-  animation: none; /* it would replay on every change of person */
-}
-@media (max-width: 480px) {
-  .desk .pill-nav {
-    gap: 2px;
-    padding: 0 8px;
-  }
 }
 
 .text-link,
@@ -64,7 +63,7 @@
 
 .account {
   position: absolute;
-  top: 76px;
+  top: 84px;
   left: 50%;
   z-index: 40;
   width: max-content;
@@ -73,7 +72,7 @@
 }
 @media (min-width: 1000px) {
   .account {
-    top: 30px;
+    top: 24px;
     left: auto;
     right: max(var(--gutter), calc((100% - var(--frame)) / 2));
     max-width: 270px;
@@ -81,8 +80,7 @@
   }
 }
 .account__toggle,
-.account__visit,
-.account--own {
+.account__visit {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -93,8 +91,7 @@
   background: rgba(30, 28, 27, 0.72);
   font-size: var(--small);
 }
-.account__visit,
-.account--own {
+.account__visit {
   padding-right: 8px;
 }
 .account__toggle {
@@ -323,31 +320,48 @@
 }
 .entry__note {
   color: var(--muted);
+  text-wrap: pretty;
 }
 .entry__go {
   justify-self: start;
   margin-top: 6px;
 }
-.entry__part .list {
-  margin: 6px -16px 0;
+.entry__people {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
 }
 .entry__person {
+  display: grid;
+  gap: 2px;
   width: 100%;
-  gap: 4px;
-  padding: 18px 16px;
+  min-height: 64px;
+  align-content: center;
+  padding: 10px 14px;
+  border-radius: var(--r-m);
+  background: var(--plate-strong);
   text-align: left;
+  transition: background-color 200ms var(--ease);
 }
-.entry__person .row__meta {
-  color: var(--orange);
-  font-weight: 500;
+.entry__person:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
-.entry__person .row__body {
-  max-width: none;
-  padding-right: 40px;
+.entry__name {
+  font-weight: 600;
 }
-@media (max-width: 480px) {
-  .entry__part .list {
-    margin-inline: -10px;
+.entry__role {
+  color: var(--ink-soft);
+  font-size: var(--small);
+}
+@media (max-width: 999px) {
+  /* Nobody is signed in yet: no account bar to leave room for, and the first button has to fit. */
+  .app-frame:has(> .entry) {
+    padding-top: 108px;
+  }
+  .app-frame:has(> .entry) .frame__left {
+    display: none;
   }
 }
 /* Google's iframe turns opaque white when it inherits a dark colour scheme. */

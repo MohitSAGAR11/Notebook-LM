@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { getPersonas } from "../../lib/api.js";
 import { Failed } from "../pages/shared/States.jsx";
 import { useResource } from "../pages/shared/useResource.js";
 import { ChevronIcon } from "../ui/Icons";
 import GuestBar from "./GuestBar";
+import OwnAccount from "./OwnAccount";
+import { useDismiss } from "./useDismiss.js";
 
 function People({ user, switchingTo, onSwitch }) {
   const { status, data, error, reload } = useResource(getPersonas);
@@ -34,27 +36,6 @@ function People({ user, switchingTo, onSwitch }) {
       })}
     </ul>
   );
-}
-
-function useDismiss(isOpen, close) {
-  const boxRef = useRef(null);
-  const toggleRef = useRef(null);
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const onPointer = (e) => !boxRef.current?.contains(e.target) && close();
-    const onKey = (e) => {
-      if (e.key !== "Escape") return;
-      close();
-      toggleRef.current?.focus();
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [isOpen, close]);
-  return { boxRef, toggleRef };
 }
 
 function ViewAs({ session, onSwitch, onSignOut, onDismissError }) {
@@ -116,20 +97,11 @@ function ViewAs({ session, onSwitch, onSignOut, onDismissError }) {
 }
 
 /** Who you are, top right: a switch for demo people, a way out for everyone. */
-export default function AccountBar({ session, onSwitch, onSignOut, onEndVisit, onDismissError }) {
+export default function AccountBar({ session, onSwitch, onSignOut, onDeleteMe, onDismissError }) {
   const { user } = session;
-  if (user.isGuest) return <GuestBar user={user} onEndVisit={onEndVisit} />;
+  if (user.isGuest) return <GuestBar user={user} onDeleteMe={onDeleteMe} />;
   if (user.isDemo) {
     return <ViewAs session={session} onSwitch={onSwitch} onSignOut={onSignOut} onDismissError={onDismissError} />;
   }
-  return (
-    <div className="account account--own">
-      <span className="account__who" title={user.email}>
-        {user.name || user.email}
-      </span>
-      <button type="button" className="btn btn--plate btn--small" onClick={onSignOut}>
-        Sign out
-      </button>
-    </div>
-  );
+  return <OwnAccount user={user} onSignOut={onSignOut} onDeleteMe={onDeleteMe} />;
 }

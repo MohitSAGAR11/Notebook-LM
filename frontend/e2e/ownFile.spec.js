@@ -18,7 +18,8 @@ async function ask(page, question) {
 
 test("a visitor asks about their own file without an account, then deletes it", async ({ page, request }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Try it with your own file" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Open the app" }).first().click();
+  await page.getByRole("button", { name: "Use my own file" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ask your own files" })).toBeVisible();
   await addFile(page, asFile("Lease.md", LEASE));
 

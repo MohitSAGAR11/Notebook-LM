@@ -16,7 +16,7 @@
   --ink: #ffffff;
   --ink-soft: #d9d3d0;
   --muted: #998f8f;
-  --ghost: rgba(182, 180, 189, 0.2);
+  --ghost: rgba(182, 180, 189, 0.5); /* half of every heading: 3:1 is the least that can be read */
   --card: #ffffff;
   --card-ink: #0d0c0c;
   --card-muted: #6a6464;

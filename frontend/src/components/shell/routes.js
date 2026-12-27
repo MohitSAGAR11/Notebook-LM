@@ -51,6 +51,9 @@ export function withoutPersona(hash) {
   return rest ? `${path}?${rest}` : path;
 }
 
+/** A plain page of its own (public/privacy), because Google asks for its address. */
+export const PRIVACY_HREF = "/privacy/";
+
 /** The question page as someone in particular: a demo person, or a guest with their own file. */
 export const askAsHref = (key) => `#/ask?as=${key}`;
 

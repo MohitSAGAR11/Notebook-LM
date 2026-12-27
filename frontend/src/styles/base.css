@@ -170,6 +170,7 @@ svg {
   line-height: 1.4;
   color: var(--muted);
   max-width: 28em;
+  text-wrap: pretty;
 }
 @media (max-width: 999px) {
   .lede {
@@ -214,6 +215,11 @@ svg {
 .btn--block {
   width: 100%;
 }
+.btn--large {
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: var(--body);
+}
 .btn--small {
   min-height: 34px;
   padding: 0 12px;
@@ -236,85 +242,89 @@ svg {
   background: var(--plate-strong);
 }
 
-/* ── Floating pill nav ──────────────────────────────────────────── */
+/* ── The app's menu: an icon with its name under it ─────────────── */
 
 .pill-nav {
   position: absolute;
-  top: 30px;
+  top: 20px;
   left: 50%;
   z-index: 50;
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 18px;
-  height: 48px;
-  padding: 0 20px;
+  gap: 4px;
+  padding: 4px;
   border-radius: var(--r-l);
   background: rgba(30, 28, 27, 0.72);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  animation: nav-in 700ms var(--ease) 350ms both;
-}
-@media (max-width: 480px) {
-  .pill-nav {
-    top: 20px;
-    gap: 10px;
-    padding: 0 14px;
-  }
-}
-@keyframes nav-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -8px);
-  }
+  transform: translateX(-50%);
 }
 .pill-nav__item {
   position: relative;
   display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-m);
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-width: 60px;
+  height: 48px;
+  padding: 0 6px;
+  border-radius: 12px;
   color: var(--ink);
-  transition: background-color 200ms var(--ease), color 200ms var(--ease);
+  transition: background-color 200ms var(--ease);
 }
 .pill-nav__item:hover,
 .pill-nav__item[aria-current="page"] {
   background: var(--plate-strong);
 }
-.pill-nav__item--accent {
-  color: var(--orange);
-}
-.pill-nav__tip {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 50%;
-  padding: 5px 9px;
-  border-radius: var(--r-s);
-  background: var(--card);
-  color: var(--card-ink);
-  font-size: var(--tiny);
+.pill-nav__name {
+  color: var(--ink-soft);
+  font-size: 0.6875rem;
   font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-50%, -4px);
-  transition: opacity 160ms var(--ease), transform 160ms var(--ease);
 }
-.pill-nav__item:hover .pill-nav__tip,
-.pill-nav__item:focus-visible .pill-nav__tip {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-/* On a narrow phone the last label would stick out and make the page scroll sideways. */
-@media (max-width: 480px) {
-  .pill-nav__item:last-child .pill-nav__tip {
-    left: auto;
-    right: 0;
-    transform: translateY(-4px);
+/* Eight names need two rows on a phone. */
+@media (max-width: 599px) {
+  .pill-nav--long {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: calc(100% - 2 * var(--gutter));
   }
-  .pill-nav__item:last-child:is(:hover, :focus-visible) .pill-nav__tip {
-    transform: none;
+  .pill-nav--long:has(> :nth-child(9)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .pill-nav--long .pill-nav__item {
+    min-width: 0;
+    padding: 0;
+  }
+}
+/* They don't fit next to the account at the top right of a small laptop. There
+   the name shows on hover and on focus. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .pill-nav--long {
+    gap: 2px;
+  }
+  .pill-nav--long .pill-nav__item {
+    min-width: 36px;
+    padding: 0;
+  }
+  .pill-nav--long .pill-nav__name {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    padding: 7px 9px;
+    border-radius: var(--r-s);
+    background: var(--card);
+    color: var(--card-ink);
+    font-size: var(--tiny);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -4px);
+    transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+  }
+  .pill-nav--long .pill-nav__item:is(:hover, :focus-visible) .pill-nav__name {
+    opacity: 1;
+    transform: translate(-50%, 0);
   }
 }
 
@@ -349,26 +359,6 @@ svg {
   color: var(--card-muted);
   max-width: 17em;
 }
-.id-card__icons {
-  display: flex;
-  gap: 16px;
-}
-.id-card__icons a,
-.id-card__icons button {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-m);
-  color: var(--orange);
-  transition: background-color 200ms var(--ease), transform 200ms var(--ease);
-}
-.id-card__icons a:hover,
-.id-card__icons button:hover {
-  background: rgba(244, 108, 56, 0.1);
-  transform: translateY(-2px);
-}
-
 /* ── List rows (hover plate + nudging arrow) ────────────────────── */
 
 .row {

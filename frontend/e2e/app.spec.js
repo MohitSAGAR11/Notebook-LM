@@ -22,20 +22,79 @@ function recordResponses(page) {
   return bodies;
 }
 
-test("the landing page opens the demo as a person", async ({ page }) => {
+const SCREENS = { laptop: { width: 1366, height: 640 }, phone: { width: 375, height: 620 } };
+const main = (page) => page.getByRole("main");
+const topBar = (page) => page.getByRole("navigation", { name: "Main" });
+
+for (const [name, viewport] of Object.entries(SCREENS)) {
+  test(`opening the app is the first thing on offer, without scrolling, on a ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const first = main(page).getByRole("link").first();
+    await expect(first).toHaveAccessibleName("Open the app");
+    await expect(first).toBeInViewport({ ratio: 1 });
+    await expect(topBar(page).getByRole("link", { name: "Open the app" })).toBeInViewport({ ratio: 1 });
+    await expect(topBar(page)).toHaveCSS("position", "fixed");
+
+    await page.getByRole("heading", { name: "Built with" }).scrollIntoViewIfNeeded();
+    await expect(first).not.toBeInViewport();
+    await topBar(page).getByRole("link", { name: "Open the app" }).click(); // the bar stays while you read
+    await expect(page.getByRole("heading", { level: 1, name: "Start here" })).toBeVisible();
+    await expect(main(page).getByRole("button").first()).toHaveAccessibleName("Use my own file");
+    await expect(main(page).getByRole("button").first()).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("the demo is still one click from the front page", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.locator('a[href="#/ask?as=intern"]').first().click();
+  await main(page).getByRole("link", { name: "Try the demo" }).click();
+  await expect(page.getByRole("button", { name: /^View as/ })).toBeVisible();
   await expect(page.getByLabel("Your question")).toBeVisible();
+});
+
+test("the start screen also leads to every demo person", async ({ page }) => {
+  await page.goto("/#/ask");
+  const people = page.getByRole("region", { name: "Just looking? Try the demo" }).getByRole("button");
+  await expect(people).toHaveCount(4);
+  await people.filter({ hasText: "HR Manager" }).click();
+  await expect(page.getByRole("button", { name: /^View as/ })).toContainText("Hana");
+});
+
+const menuName = (page, label) =>
+  page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: label }).locator("span");
+
+test("the menu names every page on a computer and a phone, and on hover where they don't fit", async ({ page }) => {
+  await page.goto("/#/ask?as=intern");
+  const account = page.getByRole("button", { name: /^View as/ });
+  for (const width of [1366, 700, 375, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const label of ["Home", "Ask", "Library", "Conflicts", "Actions", "Quality", "Gaps", "Guide"]) {
+      await expect(menuName(page, label)).toHaveCSS("opacity", "1");
+      await expect(menuName(page, label)).toBeInViewport({ ratio: 1 });
+    }
+    const [menu, person] = [await page.getByRole("navigation", { name: "Pages" }).boundingBox(), await account.boundingBox()];
+    const isApart = person.x >= menu.x + menu.width || person.y >= menu.y + menu.height;
+    expect(isApart, `menu and account at ${width}px`).toBe(true);
+  }
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await expect(menuName(page, "Conflicts")).toHaveCSS("opacity", "0");
+  await page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Conflicts" }).hover();
+  await expect(menuName(page, "Conflicts")).toHaveCSS("opacity", "1");
+});
+
+test("someone with their own file always sees the names, on a phone too", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/#/ask?as=guest");
+  for (const label of ["Home", "Ask", "Library", "Guide"]) await expect(menuName(page, label)).toHaveCSS("opacity", "1");
 });
 
 test("the front page explains how to use the site", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "How to use it" }).click();
+  await topBar(page).getByRole("link", { name: "How to use it" }).click();
   const guide = page.getByRole("region", { name: "How to use it" });
-  await expect(guide.getByRole("listitem")).toHaveCount(5);
-  await guide.getByRole("link", { name: "Try it as the intern" }).click();
-  await expect(page.getByLabel("Your question")).toBeVisible();
+  await expect(guide.getByRole("listitem")).toHaveCount(4);
+  await guide.getByRole("link", { name: "Open the app" }).click();
+  await expect(page.getByRole("button", { name: "Use my own file" })).toBeVisible();
 });
 
 test("the guide is one click from the question box, and every page it names opens", async ({ page }) => {
@@ -52,9 +111,23 @@ test("the guide is one click from the question box, and every page it names open
   }
 });
 
+// Google asks for this address before anyone outside the test list may use the Drive button.
+test("the privacy page is one click from the front page and from the sign-in screen", async ({ page }) => {
+  for (const address of ["/", "/#/ask"]) {
+    await page.goto(address);
+    await page.getByRole("link", { name: "Privacy" }).click();
+    await expect(page).toHaveURL(/\/privacy\/$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Google sign-in and Google Drive" })).toBeVisible();
+  }
+  await page.getByRole("link", { name: "Back to Notebook-LLM" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test("nothing sticks out sideways on a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const address of ["/", "/#/ask?as=intern", "/#/guide", "/#/library"]) {
+  for (const address of ["/", "/privacy/", "/#/ask", "/#/ask?as=intern", "/#/guide", "/#/library"]) {
     await page.goto(address);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(320);

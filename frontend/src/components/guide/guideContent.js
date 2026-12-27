@@ -3,9 +3,13 @@
 
 const ASK_BODY = "An answer usually takes a few seconds, or up to half a minute when the free language model is busy.";
 
-const START = {
-  title: "Bring a file, or borrow a company",
-  body: "Ask about your own file, or look around a made-up company as one of four invented people. Neither needs an account.",
+const OPEN_APP = {
+  title: "Open the app",
+  body: "Click “Open the app”, then “Use my own file”. You don't need an account.",
+};
+const ADD = {
+  title: "Add a file",
+  body: "Drop a PDF, Markdown or text file into the box, or click it to choose one. Only you can open it.",
 };
 const CHOOSE_PERSON = {
   title: "Choose who to be",
@@ -42,7 +46,7 @@ const LEAVE = {
 };
 
 /** For someone who hasn't chosen yet. */
-export const FRONT_STEPS = [START, ASK, CHECK, SWITCH, LOOK_AROUND];
+export const FRONT_STEPS = [OPEN_APP, ADD, ASK, CHECK];
 
 const STEPS = {
   demo: [CHOOSE_PERSON, ASK_IN_DEMO, CHECK, SWITCH, LOOK_AROUND],

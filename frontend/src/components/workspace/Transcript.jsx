@@ -52,12 +52,14 @@ function AddFile({ upload }) {
   return <Intake config={config} upload={upload} next="Ask about it below." />;
 }
 
+const titleEnd = (user) => (user.isDemo ? "company" : user.isGuest ? "own files" : "documents");
+
 function Empty({ user, documents, upload, carried, suggestions, onAsk }) {
   const others = suggestions.filter((s) => s.question !== carried?.question);
   return (
     <div className="empty">
       <h1 className="display display--l">
-        <span>Ask {user.isGuest ? "your" : "the"}</span> <span className="dim">{user.isGuest ? "own files" : "company"}</span>
+        <span>Ask {user.isDemo ? "the" : "your"}</span> <span className="dim">{titleEnd(user)}</span>
       </h1>
       {carried && <Carried carried={carried} user={user} onAsk={onAsk} />}
       <p className="lede">

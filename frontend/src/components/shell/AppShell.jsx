@@ -20,8 +20,8 @@ const PAGES = [
   { label: "Sources", page: "sources", icon: PlugIcon, isAdminOnly: true },
   { label: "Guide", page: "guide", icon: HelpIcon, isForGuests: true },
 ];
-const HOME = { label: "Front page", href: "#/", icon: HomeIcon };
-const REPO = { label: "Source on GitHub", href: REPO_URL, icon: GithubIcon, external: true };
+const HOME = { label: "Home", href: "#/", icon: HomeIcon };
+const REPO = { label: "GitHub", href: REPO_URL, icon: GithubIcon, external: true };
 
 function itemsFor(user, routeName) {
   if (!user) return [HOME, REPO];
@@ -34,7 +34,7 @@ function itemsFor(user, routeName) {
  * Everything around an app page: navigation, who you are, and a safety net.
  * Without a session it is only the navigation, for the sign-in screen.
  */
-export default function AppShell({ session, route, onSwitch, onSignOut, onEndVisit, onDismissError, children }) {
+export default function AppShell({ session, route, onSwitch, onSignOut, onDeleteMe, onDismissError, children }) {
   const { user } = session;
   return (
     <div className="desk">
@@ -45,7 +45,7 @@ export default function AppShell({ session, route, onSwitch, onSignOut, onEndVis
           session={session}
           onSwitch={onSwitch}
           onSignOut={onSignOut}
-          onEndVisit={onEndVisit}
+          onDeleteMe={onDeleteMe}
           onDismissError={onDismissError}
         />
       )}

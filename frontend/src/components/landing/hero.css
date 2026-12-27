@@ -2,11 +2,40 @@
 
 .hero {
   display: grid;
-  gap: 60px;
-}
-.hero__info {
-  display: grid;
   gap: 24px;
+}
+.hero__go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.hero__note {
+  color: var(--muted);
+  font-size: var(--small);
+}
+/* The card beside the page shows this picture on a wide screen. */
+.hero__art {
+  display: none;
+}
+@media (max-width: 999px) {
+  .hero__go {
+    justify-content: center;
+  }
+  .hero__note {
+    text-align: center;
+  }
+  .hero__art {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    margin: 20px auto 0;
+  }
+}
+@media (max-width: 480px) {
+  .hero__go .btn {
+    flex: 1 1 100%;
+  }
 }
 
 .stat {
@@ -56,30 +85,21 @@
   }
 }
 
-.tiles {
-  display: grid;
-  grid-template-columns: minmax(0, 300fr) minmax(0, 366fr);
-  gap: 30px;
-}
-@media (max-width: 640px) {
-  .tiles {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-}
+/* ── Coloured panels ────────────────────────────────────────────── */
+
 .tile {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  min-height: 240px;
-  padding: 40px 20px 22px;
+  min-height: 200px;
+  padding: 32px 20px 22px;
   border-radius: var(--r-tile);
   overflow: hidden;
   isolation: isolate;
   transition: transform 400ms var(--ease), opacity 700ms var(--ease);
 }
-.tile.reveal.is-in:hover {
+a.tile.reveal.is-in:hover {
   transform: translateY(-4px);
 }
 .tile--orange {
@@ -131,8 +151,4 @@
 .tile--orange:hover .tile__go {
   background: var(--orange-ink);
   color: var(--orange);
-}
-.tile--lime:hover .tile__go {
-  background: var(--lime-ink);
-  color: var(--lime);
 }

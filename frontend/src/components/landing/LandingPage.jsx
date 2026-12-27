@@ -1,15 +1,13 @@
-import { GUEST } from "../../lib/session.js";
 import { FRONT_STEPS } from "../guide/guideContent.js";
 import Steps from "../guide/Steps";
-import { askAsHref } from "../shell/routes.js";
-import PillNav from "../ui/PillNav";
+import { askAsHref, PRIVACY_HREF } from "../shell/routes.js";
 import Reveal from "../ui/Reveal";
-import {
-  ArrowRight, BoxesIcon, ChartIcon, CompareIcon, GapIcon, GuideIcon, HelpIcon, HomeIcon, LayersIcon, LibraryIcon, NotebookIcon, ReplyIcon, UploadIcon,
-} from "../ui/Icons";
+import { ArrowRight, ChartIcon, CompareIcon, GapIcon, NotebookIcon, ReplyIcon } from "../ui/Icons";
+import DocArt from "./DocArt";
 import Heading from "./Heading";
 import IdCard from "./IdCard";
 import Row from "./Row";
+import SiteNav from "./SiteNav";
 import { APP_HREF, EXAMPLE, FAQ, FEATURES, PIPELINE, PROOF, REPO_URL, STACK_NOTE, STATS, V1_VIDEO_URL } from "./content";
 import { STACK } from "./stackLogos";
 import "./landing.css";
@@ -17,20 +15,14 @@ import "./landing.css";
 const FEATURE_ICONS = { compare: CompareIcon, reply: ReplyIcon, chart: ChartIcon, gap: GapIcon };
 const STAGGER_MS = 70;
 
-function Tile({ tone, href, label, icon: Icon, lines, delay }) {
+/** Decoration only: lines behind the text of a coloured panel. */
+function Lines({ box, paths }) {
   return (
-    <Reveal as="a" href={href} className={`tile tile--${tone}`} delay={delay}>
-      <svg className="tile__lines" viewBox={lines.box} preserveAspectRatio="none" aria-hidden="true">
-        {lines.paths.map((d) => (
-          <path key={d} d={d} />
-        ))}
-      </svg>
-      <Icon size={30} />
-      <span className="tile__label">{label}</span>
-      <span className="tile__go" aria-hidden="true">
-        <ArrowRight size={16} />
-      </span>
-    </Reveal>
+    <svg className="tile__lines" viewBox={box} preserveAspectRatio="none" aria-hidden="true">
+      {paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
   );
 }
 
@@ -40,54 +32,53 @@ const WAVES = {
 };
 const ZIGZAG = { box: "0 0 366 240", paths: ["M-10 40 40 120 90 10l40 150 60-140 40 160 60-150 50 120 40-100"] };
 
-function Hero() {
+/** What to do comes first and fits on the first screen, on a phone too. */
+function Hero({ onLaunch }) {
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="hero__info">
-        <Heading as="h1" id="hero-title" size="xl" top="Ask your" dim="company" />
-        <Reveal as="p" className="lede" delay={60}>
-          It answers from your company&apos;s files and Slack threads, and never shows you a document you can&apos;t
-          open. A test on every commit checks that.
-        </Reveal>
+      <Heading as="h1" id="hero-title" size="xl" top="Ask your" dim="files" />
+      <p className="lede">
+        Add a PDF, Markdown or text file and ask about it in plain words. Every answer shows the passage it came from.
+      </p>
+      <div className="hero__go">
+        <a className="btn btn--orange btn--large" href={APP_HREF} onClick={onLaunch}>
+          Open the app <ArrowRight size={18} />
+        </a>
+        <a className="btn btn--plate btn--large" href={askAsHref("intern")}>
+          Try the demo
+        </a>
       </div>
-      <Reveal as="dl" className="stats" delay={100}>
-        {STATS.map((s) => (
-          <div key={s.label[0]} className="stat">
-            <dt className="stat__label">{s.label.join(" ")}</dt>
-            <dd className="stat__value">{s.value}</dd>
-          </div>
-        ))}
-      </Reveal>
-      <div className="tiles">
-        <Tile tone="orange" href={askAsHref(GUEST)} icon={UploadIcon} label="Try it with your own file" lines={WAVES} delay={80} />
-        <Tile tone="lime" href={askAsHref("intern")} icon={LibraryIcon} label="Look around as the intern" lines={ZIGZAG} delay={160} />
+      <p className="hero__note">No sign-up needed. Without an account, your files are deleted after a day.</p>
+      <div className="hero__art">
+        <DocArt />
       </div>
     </section>
   );
 }
 
-function HowTo() {
+function HowTo({ onLaunch }) {
   return (
     <section className="block" id="how-to" aria-labelledby="how-to-title">
       <Heading id="how-to-title" top="How to" dim="use it" />
       <Steps steps={FRONT_STEPS} />
       <Reveal className="start">
-        <a className="btn btn--orange btn--block" href={askAsHref(GUEST)}>
-          Use my own file
-        </a>
-        <a className="btn btn--plate btn--block" href={askAsHref("intern")}>
-          Try it as the intern
+        <a className="btn btn--orange btn--large" href={APP_HREF} onClick={onLaunch}>
+          Open the app <ArrowRight size={18} />
         </a>
       </Reveal>
     </section>
   );
 }
 
-function WhoAsks() {
+function Demo() {
   return (
-    <section className="block" id="who" aria-labelledby="who-title">
-      <Heading id="who-title" top="It depends" dim="who asks" />
-      <Reveal className="example" delay={60}>
+    <section className="block" id="demo" aria-labelledby="demo-title">
+      <Heading id="demo-title" top="Try the" dim="demo" />
+      <Reveal as="p" className="block__intro">
+        {EXAMPLE.intro}
+      </Reveal>
+      <Reveal className="tile tile--lime example" delay={60}>
+        <Lines {...ZIGZAG} />
         <p className="example__label">Ask this as each of them</p>
         <p className="example__q">“{EXAMPLE.question}”</p>
       </Reveal>
@@ -100,10 +91,24 @@ function WhoAsks() {
   );
 }
 
+function Stats() {
+  return (
+    <Reveal as="dl" className="stats" delay={60}>
+      {STATS.map((s) => (
+        <div key={s.label[0]} className="stat">
+          <dt className="stat__label">{s.label.join(" ")}</dt>
+          <dd className="stat__value">{s.value}</dd>
+        </div>
+      ))}
+    </Reveal>
+  );
+}
+
 function Proof() {
   return (
     <section className="block" id="proof" aria-labelledby="proof-title">
       <Heading id="proof-title" top="Every commit" dim="is checked" />
+      <Stats />
       <Reveal className="proof" delay={60}>
         <p>{PROOF.body}</p>
         <div className="proof__links">
@@ -196,11 +201,13 @@ function Start({ onLaunch }) {
   return (
     <section className="block" id="start" aria-labelledby="start-title">
       <Heading id="start-title" top="Start" dim="asking" />
-      <Reveal className="start">
-        <a className="btn btn--orange btn--block" href={APP_HREF} onClick={onLaunch}>
-          Open the app
-        </a>
-        <p className="start__note">Use your own file, or look around a made-up company. Neither needs a sign-up.</p>
+      <Reveal as="a" className="tile tile--orange" href={APP_HREF} onClick={onLaunch}>
+        <Lines {...WAVES} />
+        <NotebookIcon size={30} />
+        <span className="tile__label">Open the app</span>
+        <span className="tile__go" aria-hidden="true">
+          <ArrowRight size={16} />
+        </span>
       </Reveal>
     </section>
   );
@@ -213,7 +220,8 @@ function Footer() {
         Built by <span className="accent">Mohit Sagar</span> |{" "}
         <a className="accent" href={REPO_URL} target="_blank" rel="noopener noreferrer">
           Source on GitHub<span className="visually-hidden"> (new tab)</span>
-        </a>
+        </a>{" "}
+        | <a href={PRIVACY_HREF}>Privacy</a>
       </p>
       <p>
         <a href={V1_VIDEO_URL} target="_blank" rel="noopener noreferrer">
@@ -224,37 +232,29 @@ function Footer() {
   );
 }
 
+/** For people who want to use it first, then for people who want to know how it was built. */
 export default function LandingPage({ onLaunch }) {
-  const nav = [
-    { label: "Home", href: "#top", icon: HomeIcon, current: true },
-    { label: "How to use it", href: "#how-to", icon: GuideIcon },
-    { label: "How it works", href: "#pipeline", icon: LayersIcon },
-    { label: "Stack", href: "#stack", icon: BoxesIcon },
-    { label: "Questions", href: "#faq", icon: HelpIcon },
-    { label: "Open the app", href: APP_HREF, icon: NotebookIcon, onClick: onLaunch, accent: true },
-  ];
-
   return (
     <div className="landing" id="top">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <PillNav items={nav} />
+      <SiteNav onLaunch={onLaunch} />
       <div className="frame">
         <div className="frame__left">
           <Reveal>
-            <IdCard onLaunch={onLaunch} />
+            <IdCard />
           </Reveal>
         </div>
         <main id="main" className="frame__right" tabIndex={-1}>
-          <Hero />
-          <HowTo />
-          <WhoAsks />
-          <Proof />
+          <Hero onLaunch={onLaunch} />
+          <HowTo onLaunch={onLaunch} />
+          <Demo />
+          <Faq />
           <Features />
+          <Proof />
           <Pipeline />
           <Stack />
-          <Faq />
           <Start onLaunch={onLaunch} />
           <Footer />
         </main>

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
-import { deleteVisit, getMe, signInAsPersona, signInWithGoogle, startVisit } from "../lib/api.js";
+import { deleteMe as requestDeletion, getMe, signInAsPersona, signInWithGoogle, startVisit } from "../lib/api.js";
 import { SESSION_EXPIRED, getToken, isVisitToken, setToken } from "../lib/http.js";
 import { createGuard, GUEST, initialSession, nextStep, refusalFor, sessionReducer } from "../lib/session.js";
 
 const VISIT_DELETED = "Your files are deleted.";
+const ACCOUNT_DELETED = "Your account is deleted, with your files and your saved questions.";
 
 function useSignIn(dispatch, guard) {
   // Only the newest attempt may set a token, so two quick clicks can't mix people up.
@@ -82,19 +83,20 @@ export function useSession() {
   );
   const signOut = useCallback(() => endSession(null), [endSession]);
 
-  /** A guest leaves, and their files go with them. Rejects when they couldn't be deleted. */
-  const endVisit = useCallback(
+  /** Someone leaves for good, and everything of theirs goes too. Rejects when it couldn't be deleted. */
+  const isGuest = Boolean(session.user?.isGuest);
+  const deleteMe = useCallback(
     async (signal) => {
-      await deleteVisit(signal);
-      endSession(VISIT_DELETED);
+      await requestDeletion(signal);
+      endSession(isGuest ? VISIT_DELETED : ACCOUNT_DELETED);
     },
-    [endSession],
+    [endSession, isGuest],
   );
 
   const noteQuestion = useCallback((question) => dispatch({ type: "asked", question }), []);
   const notice = useCallback((text) => dispatch({ type: "noticed", notice: text }), []);
 
-  return { session, restore, enterAs, enterWithGoogle, signOut, endVisit, noteQuestion, notice };
+  return { session, restore, enterAs, enterWithGoogle, signOut, deleteMe, noteQuestion, notice };
 }
 
 /**

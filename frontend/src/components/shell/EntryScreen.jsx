@@ -2,9 +2,10 @@ import { getConfig, getPersonas } from "../../lib/api.js";
 import { GUEST } from "../../lib/session.js";
 import { Failed, Loading, ResourceView } from "../pages/shared/States.jsx";
 import { useResource } from "../pages/shared/useResource.js";
-import { ArrowRight, QuoteIcon, UploadIcon } from "../ui/Icons";
+import { QuoteIcon, UploadIcon } from "../ui/Icons";
 import Columns from "./Columns";
 import GoogleButton from "./GoogleButton";
+import { PRIVACY_HREF } from "./routes.js";
 
 const loadEntry = async () => {
   const config = await getConfig();
@@ -29,12 +30,12 @@ function OwnFile({ guest, onEnter }) {
   return (
     <section className="entry__part" aria-labelledby="entry-own">
       <h2 id="entry-own" className="entry__title">
-        Try it with your own file
+        Use your own file
       </h2>
       <p className="entry__note">
         No account needed. Only you can open your files, and they are deleted after {guest.hours} hours.
       </p>
-      <button type="button" className="btn btn--orange entry__go" onClick={() => onEnter(GUEST)}>
+      <button type="button" className="btn btn--orange btn--large entry__go" onClick={() => onEnter(GUEST)}>
         <UploadIcon size={16} /> Use my own file
       </button>
     </section>
@@ -45,19 +46,16 @@ function Personas({ personas, onEnter }) {
   return (
     <section className="entry__part" aria-labelledby="entry-demo">
       <h2 id="entry-demo" className="entry__title">
-        Look around as someone at Brightpine
+        Just looking? Try the demo
       </h2>
-      <p className="entry__note">Brightpine Supply Co. is made up. Each person can open different files.</p>
-      <ul className="list">
+      <p className="entry__note">
+        Look around a made-up company as one of its people. Each of them can open different files.
+      </p>
+      <ul className="entry__people">
         {personas.map((p) => (
           <li key={p.key}>
-            <button type="button" className="row entry__person" onClick={() => onEnter(p.key)}>
-              <span className="row__title">{p.name}</span>
-              <span className="row__meta">{p.title}</span>
-              <span className="row__body">{p.blurb}</span>
-              <span className="row__arrow" aria-hidden="true">
-                <ArrowRight size={18} />
-              </span>
+            <button type="button" className="entry__person" onClick={() => onEnter(p.key)}>
+              <span className="entry__name">{p.name}</span> <span className="entry__role">{p.title}</span>
             </button>
           </li>
         ))}
@@ -81,7 +79,7 @@ function Choices({ config, personas, onEnter, onGoogle }) {
       {googleClientId && (
         <section className="entry__part" aria-labelledby="entry-google">
           <h2 id="entry-google" className="entry__title">
-            Use your own account
+            Or use your own account
           </h2>
           <p className="entry__note">Sign in to keep your files, and to see what your company shared with you.</p>
           <GoogleButton clientId={googleClientId} onSignIn={onGoogle} />
@@ -110,13 +108,19 @@ export default function EntryScreen({ session, step, moveKey, onEnter, onGoogle,
   return (
     <Columns aside={<Card />} moveKey={moveKey} className="entry">
       <h1 className="display display--l">
-        <span>Who is</span> <span className="dim">asking?</span>
+        <span>Start</span> <span className="dim">here</span>
       </h1>
       {step === "choose" && <Pick session={session} onEnter={onEnter} onGoogle={onGoogle} />}
       {step === "retry" && (
         <Failed title="We couldn't check your session" error={{ message: session.error }} onRetry={onRetry} />
       )}
       {step !== "choose" && step !== "retry" && <Loading>Signing you in…</Loading>}
+      <p className="entry__note">
+        <a className="pg-link" href={PRIVACY_HREF}>
+          Privacy
+        </a>
+        : what this site keeps, and for how long.
+      </p>
     </Columns>
   );
 }
