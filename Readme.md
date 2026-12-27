@@ -4,7 +4,13 @@
 
 **Live demo:** [rag-notebook-lm.netlify.app](https://rag-notebook-lm.netlify.app/) (no sign-up: ask about your own file, or look around an invented company as its intern, HR manager, finance manager or CEO)
 
-**In 20 seconds:** [watch the same question asked by two people](https://mohitsagar11.github.io/#notebooklm)
+<p align="center">
+  <a href="https://cdn.jsdelivr.net/gh/MohitSAGAR11/Notebook-LM@ccfd18be9f641dbbdd71c63c9ddbdad7890953b2/docs/demo.mp4">
+    <img src="docs/demo.gif" alt="Animated demo. A 600-page PDF of Moby-Dick is dropped on the start page, and the browser reads it. The question 'Which ship picks up the survivor?' gets the answer 'The devious-cruising ship Rachel picks up the survivor'. A click on its source opens page 600 of 600, where that sentence is. Then two people ask for the salary bands: the HR manager gets seven pay levels, the intern gets no answer." width="800">
+  </a>
+  <br>
+  <sub><a href="https://cdn.jsdelivr.net/gh/MohitSAGAR11/Notebook-LM@ccfd18be9f641dbbdd71c63c9ddbdad7890953b2/docs/demo.mp4"><b>Watch it with sound</b></a> (22 seconds). The waiting is sped up: preparing this book took 5 minutes.</sub>
+</p>
 
 ![The question "What are the salary bands?" asked by two people. The HR manager gets the salary bands document. The intern gets the benefits summary and the handbook, and no sign that the other document exists.](docs/view-as.png)
 
@@ -208,4 +214,4 @@ On every push and pull request, GitHub runs all three suites, the leak test, the
 
 ## Version 1
 
-The first version answered questions about one uploaded PDF. It is tagged [`v1`](https://github.com/MohitSAGAR11/Notebook-LM/tree/v1), and [this video](docs/demo.mp4) shows it.
+The first version answered questions about one uploaded PDF. It is tagged [`v1`](https://github.com/MohitSAGAR11/Notebook-LM/tree/v1), and [this video](https://cdn.jsdelivr.net/gh/MohitSAGAR11/Notebook-LM@9e6674b0091c50fd2a4fff87b14d208d93cfae5e/docs/demo.mp4) shows it.

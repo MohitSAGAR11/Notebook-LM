@@ -553,6 +553,7 @@ As of 27 December 2026.
 | Front page, start page, guide, privacy page | works | on the live site, at computer and phone size |
 | Your own file without an account: add, ask, open the source, delete | works | on the live site, in Chrome at computer and phone size, in Firefox and in Safari's engine |
 | Large files | works | on the live site, a PDF of 23 MB and 320 pages was ready in under 3 minutes in Chrome. A question about page 224 got the right answer, and its source opened that page. On a local copy, a PDF of 1.9 GB and 600 pages was ready after 12 minutes on a busy laptop |
+| Questions about a whole novel | works, with misses | on the live site, with a 600-page PDF of Moby-Dick (2.9 MB, 1,960 passages, ready after 5 minutes). Of 11 questions, 5 got the right answer, 4 got "I couldn't find an answer" and 2 got an answer from the wrong page |
 | Google sign-in | works | on the live site, with a real account |
 | Demo company: four people, contradictions, quality, gaps | works | on the live site. The intern couldn't open any of the 15 documents hidden from them |
 | Slack replies in the demo | works | on the live site, with the simulator |
