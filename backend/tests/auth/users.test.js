@@ -168,6 +168,8 @@ test("the public user has the contract's fields and no internals", async () => {
     pictureUrl: "https://pics.example/ada",
     isAdmin: true,
     isDemo: false,
+    isGuest: false,
+    guestExpiresAt: null,
     personaKey: null,
     title: null,
     canUpload: true,

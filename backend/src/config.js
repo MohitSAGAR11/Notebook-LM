@@ -20,6 +20,8 @@ const list = z
   .default("")
   .transform((value) => value.split(",").map((item) => item.trim().toLowerCase()).filter(Boolean));
 
+const optionalList = optionalText.pipe(list.optional());
+
 const EnvSchema = z.object({
   NODE_ENV: z.string().default("development"),
   PORT: z.coerce.number().int().positive().default(3001),
@@ -30,10 +32,12 @@ const EnvSchema = z.object({
   SESSION_SECRET: optionalText,
   ENCRYPTION_KEY: optionalText,
   GOOGLE_CLIENT_ID: optionalText,
+  GOOGLE_PICKER_API_KEY: optionalText,
   GOOGLE_SERVICE_ACCOUNT_JSON: optionalText,
   ADMIN_EMAILS: list,
   COMPANY_DOMAINS: list,
   DEMO_MODE: flag(true),
+  GUEST_MODE: flag(undefined),
   SLACK_BOT_TOKEN: optionalText,
   SLACK_SIGNING_SECRET: optionalText,
   SYNC_INTERVAL_MINUTES: z.coerce.number().int().min(0).default(30),
@@ -48,6 +52,7 @@ const EnvSchema = z.object({
   OLLAMA_MODEL: optionalText, // local development only
   OLLAMA_URL: z.string().default("http://127.0.0.1:11434"),
   LLM_DAILY_LIMITS: optionalText, // JSON, e.g. {"openrouter":50,"groq":100}
+  LLM_PRIVATE_PROVIDERS: optionalList, // e.g. "groq,gemini"
   LLM_VISITOR_SHARE_PERCENT: optionalText.pipe(z.coerce.number().int().min(0).max(100).optional()),
 });
 
@@ -82,10 +87,12 @@ export function loadConfig(env = process.env) {
     hasStableSessions: Boolean(e.SESSION_SECRET),
     encryptionKey: e.ENCRYPTION_KEY,
     googleClientId: e.GOOGLE_CLIENT_ID,
+    googlePicker: pickerSettings(e),
     googleServiceAccountJson: e.GOOGLE_SERVICE_ACCOUNT_JSON,
     adminEmails: e.ADMIN_EMAILS,
     companyDomains: e.COMPANY_DOMAINS,
     demoMode: e.DEMO_MODE,
+    guestMode: e.GUEST_MODE ?? e.DEMO_MODE, // a private server shouldn't let strangers in by accident
     slack: Object.freeze({ botToken: e.SLACK_BOT_TOKEN, signingSecret: e.SLACK_SIGNING_SECRET }),
     syncIntervalMinutes: e.SYNC_INTERVAL_MINUTES,
     // Reranking one question takes about 3 CPU-seconds, so half a minute on a
@@ -98,9 +105,16 @@ export function loadConfig(env = process.env) {
       gemini: { apiKey: e.GEMINI_API_KEY, model: e.GEMINI_MODEL },
       ollama: { url: e.OLLAMA_URL, model: e.OLLAMA_MODEL },
       dailyLimits: parseLimits(e.LLM_DAILY_LIMITS),
+      privateProviders: e.LLM_PRIVATE_PROVIDERS,
       visitorSharePercent: e.LLM_VISITOR_SHARE_PERCENT,
     }),
   });
+}
+
+/** Google's file window needs the project number, which every client ID starts with. */
+function pickerSettings({ GOOGLE_CLIENT_ID: clientId, GOOGLE_PICKER_API_KEY: apiKey }) {
+  const appId = /^(\d+)-/.exec(clientId ?? "")?.[1];
+  return appId && apiKey ? Object.freeze({ apiKey, appId }) : null;
 }
 
 function parseLimits(raw) {

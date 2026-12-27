@@ -7,12 +7,18 @@
  *   domain:x.com          verified Google Workspace domain, or one in COMPANY_DOMAINS
  *   group:hr@x.com        membership recorded by a source
  *   slack-channel:T1/C123 membership recorded by a source
- *   anyone                public files; real accounts only, never demo personas
+ *   anyone                public files; real accounts only, never demo personas or guests
  *   admin                 files whose permissions could not be read
  */
 
 const PRINTABLE_ASCII = /^[\x21-\x7e]+$/;
 const GMAIL_DOMAINS = ["gmail.com", "googlemail.com"];
+
+/** Guests get a made-up address here. `.invalid` is reserved, so nobody can own one (RFC 2606). */
+export const GUEST_DOMAIN = "guest.invalid";
+export const isGuestAddress = (email) => String(email).endsWith(`@${GUEST_DOMAIN}`);
+/** SQL condition: the address in `column` belongs to a guest. */
+export const isGuestColumn = (column) => `coalesce(${column}, '') like '%@${GUEST_DOMAIN}'`;
 
 /** @returns {string | null} lower-cased email, or null when it isn't one */
 export function normalizeEmail(raw) {
@@ -34,12 +40,12 @@ export const isAdmin = (config, { email, hostedDomain }) =>
   config.adminEmails.includes(email) && isVouchedByGoogle(email, hostedDomain);
 
 /**
- * Someone the company doesn't know: a demo persona, or a stranger with a Google
- * account. Visitors get the same answers but share a smaller part of the free
+ * Someone the company doesn't know: a demo persona, a guest, or a stranger with
+ * a Google account. Visitors get the same answers but share a smaller part of the free
  * language model quota.
  */
-export const isVisitor = (config, { email, isDemo, isAdmin: isAnAdmin }) =>
-  Boolean(isDemo) || !(isAnAdmin || config.companyDomains.includes(String(email).split("@").at(-1)));
+export const isVisitor = (config, { email, isDemo, isGuest, isAdmin: isAnAdmin }) =>
+  Boolean(isDemo || isGuest) || !(isAnAdmin || config.companyDomains.includes(String(email).split("@").at(-1)));
 
 /**
  * @param {{ db: import("../db/client.js").Queryable, config: any }} ctx
@@ -49,6 +55,7 @@ export const isVisitor = (config, { email, isDemo, isAdmin: isAnAdmin }) =>
 export async function principalsForEmail({ db, config }, rawEmail) {
   const email = normalizeEmail(rawEmail);
   if (!email) return [];
+  if (isGuestAddress(email)) return [`user:${email}`]; // their own files and nothing else, not even `anyone`
 
   const [{ rows: users }, { rows: memberships }] = await Promise.all([
     db.query("select hosted_domain, persona_key from users where email = $1", [email]),

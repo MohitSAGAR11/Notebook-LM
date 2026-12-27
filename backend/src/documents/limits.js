@@ -16,8 +16,23 @@ export const USER_MAX_PASSAGES = 4_000;
 // For everyone's uploads together, about 115 MB of the free database's 500 MB.
 export const ALL_UPLOADS_MAX_PASSAGES = 20_000;
 
+// The free database is shared, and nobody knows who a guest is: they get little
+// room each, and together too little to crowd out people with an account.
+// Per address and day, because starting another visit is free.
+export const GUEST_LIMITS = Object.freeze({
+  files: 3,
+  passages: 200,
+  characters: 200_000,
+  sharedPassages: 4_000,
+  filesPerDay: 10,
+});
+
 // One upload is handled at a time, and these are the others.
 export const UPLOADS_WAITING = 5;
 export const UPLOAD_MAX_WAIT_MS = 2 * 60 * 1000;
 // A slow sender keeps everyone else waiting. 10 MB in this time is about 0.7 Mbit/s.
 export const UPLOAD_RECEIVE_TIMEOUT_MS = 2 * 60 * 1000;
+// Guests have a line of their own, and only its first one stands in the line
+// above. So they hold up people with an account by one file at most, and briefly.
+export const GUEST_UPLOADS_WAITING = 3;
+export const GUEST_RECEIVE_TIMEOUT_MS = 60 * 1000;

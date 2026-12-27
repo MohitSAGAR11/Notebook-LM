@@ -109,6 +109,32 @@ test("when the queue is full the next person is told to try again", async (t) =>
   assert.equal((await upload(late, "a.txt", "Late.")).status, 201);
 });
 
+test("guests take one place in the queue, so an account's file goes before the next guest's", async (t) => {
+  const order = [];
+  const { embedTexts } = ctx.embedder;
+  const saving = holdSaving(t);
+  const held = ctx.embedder.embedTexts;
+  ctx.embedder.embedTexts = async (texts) => {
+    order.push(texts.join(" ").match(/first guest|second guest|account/)[0]);
+    return order.length === 1 ? held(texts) : embedTexts(texts);
+  };
+  const guestAt = async (address, content) => {
+    const { token } = (await app.call("/auth/guest", { method: "POST" })).body;
+    const form = new FormData();
+    form.append("file", new Blob([content]), "a.txt");
+    return app.call("/documents", { method: "POST", token, form, headers: { "x-forwarded-for": address } });
+  };
+  const uploads = [guestAt("203.0.113.1", "From the first guest.")];
+  await until(() => saving.now === 1);
+  uploads.push(guestAt("203.0.113.2", "From the second guest."));
+  await wait(200);
+  uploads.push(upload(await tokenFor("ada"), "a.txt", "From an account."));
+  await wait(200);
+  saving.open();
+  assert.deepEqual((await Promise.all(uploads)).map(({ status }) => status), [201, 201, 201]);
+  assert.deepEqual(order, ["first guest", "account", "second guest"]);
+});
+
 test("a file isn't read into memory while its upload waits", async (t) => {
   const saving = holdSaving(t);
   const [first, second] = await crowd(2);

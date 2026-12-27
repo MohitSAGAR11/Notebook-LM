@@ -112,7 +112,7 @@ test("nothing is saved when access changes while the model is writing", async ()
 test("prepared answers outlive the visitors' share of the model quota", async (t) => {
   t.mock.method(console, "warn", () => {});
   await add("Travel policy", [HOTEL]);
-  const config = testConfig({ OPENROUTER_API_KEY: "k", LLM_DAILY_LIMITS: '{"openrouter":2}' }); // the visitors' share is 1
+  const config = testConfig({ GROQ_API_KEY: "k", LLM_DAILY_LIMITS: '{"groq":2}' }); // the visitors' share is 1
   let sent = 0;
   const fetchImpl = async () => {
     sent += 1;

@@ -43,6 +43,11 @@ for (const persona of corpus.personas) {
   });
 }
 
+test("the evaluation's documents are invented, so every configured model may be asked", async () => {
+  const { requests: sent } = await ask(await evaluationReader(ctx, corpus.personas[0]));
+  assert.deepEqual([...new Set(sent.map((request) => request.isPrivate))], [false]);
+});
+
 test("the evaluation doesn't count as a visitor, so it gets the full daily limit", async () => {
   const [persona] = corpus.personas;
   const countsAsVisitor = ({ requests: sent }) => sent.some((request) => request.isVisitor);

@@ -11,6 +11,7 @@ const EMAIL_TAKEN =
 /** @returns the contract's `User`, safe to send to that person */
 export function toPublicUser(config, row) {
   const isDemo = Boolean(row.persona_key);
+  const guestUntil = row.guest_expires_at ?? null;
   return Object.freeze({
     id: row.id,
     email: row.email,
@@ -18,6 +19,8 @@ export function toPublicUser(config, row) {
     pictureUrl: row.picture_url ?? null,
     isAdmin: !isDemo && isAdmin(config, { email: row.email, hostedDomain: row.hosted_domain }),
     isDemo,
+    isGuest: guestUntil !== null,
+    guestExpiresAt: guestUntil && new Date(guestUntil).toISOString(),
     personaKey: row.persona_key ?? null,
     title: row.persona_title ?? null,
     canUpload: !isDemo,

@@ -52,9 +52,27 @@ test("config is public, needs no database and gives away no secret", async () =>
   assert.deepEqual(body, {
     demoMode: true,
     googleClientId: "client-id",
+    googlePicker: null,
+    guest: { hours: 24, maxFiles: 3 },
     llmConfigured: true,
     upload: { maxBytes: 10 * 1024 * 1024, extensions: [".pdf", ".md", ".txt"] },
   });
+});
+
+test("the Google Drive button needs a browser key and a client ID that names its project", async () => {
+  const pickerFor = async (env) => (await (await open(env)).call("/config")).body.googlePicker;
+  const clientId = "123456-abc.apps.googleusercontent.com";
+  assert.deepEqual(await pickerFor({ GOOGLE_CLIENT_ID: clientId, GOOGLE_PICKER_API_KEY: "browser-key" }), {
+    apiKey: "browser-key",
+    appId: "123456",
+  });
+  for (const env of [
+    { GOOGLE_CLIENT_ID: clientId },
+    { GOOGLE_PICKER_API_KEY: "browser-key" },
+    { GOOGLE_CLIENT_ID: "odd", GOOGLE_PICKER_API_KEY: "browser-key" },
+  ]) {
+    assert.equal(await pickerFor(env), null);
+  }
 });
 
 test("Google sign-in returns a token that works", async () => {

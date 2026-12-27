@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { createApp } from "./app.js";
+import { startGuestCleanup } from "./auth/guests.js";
 import { loadConfig } from "./config.js";
 import { createContext } from "./context.js";
 import { startSyncSchedule } from "./connectors/sync.js";
@@ -81,6 +82,7 @@ async function main() {
   if (!hasDatabase) return;
   // Giving up here would leave a server that answers but never syncs, so people would keep access they lost.
   if (!isReady) await retryUntilDone(setUpDatabase, { delaysMs: DATABASE_RETRY_MS });
+  startGuestCleanup(ctx); // before the slow steps: it is a promise to people
   await prepare(ctx);
   startSyncSchedule(ctx);
 }

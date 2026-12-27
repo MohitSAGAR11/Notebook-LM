@@ -3,6 +3,12 @@
  * take half a minute, so it comes last. Each speaks the same chat completions
  * format. Free models and limits change often: override them with
  * the *_MODEL variables and LLM_DAILY_LIMITS (checked December 2026).
+ *
+ * `isPrivate`: the provider doesn't learn from what it is sent, so people's own
+ * documents may go there. Groq doesn't keep requests, except up to 30 days to
+ * look into a fault or abuse (https://console.groq.com/docs/your-data). Google
+ * learns from the unpaid Gemini API, and OpenRouter's free models vary.
+ * LLM_PRIVATE_PROVIDERS replaces this, for a paid plan with other terms.
  */
 const CLOUD_TIMEOUT_MS = 30_000; // per provider, while a person waits
 const LOCAL_TIMEOUT_MS = 120_000; // a local model on a CPU is slow
@@ -17,6 +23,7 @@ const OPENROUTER_FALLBACK_MODEL = "openrouter/free"; // routes to any free model
 const PROVIDERS = [
   {
     name: "groq",
+    isPrivate: true,
     url: "https://api.groq.com/openai/v1/chat/completions",
     defaultModel: "openai/gpt-oss-120b",
     defaultDailyLimit: 100,
@@ -52,16 +59,20 @@ const PROVIDERS = [
  * @property {string} url
  * @property {string} [apiKey]
  * @property {string} model
+ * @property {boolean} isPrivate
  * @property {number} timeoutMs
  * @property {number} [dailyLimit] undefined means no limit
  * @property {(model: string, limit: number) => object} extras provider-specific body fields
  */
 
+const isPrivateIn = (llm, name, byDefault) => llm.privateProviders?.includes(name) ?? byDefault;
+
 /** Providers that are set up, in order. @returns {ChainEntry[]} */
 export function buildChain({ llm, isProduction }) {
   const cloud = PROVIDERS.filter(({ name }) => llm[name]?.apiKey).map(
-    ({ name, url, defaultModel, defaultDailyLimit, extras }) => ({
+    ({ name, url, defaultModel, defaultDailyLimit, extras, isPrivate = false }) => ({
       name,
+      isPrivate: isPrivateIn(llm, name, isPrivate),
       url,
       extras,
       apiKey: llm[name].apiKey,
@@ -73,6 +84,7 @@ export function buildChain({ llm, isProduction }) {
   if (isProduction || !llm.ollama?.model) return cloud;
   const ollama = {
     name: "ollama",
+    isPrivate: isPrivateIn(llm, "ollama", true),
     url: `${llm.ollama.url.replace(/\/+$/, "")}/v1/chat/completions`,
     extras: (_model, limit) => ({ max_tokens: limit }),
     model: llm.ollama.model,

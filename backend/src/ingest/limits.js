@@ -15,8 +15,10 @@ export const PDF_MAX_HEAP_MB = 128;
 export const PDF_MAX_MEMORY_MB = 150; // heap plus unpacked data, which the heap limit doesn't count
 export const MEMORY_RESERVE_MB = 50; // always left free, however little a PDF has used so far
 
+export const TOO_MUCH_TEXT = "too_much_text";
 export const tooMuchText = (maxCharacters) =>
   new HttpError(
     422,
     `That file has more text than this server can read, about ${Math.round(maxCharacters / CHARACTERS_PER_PAGE)} pages. Split it into smaller files.`,
+    { code: TOO_MUCH_TEXT },
   );

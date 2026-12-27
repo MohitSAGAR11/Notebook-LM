@@ -1,5 +1,14 @@
-import { rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { HttpError } from "../lib/errors.js";
+
+export const ipOf = (req) => ipKeyGenerator(req.ip);
+
+/**
+ * Who to count. Demo personas are shared, and a guest visit costs nothing to
+ * start, so those people are counted by address: switching or starting again
+ * must not give them a fresh allowance.
+ */
+export const personKey = (req) => (req.user.isDemo || req.user.isGuest ? `visitor:${ipOf(req)}` : `user:${req.user.id}`);
 
 /**
  * A limiter that answers in the app's own error shape. Counts live in memory,

@@ -17,8 +17,9 @@ const keyFor = (config) => new TextEncoder().encode(config.sessionSecret);
  * random session id only tells apart visitors who share a demo account.
  * @param {{ config: any, now: () => Date }} ctx
  * @param {string} userId
+ * @param {{ hours?: number }} [options]
  */
-export function createSessionToken({ config, now }, userId) {
+export function createSessionToken({ config, now }, userId, { hours = SESSION_HOURS } = {}) {
   const issuedAt = Math.floor(now().getTime() / 1000);
   return new SignJWT({ sid: randomUUID() })
     .setProtectedHeader({ alg: ALGORITHM })
@@ -26,7 +27,7 @@ export function createSessionToken({ config, now }, userId) {
     .setIssuer(ISSUER)
     .setAudience(AUDIENCE)
     .setIssuedAt(issuedAt)
-    .setExpirationTime(issuedAt + SESSION_HOURS * SECONDS_PER_HOUR)
+    .setExpirationTime(issuedAt + hours * SECONDS_PER_HOUR)
     .sign(keyFor(config));
 }
 

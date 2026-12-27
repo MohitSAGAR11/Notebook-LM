@@ -149,7 +149,8 @@ export async function evaluateAnswers({ limit = Infinity, save }, { scratch = {}
 
 /**
  * Asks with a persona's own access but not as a demo visitor: visitors get only
- * part of the daily LLM limit, and may be served a saved answer.
+ * part of the daily LLM limit, and may be served a saved answer. `personaKey`
+ * stays, because it says that the documents are invented: any model may read them.
  */
 export async function evaluationReader(ctx, { email }) {
   const { rows } = await ctx.db.query("select * from users where email = $1", [email]);

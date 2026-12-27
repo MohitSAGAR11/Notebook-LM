@@ -1,17 +1,20 @@
 import { createHash } from "node:crypto";
-import { assertPrincipals, visibleTo } from "../auth/principals.js";
+import { assertPrincipals, isGuestAddress, isGuestColumn, visibleTo } from "../auth/principals.js";
 import { chunkSections } from "../ingest/chunker.js";
 import { extractSections } from "../ingest/extract.js";
 import { ingestDocument } from "../ingest/ingestDocument.js";
-import { badRequest, forbidden, HttpError } from "../lib/errors.js";
+import { TOO_MUCH_TEXT } from "../ingest/limits.js";
+import { badRequest, forbidden, HttpError, unauthorized } from "../lib/errors.js";
 import { extensionOf } from "./fileName.js";
 import {
   ALL_UPLOADS_MAX_PASSAGES,
+  GUEST_LIMITS,
   UPLOAD_MAX_CHARACTERS,
   UPLOAD_MAX_PASSAGES,
   UPLOADS_PER_USER,
   USER_MAX_PASSAGES,
 } from "./limits.js";
+import { deleteUploads } from "./ownership.js";
 import { getDocument } from "./read.js";
 
 const UPLOAD_SOURCE_LOCK = 728_118; // arbitrary, shared by every instance of this app
@@ -35,12 +38,17 @@ export async function uploadDocument(ctx, { user, file }, { extract = extractSec
   // two people's identical files apart, so neither learns of the other's.
   const externalId = `${user.id}/${contentHash}`;
   const stored = await storedUploads(ctx, user, externalId);
-  assertRoomFor(stored);
+  const isGuest = isGuestAddress(user.email);
+  if (isGuest) assertGuestRoom(stored);
+  else assertRoomFor(stored);
 
   const mimeType = MIME_TYPES[extensionOf(file.name)];
-  const maxCharacters = UPLOAD_MAX_CHARACTERS;
-  const sections = await extract({ buffer: file.buffer, mimeType, fileName: file.name, maxCharacters });
-  assertFits(sections, stored);
+  const maxCharacters = isGuest ? GUEST_LIMITS.characters : UPLOAD_MAX_CHARACTERS;
+  const sections = await extract({ buffer: file.buffer, mimeType, fileName: file.name, maxCharacters }).catch((err) => {
+    // A guest's room is for all their files together, so splitting this one wouldn't help.
+    throw isGuest && err.code === TOO_MUCH_TEXT ? guestFull() : err;
+  });
+  assertFits(sections, stored, { isGuest });
 
   const grant = `user:${user.email}`;
   const { documentId } = await ingest(ctx, {
@@ -57,7 +65,21 @@ export async function uploadDocument(ctx, { user, file }, { extract = extractSec
     metadata: { bytes: file.buffer.length },
     access: { principals: [grant], status: "ok", note: null },
   });
+  if (isGuest) await assertStillHere(ctx, user);
   return getDocument(ctx, { user, principals: [grant] }, documentId);
+}
+
+/**
+ * A guest may leave while their file is being read. The lock makes this and
+ * deleteGuest wait for each other, so whichever is second sees what the first did.
+ */
+async function assertStillHere({ db }, user) {
+  const isHere = await db.tx(async (tx) => {
+    const { rows } = await tx.query("select 1 from users where id = $1 for share", [user.id]);
+    if (rows.length === 0) await deleteUploads(tx, { ownerEmail: user.email });
+    return rows.length > 0;
+  });
+  if (!isHere) throw unauthorized("Your visit is over, so that file wasn't kept.");
 }
 
 /** What is stored already, apart from an older copy of this file, which will be replaced. */
@@ -65,6 +87,7 @@ async function storedUploads({ db }, user, externalId) {
   const { rows } = await db.query(
     `select count(*) filter (where d.owner_email = $1)::int as "ownFiles",
             coalesce(sum(d.chunk_count) filter (where d.owner_email = $1), 0)::int as "ownPassages",
+            coalesce(sum(d.chunk_count) filter (where ${isGuestColumn("d.owner_email")}), 0)::int as "guestPassages",
             coalesce(sum(d.chunk_count), 0)::int as passages
      from documents d join sources s on s.id = d.source_id
      where s.connector = 'upload' and d.external_id <> $2`,
@@ -79,6 +102,11 @@ const serverFull = () =>
 
 const personFull = () => uploadLimit("Your files take up all the room you have here. Delete one to add another.");
 
+const guestFull = () =>
+  uploadLimit("Without an account there is room for about 50 pages. Delete a file here, or try a shorter one.");
+const guestsFull = () =>
+  uploadLimit("Too many people are trying their own files right now. Try again tomorrow, or look around the demo company.");
+
 function assertRoomFor({ ownFiles, ownPassages, passages }) {
   if (ownFiles >= UPLOADS_PER_USER) {
     throw uploadLimit(`You've reached the limit of ${UPLOADS_PER_USER} files. Delete one to add another.`);
@@ -87,15 +115,30 @@ function assertRoomFor({ ownFiles, ownPassages, passages }) {
   if (passages >= ALL_UPLOADS_MAX_PASSAGES) throw serverFull();
 }
 
-function assertFits(sections, stored) {
+function assertGuestRoom({ ownFiles, ownPassages, guestPassages, passages }) {
+  if (ownFiles >= GUEST_LIMITS.files) {
+    throw uploadLimit(`Without an account you can keep ${GUEST_LIMITS.files} files. Delete one to add another.`);
+  }
+  if (ownPassages >= GUEST_LIMITS.passages) throw guestFull();
+  if (guestPassages >= GUEST_LIMITS.sharedPassages || passages >= ALL_UPLOADS_MAX_PASSAGES) throw guestsFull();
+}
+
+function assertFits(sections, stored, { isGuest }) {
   const tooManySections = () =>
     new HttpError(422, "That file has too many separate sections for this server. Split it into smaller files.");
   if (sections.length > UPLOAD_MAX_PASSAGES) throw tooManySections(); // each is at least one passage
   const passages = chunkSections(sections).length;
   if (passages === 0) throw badRequest("There's no text to read in that file.");
+  if (isGuest) return assertFitsGuest(passages, stored);
   if (passages > UPLOAD_MAX_PASSAGES) throw tooManySections();
   if (stored.ownPassages + passages > USER_MAX_PASSAGES) throw personFull();
   if (stored.passages + passages > ALL_UPLOADS_MAX_PASSAGES) throw serverFull();
+}
+
+function assertFitsGuest(added, { ownPassages, guestPassages, passages }) {
+  if (ownPassages + added > GUEST_LIMITS.passages) throw guestFull();
+  const isFull = guestPassages + added > GUEST_LIMITS.sharedPassages || passages + added > ALL_UPLOADS_MAX_PASSAGES;
+  if (isFull) throw guestsFull();
 }
 
 /** The one source all uploads share, created the first time someone uploads. */

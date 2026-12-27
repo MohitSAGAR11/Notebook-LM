@@ -1,9 +1,8 @@
-import { ipKeyGenerator } from "express-rate-limit";
 import { Router } from "express";
 import { z } from "zod";
 import { answerQuestion } from "../answer/answerQuestion.js";
 import { requireUser } from "../auth/middleware.js";
-import { rateLimited } from "../auth/rateLimit.js";
+import { ipOf, personKey, rateLimited } from "../auth/rateLimit.js";
 import { suggestionsFor } from "../demo/suggestions.js";
 import { parseInput } from "../lib/errors.js";
 
@@ -14,8 +13,12 @@ const MAX_HISTORY_CHARS = 4000;
 const WINDOW_MS = 60 * 60 * 1000;
 const LIMIT_PER_IP = 120; // several colleagues can share one address
 const LIMIT_PER_USER = 60;
-const LIMIT_PER_DEMO_VISITOR = 30;
+const LIMIT_PER_VISITOR = 30;
+// Few of a guest's answers can be prepared, and all visitors share a small daily quota.
+const GUEST_WINDOW_MS = 24 * WINDOW_MS;
+const LIMIT_PER_GUEST = 30;
 const TOO_MANY = "You've asked a lot of questions in the past hour. Try again a little later.";
+const TOO_MANY_FOR_GUEST = "That's all the questions without an account for today. Try again tomorrow.";
 
 const withoutNulls = (text) => text.replaceAll("\u0000", ""); // Postgres can't store them
 
@@ -40,11 +43,6 @@ const ChatSchema = z.object({
     .default([]),
 });
 
-const ipOf = (req) => ipKeyGenerator(req.ip);
-
-/** Visitors share the demo personas, so those are counted by address, whichever persona they pick. */
-const visitorKey = (req) => (req.user.isDemo ? `demo:${ipOf(req)}` : `user:${req.user.id}`);
-
 /**
  * @param {object} ctx
  * @param {{ answer?: typeof answerQuestion, suggest?: typeof suggestionsFor }} [services] replaced in tests
@@ -55,9 +53,17 @@ export function chatRoutes(ctx, { answer = answerQuestion, suggest = suggestions
     rateLimited({ windowMs: WINDOW_MS, limit: LIMIT_PER_IP, message: TOO_MANY, keyGenerator: ipOf }),
     rateLimited({
       windowMs: WINDOW_MS,
-      limit: (req) => (req.user.isDemo ? LIMIT_PER_DEMO_VISITOR : LIMIT_PER_USER),
+      limit: (req) => (req.user.isDemo ? LIMIT_PER_VISITOR : LIMIT_PER_USER),
+      skip: (req) => req.user.isGuest,
       message: TOO_MANY,
-      keyGenerator: visitorKey,
+      keyGenerator: personKey,
+    }),
+    rateLimited({
+      windowMs: GUEST_WINDOW_MS,
+      limit: LIMIT_PER_GUEST,
+      skip: (req) => !req.user.isGuest,
+      message: TOO_MANY_FOR_GUEST,
+      keyGenerator: personKey,
     }),
   ];
 

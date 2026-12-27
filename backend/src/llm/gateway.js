@@ -51,14 +51,19 @@ export function createLlm({ config, db, now, fetchImpl = globalThis.fetch, timeo
 
   /**
    * @param {{ messages: { role: string, content: string }[], maxTokens?: number, temperature?: number,
-   *           purpose?: string, isVisitor?: boolean }} request
-   *   isVisitor: see auth/principals.js; it counts against the visitors' share of the daily limits
+   *           purpose?: string, isVisitor?: boolean, isPrivate?: boolean }} request
+   *   isVisitor: see auth/principals.js; it counts against the visitors' share of the daily limits.
+   *   isPrivate: only providers that don't learn from it may see this request
    * @returns {Promise<{ text: string, provider: string, model: string }>} or throws NoReplyError
    */
-  async function complete({ messages, maxTokens = DEFAULT_MAX_TOKENS, temperature = DEFAULT_TEMPERATURE, purpose = "unknown", isVisitor = false }) {
+  async function complete({ messages, maxTokens = DEFAULT_MAX_TOKENS, temperature = DEFAULT_TEMPERATURE, purpose = "unknown", isVisitor = false, isPrivate = false }) {
     let requestsSent = 0;
     let isVisitorShareUsed = false;
     for (const entry of chain) {
+      if (isPrivate && !entry.isPrivate) {
+        console.warn(`[llm] ${entry.name} skipped for ${purpose}: it may learn from what it is sent`);
+        continue;
+      }
       const place = await usage.reserve(entry, { isVisitor });
       if (place !== "ok") {
         isVisitorShareUsed ||= place === "visitor_share_used";

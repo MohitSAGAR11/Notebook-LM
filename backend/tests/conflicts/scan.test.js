@@ -309,3 +309,26 @@ test("many uploaded copies can't crowd a real contradiction out of the compariso
   assert.deepEqual([first.a.title, first.b.title].sort(), ["Travel 2024", "Travel 2025"]);
   assert.equal(first.involvesUpload, false);
 });
+
+test("real documents are judged by a private model only, the invented ones by any", async () => {
+  const askedFor = async (connector) => {
+    await resetDb(db);
+    source = await addSource(db, { connector });
+    await addHotelPair();
+    const llm = createFakeLlm([YES, STANDS]);
+    await scanConflicts(testCtx({ db, llm }), { nli: createFakeNli() });
+    return llm.requests.map((r) => r.isPrivate);
+  };
+  assert.deepEqual(await askedFor("demo"), [false, false]);
+  assert.deepEqual(await askedFor("drive"), [true, true]);
+  assert.deepEqual(await askedFor("upload"), [true, true]);
+});
+
+test("a guest's file is never compared, so nothing from it is kept", async () => {
+  const [mine] = await addHotelPair();
+  await db.query("update documents set owner_email = 'guest-1@guest.invalid' where id = $1", [mine.id]);
+  const nli = createFakeNli();
+  const result = await scanConflicts(testCtx({ db, llm: createFakeLlm([YES, STANDS]) }), { nli });
+  assert.deepEqual([result.pairs, nli.seen.length], [0, 0]);
+  assert.deepEqual([await conflicts(), await checks()], [[], []]);
+});

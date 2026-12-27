@@ -1,3 +1,5 @@
+import { isGuestColumn } from "../auth/principals.js";
+
 /**
  * Finds passages of different documents that talk about the same thing. SQL
  * only: this is a background job over every document, so its rows must never go
@@ -14,7 +16,8 @@ export const SCAN_VERSION = "s1";
 
 /**
  * Pairs that nobody has judged yet, closest first, and those with an uploaded
- * file after all others. `a` is always the passage
+ * file after all others. Guests' files are left out: they last a day, and
+ * nothing from them may stay behind in a verdict. `a` is always the passage
  * with the smaller content hash, so a pair has one identity in either order.
  * Decided or confirmed conflicts are skipped; open candidates come back, so an
  * LLM can still judge them.
@@ -24,6 +27,7 @@ export async function findUnjudgedPairs(db) {
     `with passages as materialized (
        select c.id, c.document_id, c.chunk_hash, c.embedding, s.connector = 'upload' as is_upload
        from chunks c join documents d on d.id = c.document_id join sources s on s.id = d.source_id
+       where not (${isGuestColumn("d.owner_email")})
      ),
      near as (
        select a.id as left_id, a.chunk_hash as left_hash, b.id as right_id, b.chunk_hash as right_hash,
@@ -47,7 +51,8 @@ export async function findUnjudgedPairs(db) {
        group by 1, 2
      )
      select ${PASSAGE_COLUMNS("a", "da")}, ${PASSAGE_COLUMNS("b", "db")},
-            ${pairHash("a", "b")} as pair_hash, p.similarity, p.involves_upload
+            ${pairHash("a", "b")} as pair_hash, p.similarity, p.involves_upload,
+            exists (select 1 from sources s where s.id in (da.source_id, db.source_id) and s.connector <> 'demo') as is_private
      from pairs p
      join chunks a on a.id = p.a_id join documents da on da.id = a.document_id
      join chunks b on b.id = p.b_id join documents db on db.id = b.document_id
@@ -62,6 +67,7 @@ export async function findUnjudgedPairs(db) {
     pairHash: row.pair_hash,
     similarity: row.similarity,
     involvesUpload: row.involves_upload,
+    isPrivate: row.is_private, // false only when both documents are the demo's invented ones
     a: toPassage(row, "a"),
     b: toPassage(row, "b"),
   }));

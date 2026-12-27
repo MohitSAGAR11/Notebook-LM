@@ -46,7 +46,8 @@ export async function answerQuestion(ctx, { user, principals, question, history 
   const services = { ...DEFAULT_DEPS, ...deps };
   const tracker = createTracker();
   const id = randomUUID();
-  const log = (entry) => logQuery(ctx, { id, user, question, ...tracker.snapshot(), ...entry });
+  // What a guest asks about their own file is nobody else's business, and not a gap in anyone's documents.
+  const log = async (entry) => user.isGuest || logQuery(ctx, { id, user, question, ...tracker.snapshot(), ...entry });
   try {
     const result = await preparedOrFresh(ctx, { user, principals, question, history, maxPassages }, services, tracker);
     const documentIds = [...new Set(result.citations.map((citation) => citation.documentId))];
@@ -75,9 +76,11 @@ async function preparedOrFresh(ctx, asked, services, tracker) {
 }
 
 async function answerFresh(ctx, { user, principals, question, history, maxPassages }, services, tracker) {
-  const isVisitor = isVisitorTo(ctx.config, user);
+  // Only the demo's documents are invented. Anyone else's go to private models alone.
+  // The evaluation reads as a demo person too, but without being a visitor.
+  const reader = { isVisitor: isVisitorTo(ctx.config, user), isPrivate: !(user.isDemo || user.personaKey) };
   const isFollowUp = dependsOnHistory(question, history);
-  const rewritten = isFollowUp ? await tryRewrite(ctx, { question, history, isVisitor }, tracker) : null;
+  const rewritten = isFollowUp ? await tryRewrite(ctx, { question, history, ...reader }, tracker) : null;
   const query = rewritten ?? question;
   const { passages, candidates, timings } = await services.searchChunks(ctx, { principals, query, limit: maxPassages });
   tracker.addSearch(timings);
@@ -90,7 +93,7 @@ async function answerFresh(ctx, { user, principals, question, history, maxPassag
 
   const earlierQuestions = isFollowUp ? questionsIn(history) : [];
   const messages = buildAnswerMessages({ question, rewritten, earlierQuestions, passages });
-  const { reply, notice } = await tryGenerate(ctx, { messages, isVisitor }, tracker);
+  const { reply, notice } = await tryGenerate(ctx, { messages, ...reader }, tracker);
   if (reply) return { ...found, model: reply.model, ...readReply(reply.text, passages), candidates: toTrace(candidates, passages) };
   const best = passages.slice(0, BEST_PASSAGES);
   return { ...found, ...passagesOnly(best, notice), candidates: toTrace(candidates, best) };
@@ -133,10 +136,10 @@ async function tryRewrite(ctx, input, tracker) {
 }
 
 /** @returns {Promise<{ reply?: { text: string, model: string }, notice?: string }>} the notice says why there is no reply */
-async function tryGenerate(ctx, { messages, isVisitor }, tracker) {
+async function tryGenerate(ctx, { messages, ...reader }, tracker) {
   if (!ctx.llm.isConfigured()) return { notice: PASSAGES_ONLY };
   try {
-    const request = { messages, maxTokens: ANSWER_MAX_TOKENS, temperature: ANSWER_TEMPERATURE, purpose: "answer", isVisitor };
+    const request = { messages, maxTokens: ANSWER_MAX_TOKENS, temperature: ANSWER_TEMPERATURE, purpose: "answer", ...reader };
     return { reply: await tracker.llmCall("generateMs", () => ctx.llm.complete(request)) };
   } catch (err) {
     console.warn(`[answer] showing passages instead of an answer: ${err.message}`);

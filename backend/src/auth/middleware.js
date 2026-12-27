@@ -1,9 +1,11 @@
 import { forbidden, unauthorized } from "../lib/errors.js";
+import { deleteGuest, isVisitOver } from "./guests.js";
 import { principalsForEmail } from "./principals.js";
 import { readSessionToken } from "./session.js";
 import { findUserById, toPublicUser } from "./users.js";
 
 const SESSION_OVER = "Your session has ended. Sign in again.";
+const VISIT_OVER = "Your visit as a guest is over, and your files are deleted.";
 const BEARER = /^Bearer +(\S+)$/i;
 
 // These identify nobody, so an old token must not stop someone signing in again.
@@ -39,6 +41,10 @@ async function signedIn(ctx, header) {
   const row = session ? await findUserById(ctx, session.userId) : null;
   if (!row) throw unauthorized(SESSION_OVER);
   if (row.persona_key && !ctx.config.demoMode) throw unauthorized("The demo is switched off. Sign in with Google instead.");
+  if (isVisitOver(ctx, row)) {
+    await deleteGuest(ctx, row); // so that the message is true
+    throw unauthorized(VISIT_OVER);
+  }
   return { row, sessionId: session.sessionId };
 }
 
@@ -53,7 +59,7 @@ export function requireAdmin(req, _res, next) {
   next();
 }
 
-/** Signed in with a real account: demo personas are read-only. */
+/** Anyone but a demo persona: those are shared, so they are read-only. */
 export function requireWriter(req, _res, next) {
   if (!req.user) throw unauthorized();
   if (req.user.isDemo) throw forbidden("Demo accounts are read-only. Sign in with Google to add your own files.");

@@ -53,7 +53,7 @@ function showPassage(label, { title, heading, updatedAt, text: body }) {
 
 const showPair = ({ a, b }) => `${showPassage("A", a)}\n\n${showPassage("B", b)}`;
 
-async function ask(llm, schema, { system, user, purpose }) {
+async function ask(llm, schema, { system, user, purpose, isPrivate = false }) {
   const { text: reply } = await llm.complete({
     messages: [
       { role: "system", content: system },
@@ -62,6 +62,7 @@ async function ask(llm, schema, { system, user, purpose }) {
     maxTokens: MAX_TOKENS,
     temperature: 0,
     purpose,
+    isPrivate,
   });
   const parsed = schema.safeParse(safeParseJSON(reply));
   if (!parsed.success) throw new Error(`The model's reply for ${purpose} wasn't the JSON we asked for.`);
@@ -78,6 +79,7 @@ export async function confirmPair(llm, pair) {
     system: CONFIRM_PROMPT,
     user: showPair(pair),
     purpose: "conflict-confirm",
+    isPrivate: pair.isPrivate,
   });
   if (!verdict.contradicts) return verdict;
   return {
@@ -93,4 +95,5 @@ export const refutePair = (llm, pair, verdict) =>
     system: REFUTE_PROMPT,
     user: `${showPair(pair)}\n\n<claim>${stripTags(verdict.summary)}</claim>`,
     purpose: "conflict-refute",
+    isPrivate: pair.isPrivate,
   });

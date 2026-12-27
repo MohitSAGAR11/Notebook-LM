@@ -50,10 +50,11 @@ function transcript(history) {
  * Ask the model for a standalone version of a follow-up question.
  * @returns {Promise<string | null>} null when the reply can't be used
  */
-export async function rewriteQuestion({ llm }, { question, history, isVisitor = false }) {
+export async function rewriteQuestion({ llm }, { question, history, isVisitor = false, isPrivate = false }) {
   const { text } = await llm.complete({
     purpose: "rewrite",
     isVisitor,
+    isPrivate,
     temperature: 0,
     maxTokens: REWRITE_MAX_TOKENS,
     messages: [
