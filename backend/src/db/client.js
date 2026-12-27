@@ -13,7 +13,13 @@ import { unavailable } from "../lib/errors.js";
  */
 
 const POOL_MAX = 5;
-const IDLE_TIMEOUT_MS = 10_000; // let Neon's free compute go back to sleep
+// People take longer than a few seconds between questions, and a new connection costs several round
+// trips. Under Neon's 5 minutes, so we close before its compute goes to sleep; an idle connection
+// doesn't keep it awake (https://neon.com/docs/introduction/compute-lifecycle).
+const IDLE_TIMEOUT_MS = 4 * 60_000;
+// A connection that died while idle is found by TCP keep-alive probes (Node sends 10, a second apart)
+// and dropped, before somebody's question is sent down it.
+const KEEP_ALIVE_AFTER_MS = 10_000;
 const CONNECT_TIMEOUT_MS = 15_000; // Neon takes a moment to wake up
 // A connection can go silent without closing. Waiting for it for ever would
 // block every upload, since they are handled one at a time.
@@ -40,6 +46,7 @@ async function createPostgres(connectionString, queryTimeoutMs) {
     connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
     query_timeout: queryTimeoutMs,
     keepAlive: true,
+    keepAliveInitialDelayMillis: KEEP_ALIVE_AFTER_MS,
   });
   // An idle client losing its connection (Neon sleeping) must not crash the server.
   pool.on("error", (err) => console.error(`[db] idle connection lost: ${err.message}`));
