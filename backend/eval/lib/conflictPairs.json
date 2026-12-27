@@ -1,0 +1,39 @@
+{
+  "note": "Sentence pairs for choosing the local contradiction rule. Written after a first scan of the demo company and before any of these pairs was scored. They are about other places, so the limits were not fitted to the planted contradictions.",
+  "contradicting": [
+    ["The library lends books for three weeks.", "Borrowed books are due back after two weeks."],
+    ["The swimming pool opens at 6:30 on weekdays.", "On weekdays you can swim from 7:15."],
+    ["Dogs are welcome on the terrace.", "No animals are allowed on the terrace."],
+    ["Visitors park for free for the first two hours.", "Parking costs visitors $3 from the first minute."],
+    ["Patients can cancel an appointment up to 24 hours before it.", "Appointments must be cancelled at least 48 hours ahead."],
+    ["The gym membership renews automatically every year.", "Your membership ends after a year unless you renew it yourself."],
+    ["The boat carries at most 40 passengers.", "Up to 55 people can travel on the boat."],
+    ["Pupils may use calculators in the final exam.", "Calculators are not permitted in the final exam."],
+    ["The tower was finished in 1931.", "Builders completed the tower in 1934."],
+    ["Tickets can be refunded until the day before the show.", "Tickets are non-refundable once bought."],
+    ["The allotment committee meets on the first Monday of the month.", "Committee meetings take place on the last Thursday of each month."],
+    ["Water samples are tested every week.", "The laboratory checks water samples once a month."],
+    ["Children under five travel free on the tram.", "Everyone, including toddlers, needs a paid tram ticket."],
+    ["The museum café accepts cards only.", "You can only pay in cash at the museum café."],
+    ["Applications for a stall close on 1 March.", "Stall holders have until 15 April to apply."],
+    ["The trail is 12 kilometres long.", "Walkers cover 9 kilometres on this trail."]
+  ],
+  "compatible": [
+    ["Adults can borrow ten books at a time.", "Children can borrow five books at a time."],
+    ["The pool closes at 21:00 on weekdays.", "The pool closes at 18:00 on Sundays."],
+    ["Dogs are welcome on the terrace.", "Dogs must be kept on a lead on the terrace."],
+    ["Visitors park for free for the first two hours.", "Staff park behind the building."],
+    ["Dental appointments last 30 minutes.", "Physiotherapy appointments last 45 minutes."],
+    ["The gym membership costs $35 a month.", "A day pass for the gym costs $9."],
+    ["The boat carries at most 40 passengers.", "The boat leaves from the north pier."],
+    ["Pupils may use calculators in the final exam.", "Phones must be switched off during the final exam."],
+    ["The tower was finished in 1931.", "The tower was repainted in 1988."],
+    ["Tickets can be refunded until the day before the show.", "Tickets are checked at the door."],
+    ["The committee meets on the first Monday of the month.", "The committee has nine members."],
+    ["Water samples are tested every week.", "Water samples are stored in a cold room."],
+    ["Children under five travel free on the tram.", "A tram ticket for an adult costs $2.40."],
+    ["The museum café accepts cards only.", "The museum café serves lunch until 14:30."],
+    ["Applications for a stall close on 1 March.", "The market opens on 20 May."],
+    ["The coastal trail is 12 kilometres long.", "The forest trail is 9 kilometres long."]
+  ]
+}

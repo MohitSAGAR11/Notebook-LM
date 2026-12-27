@@ -1,0 +1,353 @@
+.desk {
+  min-height: 100vh;
+  overflow-x: clip;
+}
+.app-frame {
+  padding-bottom: 40px;
+}
+.app-frame h1:focus,
+.app-frame h2:focus,
+.app-frame #main:focus {
+  outline: none; /* focus lands here after navigation; these aren't controls */
+}
+@media (max-width: 999px) {
+  .app-frame {
+    gap: 40px;
+    padding-top: 148px; /* room for the account bar under the navigation */
+  }
+}
+.app-frame .display span {
+  overflow-wrap: anywhere;
+}
+
+/* Eight destinations have to fit a 375px phone. */
+.desk .pill-nav {
+  gap: 8px;
+  padding: 0 12px;
+  animation: none; /* it would replay on every change of person */
+}
+@media (max-width: 480px) {
+  .desk .pill-nav {
+    gap: 2px;
+    padding: 0 8px;
+  }
+}
+
+.text-link,
+.access__link {
+  color: var(--orange);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.text-link:hover {
+  color: var(--orange-hover);
+}
+
+.shell-notice {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(696px, calc(100% - 2 * var(--gutter)));
+  margin: 128px auto -104px;
+  padding: 6px 6px 6px 16px;
+  border-radius: var(--r-m);
+  background: var(--plate-strong);
+  color: var(--ink-soft);
+  font-size: var(--small);
+}
+
+/* ── Who you are, top right ─────────────────────────────────────── */
+
+.account {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  z-index: 40;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--gutter));
+  transform: translateX(-50%);
+}
+@media (min-width: 1000px) {
+  .account {
+    top: 30px;
+    left: auto;
+    right: max(var(--gutter), calc((100% - var(--frame)) / 2));
+    max-width: 270px;
+    transform: none;
+  }
+}
+.account__toggle,
+.account--own {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: var(--r-l);
+  background: rgba(30, 28, 27, 0.72);
+  font-size: var(--small);
+}
+.account--own {
+  padding-right: 8px;
+}
+.account__toggle {
+  transition: background-color 200ms var(--ease);
+}
+.account__toggle:hover,
+.account__toggle[aria-expanded="true"] {
+  background: var(--plate-strong);
+}
+.account__label {
+  flex: none;
+  color: var(--muted);
+}
+.account__who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.account__chevron {
+  flex: none;
+  color: var(--orange);
+  transition: transform 200ms var(--ease);
+}
+.account__toggle[aria-expanded="true"] .account__chevron {
+  transform: rotate(180deg);
+}
+.account__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  display: grid;
+  gap: 12px;
+  width: min(320px, calc(100vw - 2 * var(--gutter)));
+  padding: 16px;
+  border-radius: var(--r-l);
+  background: var(--bg-sheet);
+  box-shadow: 0 0 0 1px var(--line-strong), var(--lift);
+  transform: translateX(-50%);
+}
+@media (min-width: 1000px) {
+  .account__panel {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+}
+.account__choices {
+  display: grid;
+  gap: 12px;
+}
+.account__note {
+  color: var(--muted);
+  font-size: var(--small);
+}
+.account__list {
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  margin: 0 -8px;
+}
+.account__person {
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: var(--r-m);
+  text-align: left;
+  transition: background-color 200ms var(--ease);
+}
+.account__person:not([aria-disabled="true"]):hover {
+  background: var(--plate-strong);
+}
+.account__person[aria-current="true"] {
+  background: var(--plate-strong);
+  cursor: default;
+}
+.account__name {
+  font-weight: 600;
+}
+.account__title {
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+/* ── The white card: who you are and what you can see ───────────── */
+
+.access {
+  justify-items: stretch;
+  gap: 20px;
+  padding: 20px;
+  text-align: left;
+}
+@media (min-width: 1000px) {
+  .access {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 80px);
+  }
+}
+.access__tile {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 120px;
+  padding: 20px;
+  border-radius: var(--r-l);
+  background: radial-gradient(110% 120% at 100% 0%, #ff8a5c 0%, transparent 55%), var(--orange);
+  color: var(--orange-ink);
+}
+.access__count {
+  font-size: var(--small);
+  font-weight: 600;
+}
+.access__who {
+  flex: none;
+}
+.access__title {
+  margin-top: 4px;
+  color: var(--card-muted);
+  overflow-wrap: anywhere;
+}
+.access__docs {
+  flex: none;
+  display: grid;
+  gap: 10px;
+}
+.access__recent {
+  list-style: none;
+  display: grid;
+  margin: 0 -8px;
+}
+.access__recent a {
+  display: grid;
+  gap: 2px;
+  padding: 7px 8px;
+  border-radius: var(--r-m);
+  transition: background-color 200ms var(--ease);
+}
+.access__recent a:hover {
+  background: var(--card-plate);
+}
+.access__blank {
+  height: 45px;
+  margin: 3.5px 8px;
+  border-radius: var(--r-m);
+  background: var(--card-plate);
+}
+.access__doc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--small);
+  font-weight: 600;
+}
+.access__date,
+.access__note {
+  color: var(--card-muted);
+  font-size: var(--tiny);
+}
+.access__link {
+  justify-self: start;
+  padding: 3px 0; /* at least 24px tall, so it is easy to press */
+  color: var(--card-ink);
+  font-size: var(--small);
+  font-weight: 600;
+  text-decoration-color: var(--orange);
+  text-decoration-thickness: 2px;
+}
+@media (max-width: 999px) {
+  .app-frame .frame__left {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+  /* Keep the card short: on a phone the answer matters more. */
+  .access {
+    gap: 14px;
+    padding: 14px 14px 18px;
+  }
+  .access__tile {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 10px;
+    min-height: 0;
+    padding: 10px 14px;
+  }
+  .access__tile svg {
+    width: 20px;
+    height: 20px;
+  }
+  .sources.is-empty {
+    display: none;
+  }
+  .access__docs.is-list-only {
+    display: none;
+  }
+  .access__recent {
+    display: none; /* the library link is right below, and answers come first here */
+  }
+}
+
+/* ── Sign-in screen ─────────────────────────────────────────────── */
+
+.entry {
+  display: grid;
+  align-content: start;
+  gap: 32px;
+  padding-bottom: 60px;
+}
+.entry__part {
+  display: grid;
+  gap: 10px;
+}
+.entry__part + .entry__part {
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+.entry__title {
+  font-size: var(--title);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.entry__note {
+  color: var(--muted);
+}
+.entry__part .list {
+  margin: 6px -16px 0;
+}
+.entry__person {
+  width: 100%;
+  gap: 4px;
+  padding: 18px 16px;
+  text-align: left;
+}
+.entry__person .row__meta {
+  color: var(--orange);
+  font-weight: 500;
+}
+.entry__person .row__body {
+  max-width: none;
+  padding-right: 40px;
+}
+@media (max-width: 480px) {
+  .entry__part .list {
+    margin-inline: -10px;
+  }
+}
+/* Google's iframe turns opaque white when it inherits a dark colour scheme. */
+.google__slot {
+  max-width: 300px;
+  min-height: 44px;
+  margin-top: 6px;
+  color-scheme: light;
+}

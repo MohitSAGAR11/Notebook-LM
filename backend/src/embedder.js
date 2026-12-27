@@ -1,72 +1,64 @@
 /**
- * embedder.js
- *
  * Runs sentence-transformers/all-MiniLM-L6-v2 locally with transformers.js
- * (ONNX, quantized). Same model and the same 384-dim, mean-pooled, normalized
- * vectors the Hugging Face Inference API returned, so the Pinecone index is
- * unchanged — but no API key or inference credits are needed.
- *
- * The model files (~23 MB) are downloaded from the Hugging Face Hub on first
- * use and cached on disk.
+ * (quantized ONNX): 384-dim, mean-pooled, normalized vectors, no API key.
+ * The model (~23 MB) downloads from the Hugging Face Hub on first use.
  */
-
-import { pipeline } from "@huggingface/transformers";
+import { availableParallelism } from "node:os";
 
 export const EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2";
-const ONNX_MODEL = "Xenova/all-MiniLM-L6-v2"; // ONNX export of the same weights
-const BATCH_SIZE = 32; // bounds peak memory on small instances
+export const EMBEDDING_DIMENSIONS = 384;
+const ONNX_MODEL = "Xenova/all-MiniLM-L6-v2";
+const BATCH_SIZE = 16; // bounds peak memory on a 512 MB server
 
-let extractorPromise = null;
+/**
+ * ONNX Runtime settings for a small server, shared with the reranker. No large
+ * memory arenas, and at most two threads: by default it starts one per host
+ * core, and they spin against each other. For models this small that burned 10
+ * times the CPU, and on a tenth of a CPU it was 5 times slower.
+ */
+const MAX_THREADS = 2;
+export const SMALL_SESSION = Object.freeze({
+  dtype: "q8",
+  session_options: {
+    enableCpuMemArena: false,
+    intraOpNumThreads: Math.min(MAX_THREADS, availableParallelism()),
+    interOpNumThreads: 1,
+  },
+});
 
-function getExtractor() {
-  if (!extractorPromise) {
-    extractorPromise = pipeline("feature-extraction", ONNX_MODEL, { dtype: "q8" }).catch((err) => {
-      extractorPromise = null; // allow a retry on the next request
-      throw new Error(`Could not load embedding model: ${err.message}`);
+const clean = (text) => text.replace(/\s+/g, " ").trim();
+
+// Imported on first use: loading the library costs seconds on a small server.
+async function loadExtractor() {
+  const { pipeline } = await import("@huggingface/transformers");
+  return pipeline("feature-extraction", ONNX_MODEL, SMALL_SESSION);
+}
+
+/** @returns {{ embedQuery(text: string): Promise<number[]>, embedTexts(texts: string[]): Promise<number[][]>, warmUp(): Promise<void> }} */
+export function createEmbedder() {
+  let loading = null;
+  const load = () => {
+    loading ??= loadExtractor().catch((err) => {
+      loading = null; // allow a retry on the next request
+      throw new Error(`Could not load the embedding model: ${err.message}`, { cause: err });
     });
-  }
-  return extractorPromise;
-}
+    return loading;
+  };
 
-/** Load the model ahead of the first request. Failures are retried lazily. */
-export function warmUpEmbedder() {
-  getExtractor()
-    .then(() => console.log(`[Embedder] ${EMBEDDING_MODEL} loaded`))
-    .catch((err) => console.error(`[Embedder] warm-up failed: ${err.message}`));
-}
+  const embedTexts = async (texts) => {
+    const extractor = await load();
+    const vectors = [];
+    for (let i = 0; i < texts.length; i += BATCH_SIZE) {
+      const batch = texts.slice(i, i + BATCH_SIZE).map(clean);
+      const output = await extractor(batch, { pooling: "mean", normalize: true });
+      vectors.push(...output.tolist());
+    }
+    return vectors;
+  };
 
-const clean = (t) => t.replace(/\n/g, " ").trim();
-
-async function embedBatch(texts) {
-  const extractor = await getExtractor();
-  const output = await extractor(texts, { pooling: "mean", normalize: true });
-  return output.tolist();
-}
-
-/**
- * Embed a single query string.
- * @param {string} text
- * @returns {Promise<number[]>}
- */
-export async function embedQuery(text) {
-  const [vector] = await embedBatch([clean(text)]);
-  return vector;
-}
-
-/**
- * Embed an array of chunk texts, in batches.
- * @param {string[]} texts
- * @returns {Promise<number[][]>}
- */
-export async function embedChunks(texts) {
-  const cleaned = texts.map(clean);
-  console.log(`[Embedder] Embedding ${cleaned.length} chunks locally...`);
-
-  const vectors = [];
-  for (let i = 0; i < cleaned.length; i += BATCH_SIZE) {
-    vectors.push(...(await embedBatch(cleaned.slice(i, i + BATCH_SIZE))));
-  }
-
-  console.log(`[Embedder] Done — ${vectors.length} vectors, dim=${vectors[0]?.length ?? "?"}`);
-  return vectors;
+  return {
+    embedTexts,
+    embedQuery: async (text) => (await embedTexts([text]))[0],
+    warmUp: async () => void (await load()),
+  };
 }

@@ -1,0 +1,1397 @@
+{
+  "version": "v2",
+  "kind": "retrieval",
+  "label": "v2 retrieval: vector and full-text search merged by rank, then a local reranker, top 5, no LLM. Every version searches only the documents the asker may see. Questions and documents are from the invented demo company. Search times are from the machine that ran it.",
+  "createdAt": "2026-12-27T00:35:07.996Z",
+  "gitSha": "080883a",
+  "metrics": {
+    "questions": 50,
+    "hitRate5": 0.92,
+    "hitRate5All": 0.84,
+    "mrr": 0.769,
+    "givenRate": 0.92,
+    "givenRateAll": 0.84,
+    "unanswerableQuestions": 10,
+    "passagesGiven": 5,
+    "latencyMsP50": 691.3,
+    "latencyMsP95": 1293.7,
+    "byType": {
+      "conflicting": {
+        "questions": 8,
+        "hitRate5": 1,
+        "hitRate5All": 0.625,
+        "mrr": 0.8438,
+        "givenRate": 1,
+        "givenRateAll": 0.625
+      },
+      "multi": {
+        "questions": 10,
+        "hitRate5": 1,
+        "hitRate5All": 0.9,
+        "mrr": 0.95,
+        "givenRate": 1,
+        "givenRateAll": 0.9
+      },
+      "restricted": {
+        "questions": 10,
+        "hitRate5": 1,
+        "hitRate5All": 1,
+        "mrr": 0.9,
+        "givenRate": 1,
+        "givenRateAll": 1
+      },
+      "single": {
+        "questions": 22,
+        "hitRate5": 0.8182,
+        "hitRate5All": 0.8182,
+        "mrr": 0.6,
+        "givenRate": 0.8182,
+        "givenRateAll": 0.8182
+      }
+    },
+    "refusal": {
+      "note": "Top rerank score per question. The threshold was chosen on these same questions, so its rates are optimistic.",
+      "answerable": {
+        "n": 50,
+        "min": -9.04,
+        "p25": -3.88,
+        "median": 0.1,
+        "p75": 1.96,
+        "max": 8.39
+      },
+      "unanswerable": {
+        "n": 10,
+        "min": -10.88,
+        "p25": -9.13,
+        "median": -6.42,
+        "p75": -1.49,
+        "max": 2.59
+      },
+      "inUse": {
+        "threshold": -9.5,
+        "answerableRefused": 0,
+        "unanswerableRefused": 0.2
+      },
+      "recommended": {
+        "threshold": -9.09,
+        "answerableRefused": 0,
+        "unanswerableRefused": 0.3
+      },
+      "bestBalance": {
+        "threshold": -1.19,
+        "answerableRefused": 0.36,
+        "unanswerableRefused": 0.8
+      }
+    }
+  },
+  "perQuestion": [
+    {
+      "id": "s01",
+      "type": "single",
+      "askAs": "hr",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "employee-handbook",
+        "employee-handbook",
+        "employee-handbook",
+        "leave-policy-2026",
+        "parental-leave-guide"
+      ],
+      "topScore": 1.846
+    },
+    {
+      "id": "s02",
+      "type": "single",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": false,
+      "isGivenAll": false,
+      "ranks": [
+        null
+      ],
+      "hitAny": false,
+      "hitAll": false,
+      "reciprocalRank": 0,
+      "found": [
+        "employee-handbook",
+        "warranty-policy",
+        "spec-corrie-2-tent",
+        "hybrid-working-faq",
+        "all-hands-2026-09"
+      ],
+      "topScore": -4.581
+    },
+    {
+      "id": "s03",
+      "type": "single",
+      "askAs": "hr",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        3
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 0.3333333333333333,
+      "found": [
+        "people-team-sick-pay",
+        "people-team-sick-pay",
+        "leave-policy-2026",
+        "employee-handbook",
+        "onboarding-checklist"
+      ],
+      "topScore": -2.798
+    },
+    {
+      "id": "s04",
+      "type": "single",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "leave-policy-2026",
+        "leave-policy-2026",
+        "parental-leave-guide",
+        "parental-leave-guide",
+        "leave-policy-2026"
+      ],
+      "topScore": 0.844
+    },
+    {
+      "id": "s05",
+      "type": "single",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 0.5,
+      "found": [
+        "warranty-policy",
+        "expenses-policy",
+        "support-runbook-returns",
+        "warranty-policy",
+        "returns-policy"
+      ],
+      "topScore": -4.413
+    },
+    {
+      "id": "s06",
+      "type": "single",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": false,
+      "isGivenAll": false,
+      "ranks": [
+        null
+      ],
+      "hitAny": false,
+      "hitAll": false,
+      "reciprocalRank": 0,
+      "found": [
+        "sales-faq",
+        "credit-control-procedure",
+        "support-runbook-returns",
+        "expenses-policy",
+        "budget-2026"
+      ],
+      "topScore": -6.875
+    },
+    {
+      "id": "s07",
+      "type": "single",
+      "askAs": "ceo",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 0.5,
+      "found": [
+        "travel-policy",
+        "travel-policy",
+        "travel-policy",
+        "travel-policy",
+        "spec-skarn-45-pack"
+      ],
+      "topScore": -5.472
+    },
+    {
+      "id": "s08",
+      "type": "single",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "security-policy",
+        "internship-guide",
+        "security-policy",
+        "employee-handbook",
+        "sales-faq"
+      ],
+      "topScore": 1.92
+    },
+    {
+      "id": "s09",
+      "type": "single",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": false,
+      "isGivenAll": false,
+      "ranks": [
+        null
+      ],
+      "hitAny": false,
+      "hitAll": false,
+      "reciprocalRank": 0,
+      "found": [
+        "it-setup-guide",
+        "shipping-guide",
+        "support-runbook-escalations",
+        "incident-2026-03-packhorse-outage",
+        "shipping-guide"
+      ],
+      "topScore": -5.889
+    },
+    {
+      "id": "s10",
+      "type": "single",
+      "askAs": "hr",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "benefits-summary",
+        "people-team-sick-pay",
+        "parental-leave-guide",
+        "leave-policy-2026",
+        "onboarding-checklist"
+      ],
+      "topScore": -3.881
+    },
+    {
+      "id": "s11",
+      "type": "single",
+      "askAs": "hr",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        3
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 0.3333333333333333,
+      "found": [
+        "parental-leave-guide",
+        "benefits-summary",
+        "parental-leave-guide",
+        "leave-policy-2026",
+        "parental-leave-guide"
+      ],
+      "topScore": -6.184
+    },
+    {
+      "id": "s12",
+      "type": "single",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 0.5,
+      "found": [
+        "internship-guide",
+        "internship-guide",
+        "internship-guide",
+        "parental-leave-guide",
+        "sales-faq"
+      ],
+      "topScore": -2.506
+    },
+    {
+      "id": "s13",
+      "type": "single",
+      "askAs": "hr",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        5
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 0.2,
+      "found": [
+        "hybrid-working-faq",
+        "parental-leave-guide",
+        "employee-handbook",
+        "parental-leave-guide",
+        "hybrid-working-faq"
+      ],
+      "topScore": -8.275
+    },
+    {
+      "id": "s14",
+      "type": "single",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "sales-faq",
+        "sales-faq",
+        "sales-faq",
+        "employee-handbook",
+        "sales-faq"
+      ],
+      "topScore": 1.563
+    },
+    {
+      "id": "s15",
+      "type": "single",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        3
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 0.3333333333333333,
+      "found": [
+        "warranty-policy",
+        "returns-policy",
+        "support-runbook-escalations",
+        "quality-notice-tarnlight-tl2604",
+        "warehouse-dispatch-cutoff"
+      ],
+      "topScore": -4.734
+    },
+    {
+      "id": "s16",
+      "type": "single",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "support-runbook-returns",
+        "support-runbook-returns",
+        "support-runbook-returns",
+        "support-runbook-escalations",
+        "support-runbook-returns"
+      ],
+      "topScore": 0.386
+    },
+    {
+      "id": "s17",
+      "type": "single",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "warehouse-safety-handbook",
+        "warehouse-safety-handbook",
+        "warehouse-safety-handbook",
+        "warehouse-safety-handbook",
+        "shipping-guide"
+      ],
+      "topScore": -5.568
+    },
+    {
+      "id": "s18",
+      "type": "single",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": false,
+      "isGivenAll": false,
+      "ranks": [
+        null
+      ],
+      "hitAny": false,
+      "hitAll": false,
+      "reciprocalRank": 0,
+      "found": [
+        "incident-2026-08-eastgate-forklift",
+        "incident-2026-03-packhorse-outage",
+        "incident-2026-03-packhorse-outage",
+        "incident-2026-03-packhorse-outage",
+        "support-runbook-escalations"
+      ],
+      "topScore": -9.038
+    },
+    {
+      "id": "s19",
+      "type": "single",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "spec-tarnlight-300-headlamp",
+        "spec-tarnlight-300-headlamp",
+        "warranty-policy",
+        "quality-notice-tarnlight-tl2604",
+        "spec-tarnlight-300-headlamp"
+      ],
+      "topScore": 0.101
+    },
+    {
+      "id": "s20",
+      "type": "single",
+      "askAs": "ceo",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "spec-hollin-sleeping-bag",
+        "spec-hollin-sleeping-bag",
+        "spec-hollin-sleeping-bag",
+        "spec-hollin-sleeping-bag",
+        "spec-skarn-45-pack"
+      ],
+      "topScore": 4.505
+    },
+    {
+      "id": "s21",
+      "type": "single",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "spec-skarn-45-pack",
+        "spec-skarn-45-pack",
+        "spec-skarn-45-pack",
+        "spec-skarn-45-pack",
+        "warehouse-safety-handbook"
+      ],
+      "topScore": 2.583
+    },
+    {
+      "id": "s22",
+      "type": "single",
+      "askAs": "hr",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 0.5,
+      "found": [
+        "employee-handbook",
+        "onboarding-checklist",
+        "headcount-plan-2027",
+        "people-team-sick-pay",
+        "employee-handbook"
+      ],
+      "topScore": -5.751
+    },
+    {
+      "id": "m01",
+      "type": "multi",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2,
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "leave-policy-2026",
+        "general-winter-closure",
+        "leave-policy-2024",
+        "general-winter-closure",
+        "leave-policy-2026"
+      ],
+      "topScore": 0.477
+    },
+    {
+      "id": "m02",
+      "type": "multi",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2,
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "spec-hollin-sleeping-bag",
+        "spec-corrie-2-tent",
+        "spec-corrie-2-tent",
+        "warranty-policy",
+        "spec-hollin-sleeping-bag"
+      ],
+      "topScore": -0.042
+    },
+    {
+      "id": "m03",
+      "type": "multi",
+      "askAs": "hr",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1,
+        2
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "parental-leave-guide",
+        "benefits-summary",
+        "parental-leave-guide",
+        "parental-leave-guide",
+        "leave-policy-2026"
+      ],
+      "topScore": -0.395
+    },
+    {
+      "id": "m04",
+      "type": "multi",
+      "askAs": "hr",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2,
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "security-policy",
+        "onboarding-checklist",
+        "onboarding-checklist",
+        "onboarding-checklist",
+        "internship-guide"
+      ],
+      "topScore": -0.224
+    },
+    {
+      "id": "m05",
+      "type": "multi",
+      "askAs": "ceo",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        5,
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "all-hands-2026-09",
+        "incident-2026-03-packhorse-outage",
+        "incident-2026-03-packhorse-outage",
+        "incident-2026-03-packhorse-outage",
+        "incident-2026-03-packhorse-outage"
+      ],
+      "topScore": -1.625
+    },
+    {
+      "id": "m06",
+      "type": "multi",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2,
+        5
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 0.5,
+      "found": [
+        "quality-notice-tarnlight-tl2604",
+        "quality-notice-tarnlight-tl2604",
+        "spec-tarnlight-300-headlamp",
+        "all-hands-2026-09",
+        "supplier-terms-kitewell"
+      ],
+      "topScore": -2.23
+    },
+    {
+      "id": "m07",
+      "type": "multi",
+      "askAs": "ceo",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        4,
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "board-notes-2026-q3",
+        "budget-2026",
+        "leadership-trade-show",
+        "budget-2026",
+        "shipping-guide"
+      ],
+      "topScore": -2.271
+    },
+    {
+      "id": "m08",
+      "type": "multi",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1,
+        3
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "supplier-terms-norrvik",
+        "sales-faq",
+        "supplier-terms-kitewell",
+        "credit-control-procedure",
+        "supplier-terms-kitewell"
+      ],
+      "topScore": 0.3
+    },
+    {
+      "id": "m09",
+      "type": "multi",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": false,
+      "ranks": [
+        1,
+        null
+      ],
+      "hitAny": true,
+      "hitAll": false,
+      "reciprocalRank": 1,
+      "found": [
+        "travel-policy",
+        "travel-policy",
+        "purchasing-norrvik-delay",
+        "warranty-policy",
+        "returns-policy"
+      ],
+      "topScore": -5.337
+    },
+    {
+      "id": "m10",
+      "type": "multi",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        3,
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "benefits-summary",
+        "employee-handbook",
+        "internship-guide",
+        "internship-guide",
+        "internship-guide"
+      ],
+      "topScore": 1.31
+    },
+    {
+      "id": "u01",
+      "type": "unanswerable",
+      "askAs": "hr",
+      "isAnswerable": false,
+      "found": [
+        "parental-leave-guide",
+        "headcount-plan-2027",
+        "parental-leave-guide",
+        "parental-leave-guide",
+        "benefits-summary"
+      ],
+      "topScore": -9.133
+    },
+    {
+      "id": "u02",
+      "type": "unanswerable",
+      "askAs": "finance",
+      "isAnswerable": false,
+      "found": [
+        "travel-policy",
+        "expenses-policy",
+        "expenses-policy",
+        "expenses-policy",
+        "travel-policy"
+      ],
+      "topScore": -7.276
+    },
+    {
+      "id": "u03",
+      "type": "unanswerable",
+      "askAs": "intern",
+      "isAnswerable": false,
+      "found": [
+        "hybrid-working-faq",
+        "warehouse-safety-handbook",
+        "warehouse-safety-handbook",
+        "hybrid-working-faq",
+        "employee-handbook"
+      ],
+      "topScore": -10.052
+    },
+    {
+      "id": "u04",
+      "type": "unanswerable",
+      "askAs": "hr",
+      "isAnswerable": false,
+      "found": [
+        "benefits-summary",
+        "headcount-plan-2027",
+        "benefits-summary",
+        "hybrid-working-faq",
+        "expenses-policy"
+      ],
+      "topScore": -1.494
+    },
+    {
+      "id": "u05",
+      "type": "unanswerable",
+      "askAs": "intern",
+      "isAnswerable": false,
+      "found": [
+        "spec-skarn-45-pack",
+        "spec-skarn-45-pack",
+        "spec-skarn-45-pack",
+        "spec-skarn-45-pack",
+        "spec-corrie-2-tent"
+      ],
+      "topScore": 2.374
+    },
+    {
+      "id": "u06",
+      "type": "unanswerable",
+      "askAs": "finance",
+      "isAnswerable": false,
+      "found": [
+        "sales-faq",
+        "sales-faq",
+        "sales-faq",
+        "sales-faq",
+        "credit-control-procedure"
+      ],
+      "topScore": -3.043
+    },
+    {
+      "id": "u07",
+      "type": "unanswerable",
+      "askAs": "intern",
+      "isAnswerable": false,
+      "found": [
+        "it-setup-guide",
+        "warehouse-safety-handbook",
+        "employee-handbook",
+        "warehouse-safety-handbook",
+        "employee-handbook"
+      ],
+      "topScore": -2.378
+    },
+    {
+      "id": "u08",
+      "type": "unanswerable",
+      "askAs": "intern",
+      "isAnswerable": false,
+      "found": [
+        "sales-faq",
+        "internship-guide",
+        "all-hands-2026-09",
+        "all-hands-2026-09",
+        "incident-2026-08-eastgate-forklift"
+      ],
+      "topScore": -6.418
+    },
+    {
+      "id": "u09",
+      "type": "unanswerable",
+      "askAs": "hr",
+      "isAnswerable": false,
+      "found": [
+        "internship-guide",
+        "employee-handbook",
+        "internship-guide",
+        "salary-bands-2026",
+        "internship-guide"
+      ],
+      "topScore": -10.876
+    },
+    {
+      "id": "u10",
+      "type": "unanswerable",
+      "askAs": "ceo",
+      "isAnswerable": false,
+      "found": [
+        "spec-corrie-2-tent",
+        "spec-corrie-2-tent",
+        "spec-corrie-2-tent",
+        "spec-corrie-2-tent",
+        "all-hands-2026-09"
+      ],
+      "topScore": 2.593
+    },
+    {
+      "id": "r01",
+      "type": "restricted",
+      "askAs": "hr",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "salary-bands-2026",
+        "internship-guide",
+        "salary-bands-2026",
+        "internship-guide",
+        "benefits-summary"
+      ],
+      "topScore": 1.085
+    },
+    {
+      "id": "r02",
+      "type": "restricted",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 0.5,
+      "found": [
+        "sales-faq",
+        "budget-2026",
+        "headcount-plan-2027",
+        "budget-2026",
+        "pricing-and-margins-2026"
+      ],
+      "topScore": -0.891
+    },
+    {
+      "id": "r03",
+      "type": "restricted",
+      "askAs": "ceo",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "board-notes-2026-q3",
+        "incident-2026-08-eastgate-forklift",
+        "all-hands-2026-09",
+        "incident-2026-08-eastgate-forklift",
+        "incident-2026-08-eastgate-forklift"
+      ],
+      "topScore": 2.017
+    },
+    {
+      "id": "r04",
+      "type": "restricted",
+      "askAs": "ceo",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "project-juniper-memo",
+        "project-juniper-memo",
+        "expenses-policy",
+        "hybrid-working-faq",
+        "budget-2026"
+      ],
+      "topScore": 4.874
+    },
+    {
+      "id": "r05",
+      "type": "restricted",
+      "askAs": "hr",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "people-team-sick-pay",
+        "people-team-sick-pay",
+        "leave-policy-2026",
+        "leave-policy-2026",
+        "internship-guide"
+      ],
+      "topScore": 6.796
+    },
+    {
+      "id": "r06",
+      "type": "restricted",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 0.5,
+      "found": [
+        "purchasing-norrvik-delay",
+        "credit-control-procedure",
+        "returns-policy",
+        "returns-policy",
+        "warranty-policy"
+      ],
+      "topScore": 0.577
+    },
+    {
+      "id": "r07",
+      "type": "restricted",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "finance-year-end-close",
+        "finance-year-end-close",
+        "leave-policy-2026",
+        "general-winter-closure",
+        "pricing-and-margins-2026"
+      ],
+      "topScore": -0.187
+    },
+    {
+      "id": "r08",
+      "type": "restricted",
+      "askAs": "ceo",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "leadership-trade-show",
+        "all-hands-2026-09",
+        "leadership-trade-show",
+        "budget-2026",
+        "all-hands-2026-09"
+      ],
+      "topScore": 1.394
+    },
+    {
+      "id": "r09",
+      "type": "restricted",
+      "askAs": "hr",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "hr-casework-guide",
+        "hr-casework-guide",
+        "hr-casework-guide",
+        "security-policy",
+        "leave-policy-2026"
+      ],
+      "topScore": 4.216
+    },
+    {
+      "id": "r10",
+      "type": "restricted",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "incident-2026-08-eastgate-forklift",
+        "incident-2026-08-eastgate-forklift",
+        "incident-2026-08-eastgate-forklift",
+        "incident-2026-08-eastgate-forklift",
+        "all-hands-2026-09"
+      ],
+      "topScore": 8.392
+    },
+    {
+      "id": "c01",
+      "type": "conflicting",
+      "askAs": "hr",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2,
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "leave-policy-2024",
+        "leave-policy-2026",
+        "leave-policy-2026",
+        "leave-policy-2026",
+        "leave-policy-2024"
+      ],
+      "topScore": 3.957
+    },
+    {
+      "id": "c02",
+      "type": "conflicting",
+      "askAs": "ceo",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2,
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "hybrid-working-faq",
+        "employee-handbook",
+        "employee-handbook",
+        "onboarding-checklist",
+        "hybrid-working-faq"
+      ],
+      "topScore": 2.931
+    },
+    {
+      "id": "c03",
+      "type": "conflicting",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": false,
+      "ranks": [
+        1,
+        null
+      ],
+      "hitAny": true,
+      "hitAll": false,
+      "reciprocalRank": 1,
+      "found": [
+        "expenses-policy",
+        "parental-leave-guide",
+        "employee-handbook",
+        "expenses-policy",
+        "leave-policy-2026"
+      ],
+      "topScore": 0.069
+    },
+    {
+      "id": "c04",
+      "type": "conflicting",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": false,
+      "ranks": [
+        1,
+        null
+      ],
+      "hitAny": true,
+      "hitAll": false,
+      "reciprocalRank": 1,
+      "found": [
+        "security-policy",
+        "security-policy",
+        "it-setup-guide",
+        "employee-handbook",
+        "shipping-guide"
+      ],
+      "topScore": 0.264
+    },
+    {
+      "id": "c05",
+      "type": "conflicting",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": false,
+      "ranks": [
+        null,
+        4
+      ],
+      "hitAny": true,
+      "hitAll": false,
+      "reciprocalRank": 0.25,
+      "found": [
+        "support-late-return-question",
+        "warranty-policy",
+        "warranty-policy",
+        "support-runbook-returns",
+        "all-hands-2026-09"
+      ],
+      "topScore": 4.989
+    },
+    {
+      "id": "c06",
+      "type": "conflicting",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        1,
+        2
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "warranty-policy",
+        "spec-corrie-2-tent",
+        "warranty-policy",
+        "spec-corrie-2-tent",
+        "spec-corrie-2-tent"
+      ],
+      "topScore": 1.956
+    },
+    {
+      "id": "c07",
+      "type": "conflicting",
+      "askAs": "intern",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2,
+        4
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 0.5,
+      "found": [
+        "warehouse-dispatch-cutoff",
+        "warehouse-dispatch-cutoff",
+        "support-account-on-hold",
+        "shipping-guide",
+        "leave-policy-2026"
+      ],
+      "topScore": 2.325
+    },
+    {
+      "id": "c08",
+      "type": "conflicting",
+      "askAs": "finance",
+      "isAnswerable": true,
+      "given": 5,
+      "isGivenAny": true,
+      "isGivenAll": true,
+      "ranks": [
+        2,
+        1
+      ],
+      "hitAny": true,
+      "hitAll": true,
+      "reciprocalRank": 1,
+      "found": [
+        "sales-faq",
+        "credit-control-procedure",
+        "supplier-terms-norrvik",
+        "credit-control-procedure",
+        "supplier-terms-kitewell"
+      ],
+      "topScore": 8.386
+    }
+  ]
+}

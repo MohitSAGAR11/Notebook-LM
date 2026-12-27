@@ -1,0 +1,32 @@
+/* ── Sources ────────────────────────────────────────────────────── */
+
+.pg-source__changes {
+  color: var(--ink-soft);
+  font-size: var(--small);
+  line-height: 1.5;
+}
+.pg-confirm {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  border-radius: var(--r-m);
+  background: var(--plate-strong);
+  font-size: var(--small);
+  line-height: 1.5;
+}
+.pg-disclosure {
+  border-top: 1px solid var(--line);
+}
+.pg-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  font-size: var(--title);
+  font-weight: 600;
+}
+.pg-disclosure[open] {
+  padding-bottom: 28px;
+}

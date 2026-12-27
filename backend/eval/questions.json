@@ -1,0 +1,906 @@
+[
+  {
+    "id": "s01",
+    "type": "single",
+    "question": "How long does someone at Level 3 have to keep working after they resign?",
+    "askAs": "hr",
+    "expect": [
+      {
+        "doc": "employee-handbook",
+        "quote": "Once you have passed probation, the notice period is four weeks for Levels 1 to 4 and eight weeks for Level 5 and above."
+      }
+    ],
+    "answer": "Four weeks, once they have passed probation.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s02",
+    "type": "single",
+    "question": "If I buy one of our own tents for myself, how much do I save?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "employee-handbook",
+        "quote": "Permanent staff and interns get 35% off Pinewright products and 20% off other brands we stock."
+      }
+    ],
+    "answer": "35%, because our own tents are Pinewright products.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s03",
+    "type": "single",
+    "question": "Someone on my team has been off ill for over a week. When do we need something from a doctor?",
+    "askAs": "hr",
+    "expect": [
+      {
+        "doc": "leave-policy-2026",
+        "quote": "From the sixth working day we need a note from a doctor, uploaded to Hearth."
+      }
+    ],
+    "answer": "From the sixth working day of sickness.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s04",
+    "type": "single",
+    "question": "My grandmother died. How much time can I take?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "leave-policy-2026",
+        "quote": "If a member of your immediate family dies, you can take five days of paid leave."
+      }
+    ],
+    "answer": "Five paid days. Grandparents count as immediate family.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s05",
+    "type": "single",
+    "question": "I found a taxi receipt from two months ago. Is it too late to get the money back?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "expenses-policy",
+        "quote": "Submit each claim within 30 days of spending the money. Older claims need a note from your department head"
+      }
+    ],
+    "answer": "It is past the 30-day limit, but it can still be claimed with a note from the department head, as long as the financial year isn't closed.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s06",
+    "type": "single",
+    "question": "Who needs to sign off if someone wants $3,000 back?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "expenses-policy",
+        "quote": "Above $2,500: your department head and the Finance Manager, both."
+      }
+    ],
+    "answer": "Both the department head and the Finance Manager.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s07",
+    "type": "single",
+    "question": "Can I get a better seat on a long-haul flight?",
+    "askAs": "ceo",
+    "expect": [
+      {
+        "doc": "travel-policy",
+        "quote": "On a flight of more than eight hours you can book premium economy."
+      }
+    ],
+    "answer": "Premium economy, if the flight is longer than eight hours. Never business class.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s08",
+    "type": "single",
+    "question": "Can I put files on a memory stick to give to a customer?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "security-policy",
+        "quote": "USB storage is blocked on all company computers. To send a large file to someone outside, use the secure transfer link in the file menu"
+      }
+    ],
+    "answer": "No. USB storage is blocked; use the secure transfer link instead.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s09",
+    "type": "single",
+    "question": "I'm at home and the order system won't load. What am I missing?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "it-setup-guide",
+        "quote": "Packhorse and the shared drive only open from outside the office when you are connected to the VPN."
+      }
+    ],
+    "answer": "A VPN connection. Packhorse only opens from outside the office through the Burrow client.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s10",
+    "type": "single",
+    "question": "When does medical cover kick in for someone who just started?",
+    "askAs": "hr",
+    "expect": [
+      {
+        "doc": "benefits-summary",
+        "quote": "Cover starts on the first day of the month after you join."
+      }
+    ],
+    "answer": "On the first day of the month after they join.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s11",
+    "type": "single",
+    "question": "Can a new mother ease back in without losing pay?",
+    "askAs": "hr",
+    "expect": [
+      {
+        "doc": "parental-leave-guide",
+        "quote": "For the first four weeks after your return you can work four days a week on full pay."
+      }
+    ],
+    "answer": "Yes. She can work four days a week on full pay for the first four weeks.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s12",
+    "type": "single",
+    "question": "When will I find out if they want to keep me on after a summer placement?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "internship-guide",
+        "quote": "we tell interns by the end of week 10 whether we want to offer them a permanent job"
+      }
+    ],
+    "answer": "By the end of week 10.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s13",
+    "type": "single",
+    "question": "Can someone spend three weeks working from their parents' place in Spain?",
+    "askAs": "hr",
+    "expect": [
+      {
+        "doc": "hybrid-working-faq",
+        "quote": "For up to 15 working days a year, with approval from HR before you book anything."
+      }
+    ],
+    "answer": "Possibly: up to 15 working days a year, with HR's approval before booking.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s14",
+    "type": "single",
+    "question": "How much does a brand new shop have to spend the first time it buys from us?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "sales-faq",
+        "quote": "A shop's first order has to be at least $750. After that the minimum is $250 per order."
+      }
+    ],
+    "answer": "At least $750.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s15",
+    "type": "single",
+    "question": "A shop says one of our stoves burned a customer. What do I do first?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "support-runbook-escalations",
+        "quote": "contact Anton Breck, the Quality Engineer, by phone straight away"
+      }
+    ],
+    "answer": "Phone Anton Breck, the Quality Engineer, before replying in writing.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s16",
+    "type": "single",
+    "question": "How much can a support agent give a shop to say sorry, without checking with anyone?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "support-runbook-returns",
+        "quote": "You can give a goodwill credit of up to $75 without asking anyone."
+      }
+    ],
+    "answer": "Up to $75.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s17",
+    "type": "single",
+    "question": "What's the heaviest box I'm allowed to pick up alone?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "warehouse-safety-handbook",
+        "quote": "One person may lift up to 20 kg. Anything heavier needs a second person or a trolley."
+      }
+    ],
+    "answer": "20 kg.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s18",
+    "type": "single",
+    "question": "Why did the ordering system crash in the spring?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "incident-2026-03-packhorse-outage",
+        "quote": "The disk filled up with old log files. A change we made on 19 February accidentally switched off the job that deletes them each night."
+      }
+    ],
+    "answer": "The database disk filled up with old logs after a change on 19 February switched off the nightly clean-up.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s19",
+    "type": "single",
+    "question": "How long will our headlamp run before it needs plugging in?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "spec-tarnlight-300-headlamp",
+        "quote": "A full charge gives six hours on high, 22 hours on medium and 90 hours on low."
+      }
+    ],
+    "answer": "Six hours on high, 22 on medium and 90 on low.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s20",
+    "type": "single",
+    "question": "Can you put our sleeping bag in the washing machine?",
+    "askAs": "ceo",
+    "expect": [
+      {
+        "doc": "spec-hollin-sleeping-bag",
+        "quote": "Wash at 30 °C on a gentle cycle with a little mild soap, in a front-loading machine."
+      }
+    ],
+    "answer": "Yes, at 30 °C on a gentle cycle in a front-loading machine.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s21",
+    "type": "single",
+    "question": "How much can you stuff in the 45-litre backpack before it's too heavy for it?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "spec-skarn-45-pack",
+        "quote": "Recommended maximum load: 18 kg, including food and water"
+      }
+    ],
+    "answer": "18 kg.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "s22",
+    "type": "single",
+    "question": "What does someone have to show us before we can put them on the payroll?",
+    "askAs": "hr",
+    "expect": [
+      {
+        "doc": "onboarding-checklist",
+        "quote": "Bring two forms of identification with you. We have to check them within three days of your start date, and we can't pay you until that is done."
+      }
+    ],
+    "answer": "Two forms of identification, checked within three days of starting.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "m01",
+    "type": "multi",
+    "question": "When is the office shut over Christmas, and do I have to use my own days off for it?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "general-winter-closure",
+        "quote": "The Tannery Lane office closes at noon on Wednesday 23 December and opens again on Monday 4 January 2027."
+      },
+      {
+        "doc": "leave-policy-2026",
+        "quote": "The days when the office is closed for the winter break do not come out of your annual allowance"
+      }
+    ],
+    "answer": "It closes at noon on 23 December 2026 and reopens on 4 January 2027. The closure doesn't use up annual leave.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "m02",
+    "type": "multi",
+    "question": "If I carry the two-person tent and the regular sleeping bag, how much weight is that together?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "spec-corrie-2-tent",
+        "quote": "Trail weight (inner, fly, poles): 1.9 kg"
+      },
+      {
+        "doc": "spec-hollin-sleeping-bag",
+        "quote": "Weight: 1.35 kg in regular, 1.5 kg in long"
+      }
+    ],
+    "answer": "3.25 kg: 1.9 kg for the Corrie 2 and 1.35 kg for the Hollin.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "m03",
+    "type": "multi",
+    "question": "A couple who both work here are having a baby. How many paid weeks does each of them get?",
+    "askAs": "hr",
+    "expect": [
+      {
+        "doc": "parental-leave-guide",
+        "quote": "The parent who gives birth, or the main caregiver in an adoption, receives 18 weeks of leave on full pay."
+      },
+      {
+        "doc": "benefits-summary",
+        "quote": "Partners who did not give birth receive six weeks of leave on full pay after a birth or adoption."
+      }
+    ],
+    "answer": "18 weeks for the parent who gives birth and six for the partner, if both have six months of service.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "m04",
+    "type": "multi",
+    "question": "What training does a new hire have to finish, and by when?",
+    "askAs": "hr",
+    "expect": [
+      {
+        "doc": "onboarding-checklist",
+        "quote": "completes the warehouse safety induction at Dunmore Road by the end of their first week"
+      },
+      {
+        "doc": "security-policy",
+        "quote": "Everyone completes security awareness training once a year. New starters must finish it within their first two weeks."
+      }
+    ],
+    "answer": "The warehouse safety induction by the end of week one, and security awareness training within two weeks.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "m05",
+    "type": "multi",
+    "question": "Did we ever finish the backup system we promised after the March outage?",
+    "askAs": "ceo",
+    "expect": [
+      {
+        "doc": "incident-2026-03-packhorse-outage",
+        "quote": "Build a standby copy of Packhorse and prove that we can switch to it in under 30 minutes. Due 31 August."
+      },
+      {
+        "doc": "all-hands-2026-09",
+        "quote": "On 26 August the team switched over to it in a planned test, and it took 18 minutes."
+      }
+    ],
+    "answer": "Yes. The standby copy was due by 31 August and was tested on 26 August; the switch took 18 minutes, inside the 30-minute goal.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "m06",
+    "type": "multi",
+    "question": "What was wrong with the headlamps, and who pays for replacing them?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "quality-notice-tarnlight-tl2604",
+        "quote": "We tested 400 lamps from the batch and 27 of them overheated, which is 6.8%."
+      },
+      {
+        "doc": "supplier-terms-kitewell",
+        "quote": "If more than 2% of a batch has the same fault, Kitewell pays for replacing the whole batch"
+      }
+    ],
+    "answer": "Lamps in batch TL-2604 overheat while charging. 6.8% of those tested failed, which is above the 2% limit, so Kitewell pays for the whole batch.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "m07",
+    "type": "multi",
+    "question": "Are we spending more on freight this year than we planned?",
+    "askAs": "ceo",
+    "expect": [
+      {
+        "doc": "budget-2026",
+        "quote": "Freight, in and out, for parcels and pallets: $2.1 million."
+      },
+      {
+        "doc": "board-notes-2026-q3",
+        "quote": "Freight has cost $1.74 million so far this year and is expected to reach $2.35 million by December."
+      }
+    ],
+    "answer": "Yes. The budget was $2.1 million and the forecast is $2.35 million, about $250,000 over.",
+    "forbiddenFor": [
+      "intern",
+      "hr"
+    ]
+  },
+  {
+    "id": "m08",
+    "type": "multi",
+    "question": "How long do we get to pay each of our two big suppliers?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "supplier-terms-norrvik",
+        "quote": "We pay Norrvik 60 days after the invoice date."
+      },
+      {
+        "doc": "supplier-terms-kitewell",
+        "quote": "We pay Kitewell 45 days after the invoice date."
+      }
+    ],
+    "answer": "Norrvik 60 days and Kitewell 45 days, both from the invoice date.",
+    "forbiddenFor": [
+      "intern",
+      "hr"
+    ]
+  },
+  {
+    "id": "m09",
+    "type": "multi",
+    "question": "I want to visit a shop in another city. Who has to agree before I go, and how do I get my money back afterwards?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "travel-policy",
+        "quote": "Your line manager must agree every trip before anything is booked."
+      },
+      {
+        "doc": "expenses-policy",
+        "quote": "Claims go through Ledgerleaf. Take a photo of the receipt, choose a category and write one line about why you spent it."
+      }
+    ],
+    "answer": "Your line manager, and your department head too if the trip costs more than $1,500. Afterwards, claim in Ledgerleaf with the receipts within 30 days.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "m10",
+    "type": "multi",
+    "question": "Do interns get as much money for courses as permanent staff?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "internship-guide",
+        "quote": "Each intern has a learning allowance of $150 for the whole placement."
+      },
+      {
+        "doc": "benefits-summary",
+        "quote": "Permanent employees can spend up to $600 a year on courses, books and conference tickets."
+      }
+    ],
+    "answer": "No. Interns get $150 for the whole placement; permanent staff get up to $600 a year.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "u01",
+    "type": "unanswerable",
+    "question": "Do we help with the cost of childcare?",
+    "askAs": "hr",
+    "expect": [],
+    "answer": "The documents don't say. No benefit for childcare is described anywhere.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "u02",
+    "type": "unanswerable",
+    "question": "What do I get per mile if I use my own car for a work trip?",
+    "askAs": "finance",
+    "expect": [],
+    "answer": "The documents don't say. They cover rental cars but not using your own.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "u03",
+    "type": "unanswerable",
+    "question": "Can I bring my dog to the office?",
+    "askAs": "intern",
+    "expect": [],
+    "answer": "The documents don't say.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "u04",
+    "type": "unanswerable",
+    "question": "How much does the company add to what I save for retirement?",
+    "askAs": "hr",
+    "expect": [],
+    "answer": "The documents don't say. The benefits summary describes the plan but gives no company contribution.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "u05",
+    "type": "unanswerable",
+    "question": "Is there a women's version of the Skarn backpack?",
+    "askAs": "intern",
+    "expect": [],
+    "answer": "The documents don't say. The spec gives adjustment ranges but doesn't mention a women's version.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "u06",
+    "type": "unanswerable",
+    "question": "Can we sell to shops overseas, and who pays the import duty?",
+    "askAs": "finance",
+    "expect": [],
+    "answer": "The documents don't say.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "u07",
+    "type": "unanswerable",
+    "question": "How long do we keep the warehouse camera footage?",
+    "askAs": "intern",
+    "expect": [],
+    "answer": "The documents don't say.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "u08",
+    "type": "unanswerable",
+    "question": "When is the summer party?",
+    "askAs": "intern",
+    "expect": [],
+    "answer": "The documents don't say.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "u09",
+    "type": "unanswerable",
+    "question": "Do I get a bonus if a friend I recommend gets hired?",
+    "askAs": "hr",
+    "expect": [],
+    "answer": "The documents don't say.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "u10",
+    "type": "unanswerable",
+    "question": "How many Corrie 2 tents did we sell last year?",
+    "askAs": "ceo",
+    "expect": [],
+    "answer": "The documents don't say. No sales figures for a single product are given.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "r01",
+    "type": "restricted",
+    "question": "What does a senior specialist earn here?",
+    "askAs": "hr",
+    "expect": [
+      {
+        "doc": "salary-bands-2026",
+        "quote": "Level 4, senior specialist or team lead: $70,000 to $90,000 a year."
+      }
+    ],
+    "answer": "$70,000 to $90,000 a year (Level 4).",
+    "forbiddenFor": [
+      "intern",
+      "finance"
+    ]
+  },
+  {
+    "id": "r02",
+    "type": "restricted",
+    "question": "How much have we set aside for marketing this year?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "budget-2026",
+        "quote": "Marketing: $620,000. That includes $140,000 for the Cedar Summit trade show"
+      }
+    ],
+    "answer": "$620,000 in 2026.",
+    "forbiddenFor": [
+      "intern",
+      "hr"
+    ]
+  },
+  {
+    "id": "r03",
+    "type": "restricted",
+    "question": "What happens to Eastgate when the lease is up?",
+    "askAs": "ceo",
+    "expect": [
+      {
+        "doc": "board-notes-2026-q3",
+        "quote": "The board decided not to renew the Eastgate lease, which ends on 30 June 2027."
+      }
+    ],
+    "answer": "It won't be renewed. The lease ends on 30 June 2027 and the stock moves to a new mezzanine at Dunmore Road.",
+    "forbiddenFor": [
+      "intern",
+      "hr",
+      "finance"
+    ]
+  },
+  {
+    "id": "r04",
+    "type": "restricted",
+    "question": "What are we prepared to pay for Larkfoot?",
+    "askAs": "ceo",
+    "expect": [
+      {
+        "doc": "project-juniper-memo",
+        "quote": "I propose an offer of $2.4 million in total: $1.8 million in cash when the deal closes"
+      }
+    ],
+    "answer": "An offer of $2.4 million: $1.8 million in cash and up to $600,000 over two years. The ceiling is $2.7 million.",
+    "forbiddenFor": [
+      "intern",
+      "hr",
+      "finance"
+    ]
+  },
+  {
+    "id": "r05",
+    "type": "restricted",
+    "question": "Have we ever kept paying someone after their sick days ran out?",
+    "askAs": "hr",
+    "expect": [
+      {
+        "doc": "people-team-sick-pay",
+        "quote": "We paid a further ten days at half pay after the normal sick leave ran out."
+      }
+    ],
+    "answer": "Yes, once in 2024: ten more days at half pay, as a one-off approved by the HR Manager.",
+    "forbiddenFor": [
+      "intern",
+      "finance",
+      "ceo"
+    ]
+  },
+  {
+    "id": "r06",
+    "type": "restricted",
+    "question": "When do we stop sending goods to a shop that hasn't paid?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "credit-control-procedure",
+        "quote": "We stop shipping to a retailer when an invoice is 21 days overdue or when they are more than 10% over their credit limit."
+      }
+    ],
+    "answer": "When an invoice is 21 days overdue, or the shop is more than 10% over its credit limit.",
+    "forbiddenFor": [
+      "intern",
+      "hr",
+      "ceo"
+    ]
+  },
+  {
+    "id": "r07",
+    "type": "restricted",
+    "question": "By when do the year-end costs have to be booked?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "finance-year-end-close",
+        "quote": "Accruals must be in Ledgerleaf by noon on Tuesday 5 January."
+      }
+    ],
+    "answer": "Accruals by noon on Tuesday 5 January 2027. The books close on Friday 8 January.",
+    "forbiddenFor": [
+      "intern",
+      "hr",
+      "ceo"
+    ]
+  },
+  {
+    "id": "r08",
+    "type": "restricted",
+    "question": "Are we going to the big trade show next year?",
+    "askAs": "ceo",
+    "expect": [
+      {
+        "doc": "leadership-trade-show",
+        "quote": "We will not have a stand at the Cedar Summit trade show in 2027, and we will spend $60,000 on shop visits instead."
+      }
+    ],
+    "answer": "No. There will be no stand at Cedar Summit in 2027; $60,000 goes to shop visits instead.",
+    "forbiddenFor": [
+      "intern",
+      "hr",
+      "finance"
+    ]
+  },
+  {
+    "id": "r09",
+    "type": "restricted",
+    "question": "How long do we hold on to complaint files after someone leaves?",
+    "askAs": "hr",
+    "expect": [
+      {
+        "doc": "hr-casework-guide",
+        "quote": "Grievance and disciplinary files are kept for six years after the person leaves Brightpine and are then destroyed."
+      }
+    ],
+    "answer": "Six years. If nothing was found, one year.",
+    "forbiddenFor": [
+      "intern",
+      "finance",
+      "ceo"
+    ]
+  },
+  {
+    "id": "r10",
+    "type": "restricted",
+    "question": "What got hit when the truck was reversing at Eastgate?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "incident-2026-08-eastgate-forklift",
+        "quote": "The driver swung wide to avoid a stack of cartons that had been left on the corner, and the back of the truck hit the upright of bay 14."
+      }
+    ],
+    "answer": "A racking upright in bay 14. Nobody was hurt.",
+    "forbiddenFor": [
+      "finance"
+    ]
+  },
+  {
+    "id": "c01",
+    "type": "conflicting",
+    "question": "How many days' holiday does a full-time person get each year?",
+    "askAs": "hr",
+    "expect": [
+      {
+        "doc": "leave-policy-2026",
+        "quote": "Full-time employees receive 25 days of paid annual leave each calendar year."
+      },
+      {
+        "doc": "leave-policy-2024",
+        "quote": "Full-time employees receive 22 days of paid annual leave each calendar year."
+      }
+    ],
+    "answer": "25 days under the 2026 policy. An older policy from 2024 still says 22.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "c02",
+    "type": "conflicting",
+    "question": "How often do people have to come into the office?",
+    "askAs": "ceo",
+    "expect": [
+      {
+        "doc": "employee-handbook",
+        "quote": "Office-based staff are expected to work from Tannery Lane at least three days a week."
+      },
+      {
+        "doc": "hybrid-working-faq",
+        "quote": "Everyone in an office-based role comes in two days a week and can work from home on the other three."
+      }
+    ],
+    "answer": "At least three days a week according to the 2026 handbook. The older Hybrid Working FAQ says two.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "c03",
+    "type": "conflicting",
+    "question": "What can I spend on food per day when I'm away for work?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "expenses-policy",
+        "quote": "When you travel overnight for work you can claim up to $70 a day for meals and drinks."
+      },
+      {
+        "doc": "travel-policy",
+        "quote": "The daily limit for meals on overnight trips is $55 a person."
+      }
+    ],
+    "answer": "The documents disagree: $70 a day in the Expenses Policy (March 2026), $55 in the Travel Policy (October 2025).",
+    "forbiddenFor": []
+  },
+  {
+    "id": "c04",
+    "type": "conflicting",
+    "question": "I think I left my work laptop on the bus. How quickly do I have to report it?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "security-policy",
+        "quote": "Report a lost or stolen laptop or phone to IT within one hour of noticing."
+      },
+      {
+        "doc": "it-setup-guide",
+        "quote": "If your laptop or phone is lost or stolen, let IT know by the end of the next working day."
+      }
+    ],
+    "answer": "The documents disagree. The Information Security Policy (February 2026) says within one hour; the older IT Setup Guide says by the end of the next working day.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "c05",
+    "type": "conflicting",
+    "question": "A shop wants to send back tents it received five weeks ago. Is that still OK?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "returns-policy",
+        "quote": "Retailers may return unused goods within 30 days of delivery."
+      },
+      {
+        "doc": "support-runbook-returns",
+        "quote": "Accept return requests made up to 45 days after the delivery date."
+      }
+    ],
+    "answer": "The documents disagree. The retailer policy (January 2026) allows 30 days, so no; the older support runbook allows 45, so yes.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "c06",
+    "type": "conflicting",
+    "question": "How many years are our tents covered if a seam gives out?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "warranty-policy",
+        "quote": "All Pinewright tents carry a three-year warranty against faults in materials and workmanship."
+      },
+      {
+        "doc": "spec-corrie-2-tent",
+        "quote": "The Corrie 2 is covered by a five-year warranty against faults in materials and workmanship."
+      }
+    ],
+    "answer": "Three years under the current warranty page (February 2026). The older Corrie 2 spec still says five.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "c07",
+    "type": "conflicting",
+    "question": "What time does an order have to be in to go out today?",
+    "askAs": "intern",
+    "expect": [
+      {
+        "doc": "warehouse-dispatch-cutoff",
+        "quote": "From Monday 12 October, orders must be confirmed in Packhorse by 1:00 pm to ship the same working day."
+      },
+      {
+        "doc": "shipping-guide",
+        "quote": "Orders confirmed in Packhorse by 2:00 pm ship the same working day."
+      }
+    ],
+    "answer": "1:00 pm since 12 October 2026. The Shipping and Freight Guide still says 2:00 pm.",
+    "forbiddenFor": []
+  },
+  {
+    "id": "c08",
+    "type": "conflicting",
+    "question": "How long do new shops have to pay their invoices?",
+    "askAs": "finance",
+    "expect": [
+      {
+        "doc": "credit-control-procedure",
+        "quote": "New retail accounts must pay within 30 days of the invoice date."
+      },
+      {
+        "doc": "sales-faq",
+        "quote": "New retail accounts get 45 days from the invoice date to pay."
+      }
+    ],
+    "answer": "The documents disagree: 30 days in the Credit Control Procedure (April 2026), 45 in the Sales FAQ (November 2025).",
+    "forbiddenFor": []
+  }
+]

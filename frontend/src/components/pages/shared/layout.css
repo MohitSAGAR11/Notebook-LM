@@ -1,0 +1,137 @@
+/* Conflicts, Quality, Actions, Gaps and Sources. Built from the tokens and the
+   .display, .lede, .btn, .row, .alert and .meter classes. Layouts follow the
+   width of the page area, not the window, so the shell can place it anywhere. */
+
+.pg {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+  padding-bottom: 80px;
+}
+.pg-head {
+  display: grid;
+  gap: 24px;
+}
+/* Focus lands on headings after navigation; they aren't controls, so no ring. */
+.pg h1:focus,
+.pg h2:focus {
+  outline: none;
+}
+.pg-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding-top: 24px;
+}
+.pg-h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.pg-note {
+  max-width: 44em;
+  color: var(--muted);
+  font-size: var(--small);
+  line-height: 1.5;
+}
+.pg-note strong {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.pg-count {
+  color: var(--ink-soft);
+}
+.pg-link {
+  color: var(--orange);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pg-break {
+  overflow-wrap: anywhere;
+}
+.pg-list,
+.pg-cites {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pg-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.pg-empty,
+.pg-loading {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 24px 16px;
+  border-radius: var(--r-l);
+  background: var(--plate);
+}
+.pg-loading .meter {
+  width: 100%;
+}
+.pg-banner {
+  padding: 14px 16px;
+  border-radius: var(--r-m);
+  background: var(--plate-strong);
+  color: var(--ink-soft);
+  font-size: var(--small);
+  line-height: 1.5;
+}
+.pg-banner strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pg-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pg-tag {
+  padding: 4px 10px;
+  border-radius: var(--r-s);
+  background: var(--plate-strong);
+  color: var(--ink-soft);
+  font-size: var(--tiny);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.pg-tag--lime {
+  background: var(--lime);
+  color: var(--lime-ink);
+}
+.pg-tag--orange {
+  background: rgba(244, 108, 56, 0.16);
+  color: var(--orange-hover);
+}
+.pg-tag--alarm {
+  background: var(--alarm-plate);
+  color: var(--alarm);
+}
+
+.pg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+/* Labels here say what will happen, so they may need two lines on a phone. */
+.pg-btn {
+  padding-block: 10px;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+}
+.pg-btn.btn--small {
+  min-height: 36px;
+  padding-block: 6px;
+}
+.pg-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pg-btn[aria-disabled="true"]:active {
+  transform: none;
+}

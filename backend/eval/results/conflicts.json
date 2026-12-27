@@ -1,0 +1,295 @@
+{
+  "version": "v2",
+  "kind": "conflicts",
+  "label": "Contradiction scan, local stage only: similar passages found in SQL, then a small contradiction model (nli-deberta-v3-xsmall). No LLM confirmed or refuted anything, so every finding is a candidate. Precision counts only the contradictions planted in the invented demo company as real. The rule was changed once after a first run on this same company, which found 5 of 11 at 21% precision. Its limits were chosen on separate sentence pairs, but leaving out date stamps and speaker names was prompted by that run's false alarms, so these are not results on unseen documents.",
+  "createdAt": "2026-12-27T00:31:46.278Z",
+  "gitSha": "080883a",
+  "metrics": {
+    "recall": 0.6364,
+    "precision": 0.175,
+    "planted": 11,
+    "plantedFound": 7,
+    "reported": 40,
+    "nearMisses": 11,
+    "nearMissesReported": 2,
+    "pairsCompared": 329,
+    "stage": "candidate"
+  },
+  "perQuestion": [
+    {
+      "id": "annual-leave-days",
+      "isFound": true
+    },
+    {
+      "id": "leave-carry-over",
+      "isFound": true
+    },
+    {
+      "id": "office-days",
+      "isFound": false
+    },
+    {
+      "id": "travel-meals",
+      "isFound": false
+    },
+    {
+      "id": "lost-device",
+      "isFound": false
+    },
+    {
+      "id": "return-window",
+      "isFound": true
+    },
+    {
+      "id": "restocking-fee",
+      "isFound": true
+    },
+    {
+      "id": "tent-warranty",
+      "isFound": false
+    },
+    {
+      "id": "dispatch-cut-off",
+      "isFound": true
+    },
+    {
+      "id": "new-account-terms",
+      "isFound": true
+    },
+    {
+      "id": "norrvik-lead-time",
+      "isFound": true
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9985,
+        "a": "supplier-terms-norrvik: Summary of the agreement signed 2 February 2026.",
+        "b": "supplier-terms-kitewell: Summary of the agreement dated 15 December 2025."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9971,
+        "a": "spec-hollin-sleeping-bag: The shell is 20-denier recycled nylon with a light water-repellent finish.",
+        "b": "spec-corrie-2-tent: The flysheet is 40-denier recycled nylon with a silicone coating and a hydrostatic head of 3,000 mm."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9932,
+        "a": "support-runbook-returns: Tell the retailer about the restocking fee before you issue the number.",
+        "b": "returns-policy: If we sent the wrong item, the wrong quantity or something faulty, we pay for the return and there is no fee."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9914,
+        "a": "spec-skarn-45-pack: Wholesale price $92, suggested retail price $165",
+        "b": "spec-hollin-sleeping-bag: Wholesale price $74, suggested retail price $139"
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9911,
+        "a": "spec-skarn-45-pack: The body is 210-denier recycled nylon, with 420-denier panels on the base.",
+        "b": "spec-corrie-2-tent: The flysheet is 40-denier recycled nylon with a silicone coating and a hydrostatic head of 3,000 mm."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9882,
+        "a": "budget-2026: Finance team and leadership group.",
+        "b": "credit-control-procedure: Finance team only."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.987,
+        "a": "pricing-and-margins-2026: Sales, finance and leadership.",
+        "b": "headcount-plan-2027: HR, finance and leadership."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.986,
+        "a": "general-winter-closure: The Tannery Lane office closes at noon on Wednesday 23 December and opens again on Monday 4 January 2027.",
+        "b": "finance-year-end-close: The books for December close on Friday 8 January."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9841,
+        "a": "employee-handbook: This handbook applies to everyone employed by Brightpine Supply Co. from 5 January 2026.",
+        "b": "returns-policy: It applies to orders placed with Brightpine Supply Co. from 20 January 2026."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.984,
+        "a": "leave-policy-2024: Issued January 2024 by the HR team.",
+        "b": "leave-policy-2026: HR announces the exact dates each year in #general by the end of November."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9827,
+        "a": "spec-skarn-45-pack: The body is 210-denier recycled nylon, with 420-denier panels on the base.",
+        "b": "spec-hollin-sleeping-bag: The shell is 20-denier recycled nylon with a light water-repellent finish."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9771,
+        "a": "returns-policy: If a shop's customer has a problem with a Pinewright product, that is a warranty claim and not a return.",
+        "b": "warranty-policy: The customer goes back to the shop with proof of purchase."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9759,
+        "a": "headcount-plan-2027: Until then, please answer questions with \"the plan is being finished\".",
+        "b": "all-hands-2026-09: Cora said the plan isn't finished."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.968,
+        "a": "budget-2026: The plan is revenue of $41.5 million, up 7% on 2025, with a gross margin of 33%.",
+        "b": "board-notes-2026-q3: Revenue was $11.4 million against a budget of $10.9 million."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9667,
+        "a": "all-hands-2026-09: Tobias said that Eastgate has now been open for a year.",
+        "b": "board-notes-2026-q3: The board decided not to renew the Eastgate lease, which ends on 30 June 2027."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9509,
+        "a": "incident-2026-03-packhorse-outage: On Wednesday 11 March, Packhorse was unavailable from 08:50 to 14:20, five and a half hours in total.",
+        "b": "all-hands-2026-09: The standby copy of Packhorse was finished in August."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9403,
+        "a": "warehouse-safety-handbook: First aid kits are at docks 1 and 4 at Dunmore Road and next to the office at Eastgate.",
+        "b": "employee-handbook: First aiders are listed by the kitchen at Tannery Lane and at the shift desk in each warehouse."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9239,
+        "a": "returns-policy: Retailers may return unused goods within 30 days of delivery.",
+        "b": "shipping-guide: Retailers must report goods damaged in transit within five working days of delivery."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9154,
+        "a": "parental-leave-guide: The parent who gives birth, or the main caregiver in an adoption, receives 18 weeks of leave on full pay.",
+        "b": "leave-policy-2026: If a member of your immediate family dies, you can take five days of paid leave."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.9037,
+        "a": "sales-faq: Shops can pay by bank transfer or card.",
+        "b": "credit-control-procedure: The shop must pay for new orders in advance while it lasts."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.8752,
+        "a": "sales-faq: Send the request to finance.",
+        "b": "credit-control-procedure: 14 days after: a phone call from finance."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.8518,
+        "a": "support-runbook-returns: Sleeping bags are the one people forget.",
+        "b": "returns-policy: Opened sleeping bags, for hygiene reasons."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.7853,
+        "a": "all-hands-2026-09: Anton confirmed that the Tarnlight batch with the charging fault has been dealt with. 531 of the 540 lamps that went to shops have come back or been destroyed.",
+        "b": "quality-notice-tarnlight-tl2604: We now charge-test 50 lamps from every new batch before it goes on sale."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.7515,
+        "a": "support-runbook-escalations: A retailer threatening to leave: their sales contact, on the same day.",
+        "b": "incident-2026-03-packhorse-outage: Support told the shops with urgent orders before those shops called us."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.7206,
+        "a": "incident-2026-03-packhorse-outage: On Wednesday 11 March, Packhorse was unavailable from 08:50 to 14:20, five and a half hours in total.",
+        "b": "shipping-guide: Orders confirmed in Packhorse by 2:00 pm ship the same working day."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.7152,
+        "a": "support-account-on-hold: Packhorse says the account is on hold and there are two orders waiting.",
+        "b": "support-runbook-returns: Check three things: the delivery date, whether any lines are marked \"final\", and whether the account is on hold."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.7145,
+        "a": "spec-hollin-sleeping-bag: A synthetic three-season bag for people who camp in damp places and don't want to baby their gear.",
+        "b": "spec-corrie-2-tent: A two-person, three-season tent for people who walk to where they camp and would rather not feel every gust of wind."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.7125,
+        "a": "support-runbook-returns: Accept return requests made up to 45 days after the delivery date.",
+        "b": "returns-policy: We can send the right item straight away if it is in stock, without waiting for the return to arrive."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.701,
+        "a": "parental-leave-guide: Tell HR at least ten weeks before you want your leave to start, using the parental leave form in Hearth.",
+        "b": "benefits-summary: Six months of service is needed, as with the leave in the Parental Leave Guide."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.6555,
+        "a": "quality-notice-tarnlight-tl2604: Nobody should bring a returned TL-2604 lamp into the office.",
+        "b": "spec-tarnlight-300-headlamp: For those, customers need a specialist lamp."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.6243,
+        "a": "purchasing-norrvik-delay: For us it means that the second spring order for the Corrie has to be placed by 4 December.",
+        "b": "pricing-and-margins-2026: Shops that place their spring order by 31 October get 4% off, and for the autumn order the date is 30 April."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.6072,
+        "a": "leave-policy-2026: You have ten days of fully paid sick leave in any rolling 12 months.",
+        "b": "people-team-sick-pay: We paid a further ten days at half pay after the normal sick leave ran out."
+      }
+    },
+    {
+      "falseAlarm": {
+        "contradiction": 0.6013,
+        "a": "performance-improvement-guide: If there are no notes, we'll ask you to begin there.",
+        "b": "employee-handbook: Write your own notes first; two or three paragraphs in Hearth is enough."
+      }
+    }
+  ]
+}

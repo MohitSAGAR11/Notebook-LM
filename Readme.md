@@ -1,126 +1,119 @@
-# 📓 NotebookLM Clone — RAG Application
+# Notebook-LLM: ask your company
 
-> Upload a document and ask it questions. Answers come only from that document, and every answer lists the passages it used, so you can open one and check.
+> It answers questions from your company's Google Drive and Slack, shows the passage behind every answer, and never shows you a document you can't open. A test on every commit checks that.
 
-🔗 **Live Demo:** [rag-notebook-lm.netlify.app](https://rag-notebook-lm.netlify.app/)
+**Live demo:** [rag-notebook-lm.netlify.app](https://rag-notebook-lm.netlify.app/) (no sign-up: look around an invented company as its intern, HR manager, finance lead or CEO)
 
-<p align="center">
-  <a href="https://cdn.jsdelivr.net/gh/MohitSAGAR11/Notebook-LM@9e6674b0091c50fd2a4fff87b14d208d93cfae5e/docs/demo.mp4">
-    <img src="docs/demo.jpg" alt="Notebook LM: 20-second demo video, click to play" width="760">
-  </a>
-  <br>
-  <sub>▶ 20-second demo (click the image to play) · file: <a href="docs/demo.mp4"><code>docs/demo.mp4</code></a></sub>
-</p>
+![The question "What are the salary bands?" asked by two people. The HR manager gets the salary bands document. The intern gets the benefits summary and the handbook, and no sign that the other document exists.](docs/view-as.png)
 
-In the video, the app is asked how old the US President must be. It answers from an uploaded copy of the
-Constitution, then opens the Article II passage the answer came from. The answer and its sources are a real reply
-from the live app; the wait is shortened.
+*The same question, asked by the HR manager and by the intern. Taken without a language model key, so the app shows the passages it found instead of a written answer.*
 
-## What you can do
+## What it does
 
-- **Upload one PDF or `.txt` file per notebook**, up to 100 MB. Scanned PDFs without a text layer won't work.
-- **Ask in plain language.** Follow-up questions keep the last three exchanges as context.
-- **Check any answer.** Each cited passage gets a number; open it to read the full text, its position in the file and its match score.
+- **Answers with sources.** Every statement links to the exact passage. When the documents don't cover a question, it says so.
+- **Respects permissions.** Access comes from Google Drive sharing and Slack channel membership, and is applied inside the search query, before anything is ranked. Remove someone from a file and it is gone from their answers at the next sync.
+- **"View as".** In the demo, switch person and ask the same question again.
+- **Spots contradictions.** A nightly job looks for documents that disagree and shows both sides, only to people who can open both.
+- **Drafts Slack replies.** It writes a reply from your policies. You edit it, and nothing is posted until you approve. It is blocked when someone in the channel couldn't open a document it draws on.
+- **Reports its own quality.** The numbers below are on a page in the app.
 
-The live demo runs on free tiers: after a quiet spell the server needs up to a minute to wake, and an answer can take
-a minute or more.
+## Measured, not claimed
 
----
+The test set is 60 questions about the demo company, 10 of them with no answer in the documents.
 
-## Advanced RAG Pipeline
+| Finding the right passage (50 questions) | Version 1 | Version 2 | Version 2 on the free server |
+|---|---|---|---|
+| A right passage in the top 5 | 86% | **92%** | 88% |
+| Every needed passage in the top 5 | 74% | **84%** | 72% |
+| How high the first right passage ranks (MRR, 1 = always first) | 0.66 | **0.77** | 0.74 |
+| Passages the language model gets | 5 | 5 | 15 |
+| A right passage among those | 86% | **92%** | 94% |
 
-| Step | Stage | Description |
-|------|-------|-------------|
-| 01 | **Ingestion** | User uploads a PDF or `.txt` file. Text is extracted from PDFs page-by-page using `pdfjs-dist` to optimize memory usage. |
-| 02 | **Chunking** | Custom Recursive Character Splitter — 800-character chunks with 150-character overlap. Splits recursively on separators (paragraphs, newlines, sentences, and spaces) to preserve context. Each chunk includes metadata: `{ source, chunkIndex, totalChunks, charCount }`. |
-| 03 | **Embedding** | `sentence-transformers/all-MiniLM-L6-v2` runs locally in the backend via `@huggingface/transformers` (quantized ONNX), producing 384-dim normalized vectors in batches of 32. No embedding API key or inference credits needed. |
-| 04 | **Storage** | Pinecone serverless index. Chunks are stored in a dedicated document-level namespace to ensure clean isolation between different uploads. |
-| 05 | **Advanced Retrieval** | **1. Query Expansion**: The original question is expanded into 3 variants (1 original + 2 rephrasings) via OpenRouter to maximize recall.<br>**2. Multi-Query Search**: Similarity search (Top-K=5) is performed for all 3 variants in Pinecone, and candidate results are merged and deduplicated.<br>**3. LLM Reranking (listwise)**: All merged candidates go to the LLM in a single request, which scores each one's relevance (0–10). High-scoring chunks are sorted (falling back to cosine similarity on ties) and the top 5 are selected. |
-| 06 | **Grounded Generation** | The top 5 reranked contexts are formatted into a grounded prompt. An LLM via OpenRouter generates the final answer strictly adhering to the context at a low temperature of `0.1`, and is told to say so when the document doesn't cover the question. Multi-turn chat history is also incorporated. |
+| Leak test | |
+|---|---|
+| Leaks | **0** in 281 checks, 32,778 items compared |
+| Restricted documents in the company | 19 of 46 |
+| Control: times a restricted document reached someone who may see it | 780 |
 
----
+| Contradiction scan, local model only | |
+|---|---|
+| Planted contradictions found | 7 of 11 |
+| Findings that were planted ones | 17.5% |
 
-## Tech Stack
+How to read these:
 
-### Backend
+- Version 1 ran without its language-model steps (query expansion and reranking), because there was no API key when this was measured. Both versions searched with the same permission filter.
+- The free server has a tenth of a CPU, too little for the reranker, so the live site gets the third column. It makes up for that by giving the language model more passages.
+- The search settings and the refusal cutoff were tuned on these same questions, so expect somewhat lower scores on new ones.
+- Most findings of the contradiction scan are false alarms until a language model has checked them. Unchecked findings are shown to admins only, apart from samples in the demo.
+- **Not measured yet:** how faithful the written answers are, and how often the app rightly says "I don't know". Both need a language model key.
 
-| Package | Role |
-|---------|------|
-| `express` | REST API server |
-| `multer` | File upload handling |
-| `pdfjs-dist` | PDF text extraction (page-by-page) |
-| `@huggingface/transformers` | Local MiniLM embeddings (ONNX) |
-| `@pinecone-database/pinecone` | Vector database for namespace storage |
-| `openai` | Client for OpenRouter (default `nvidia/nemotron-3-ultra-550b-a55b:free`, falling back to `openrouter/free`) for generation, query expansion, and reranking. 3 LLM requests per question. |
-
-### Frontend
-
-| Package | Role |
-|---------|------|
-| `vite + react 19` | Build tooling and UI |
-| Plain CSS with design tokens | Dark theme, Poppins, orange and lime accents (`src/styles/`) |
-| `marked` + `dompurify` | Markdown answers, sanitized before rendering |
-| `Intake` | Upload with real byte progress, indexing state, cancel and errors |
-| `Transcript` / `Turn` | Questions and answers, revealed progressively |
-| `DocCard` / `SourceViewer` | Sources: every cited passage numbered, opened in full with its position and match score |
-
----
-
-## Setup
-
-### Environment Variables
-
-**`backend/.env`**
-```env
-PINECONE_API_KEY=your_pinecone_key
-PINECONE_INDEX_NAME=notebooklm
-OPENROUTER_API_KEY=your_openrouter_api_key
-# optional: override the model (free models get retired; openrouter/free is always the fallback)
-# OPENROUTER_MODEL=nvidia/nemotron-3-ultra-550b-a55b:free
-```
-
-**`frontend/.env`**
-```env
-VITE_API_URL=backend_deployed_url
-```
-
-### Run Locally
+Run them yourself in `backend/`:
 
 ```bash
-# Backend
-cd backend
-npm install
-npm start
-
-# Frontend
-cd frontend
-npm install
-npm run dev
+npm run eval -- --leak                 # fails on a single leak; runs on every commit
+npm run eval -- --retrieval --check    # fails when search gets worse; runs on every commit
+npm run eval -- --answers --limit 20   # needs a language model key
 ```
 
----
+## How it works
 
-## File Structure
+```mermaid
+flowchart LR
+  Drive[Google Drive] --> Sync
+  Slack --> Sync
+  Upload --> Sync
+  Sync["Sync: text, passages, who may see it"] --> DB[(Postgres + pgvector)]
+  Question --> Who["Who is asking?"] --> Search["Search only what they may open:<br/>meaning + words"]
+  DB --> Search --> Rerank["Rerank locally"] --> LLM["One language model call"] --> Answer["Answer with sources"]
+```
 
+| Step | How |
+|---|---|
+| Permissions | Each document has a list of principals: a person, a company domain, a Slack channel. One SQL condition filters by them, and search refuses to run without knowing who is asking |
+| Passages | Split along headings, with a little overlap. Only changed passages are processed again |
+| Search | Exact vector search and full-text search in one statement, merged by rank |
+| Reranking | A small cross-encoder that runs on the server. Off when there is too little CPU |
+| Answer | One call with the five best passages, or fifteen without the reranker. OpenRouter, Groq and Gemini take over from each other; without any, you see the passages |
+| Contradictions | Similar passages from SQL, a small local model, then a language model that must confirm and a second prompt that tries to refute |
+
+More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+**Stack:** Node, Express 5, Postgres with pgvector, transformers.js, React 19, Vite. The embedding, reranking and contradiction models run locally and need no key.
+
+## Run it
+
+You need Node 22.13 or newer. No keys and no database are required: it starts with an embedded Postgres and the demo company.
+
+```bash
+cd backend && npm install && npm start      # http://localhost:3001
+cd frontend && npm install && npm run dev   # http://localhost:5173, in a second terminal
 ```
-Notebook-LM/
-├── backend/
-│   └── src/
-│       ├── index.js          # Express server: /api/upload and /api/chat
-│       ├── rag.js            # Pipeline: ingest, expand, search, rerank, answer
-│       ├── chunker.js        # Recursive character splitter
-│       ├── embedder.js       # Local MiniLM embeddings
-│       ├── vectorStore.js    # Pinecone, one namespace per document
-│       ├── reranker.js       # Listwise LLM reranking
-│       └── llm.js            # OpenRouter client with model fallback
-├── frontend/
-│   └── src/
-│       ├── components/
-│       │   ├── landing/      # Front page
-│       │   ├── workspace/    # Intake, Transcript, Turn, DocCard, SourceViewer, Composer
-│       │   └── ui/           # Icons, navigation, source chips
-│       ├── hooks/            # useCaseFile (conversation and sources), useReveal
-│       ├── lib/              # API client, markdown, source numbering
-│       └── styles/           # Tokens, base and form styles
-└── docs/                     # Demo video and poster
+
+The first start downloads the models (about 50 MB) and loads the demo. For written answers, copy `backend/.env.example` to `backend/.env` and add one language model key.
+
+| Guide | |
+|---|---|
+| [Put it online](docs/DEPLOY.md) | Neon, Render, Netlify |
+| [Google sign-in and Drive](docs/SETUP_GOOGLE.md) | about 20 minutes |
+| [Slack](docs/SETUP_SLACK.md) | your own workspace |
+
+### Tests
+
+```bash
+cd backend && npm test             # set TEST_DATABASE_URL to use a real Postgres
+cd frontend && npm test
+cd frontend && npm run test:e2e    # the whole app in a browser, with a stand-in language model
 ```
+
+## Limits
+
+- Google Groups: a file shared only with a group is shown to admins only, because the app can't see who is in the group.
+- Scanned PDFs need text recognition first. Sheets and Slides aren't read.
+- Removing access takes effect at the next sync for Drive (30 minutes by default) and within seconds for Slack.
+- Free language models may use what you send for training. Use test documents until you have a paid plan.
+- Tested against stand-ins for Google Drive and Slack. The setup guides have a checklist for the real ones.
+
+## Version 1
+
+The first version answered questions about one uploaded PDF. It is tagged [`v1`](https://github.com/MohitSAGAR11/Notebook-LM/tree/v1), and [this video](docs/demo.mp4) shows it.

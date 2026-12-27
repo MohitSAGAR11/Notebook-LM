@@ -1,0 +1,39 @@
+/* ── Forms ──────────────────────────────────────────────────────── */
+
+.pg-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 18px;
+}
+.pg-form > * {
+  width: 100%;
+}
+.pg-form > .btn {
+  width: auto;
+}
+/* Two classes, so these win over .text-field whichever file loads last. */
+.text-field.pg-textarea {
+  padding-block: 11px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.text-field.pg-textarea--draft {
+  min-height: 12em;
+  field-sizing: content;
+}
+.pg .text-field[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--alarm);
+}
+.pg .text-field[readonly] {
+  background: var(--bg-raise);
+  color: var(--ink-soft);
+}
+.text-field + .pg-note,
+.pg-problem {
+  margin-top: 8px;
+}
+.pg-problem {
+  color: var(--alarm);
+  font-size: var(--small);
+}

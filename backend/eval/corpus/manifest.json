@@ -1,0 +1,1339 @@
+{
+  "company": {
+    "name": "Brightpine Supply Co.",
+    "domain": "brightpine.example",
+    "slackTeam": "demo",
+    "note": "Everything here is invented."
+  },
+  "personas": {
+    "intern": {
+      "name": "Ivy Lindqvist",
+      "title": "Operations Intern",
+      "email": "ivy.lindqvist@brightpine.example",
+      "blurb": "Sees company-wide documents and the warehouse and support channels. No pay, contracts or board papers.",
+      "memberships": [
+        "group:operations@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0WAREHOUSE",
+        "slack-channel:demo/C0SUPPORT"
+      ]
+    },
+    "hr": {
+      "name": "Hana Merrowby",
+      "title": "HR Manager",
+      "email": "hana.merrowby@brightpine.example",
+      "blurb": "Sees pay bands, HR cases and the people-team channel. No supplier terms or board papers.",
+      "memberships": [
+        "group:hr@brightpine.example",
+        "group:managers@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0PEOPLE"
+      ]
+    },
+    "finance": {
+      "name": "Felix Varga",
+      "title": "Finance Manager",
+      "email": "felix.varga@brightpine.example",
+      "blurb": "Sees the budget, supplier terms and credit control. No pay bands, HR cases or board papers.",
+      "memberships": [
+        "group:finance@brightpine.example",
+        "group:managers@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0SUPPORT",
+        "slack-channel:demo/C0PURCHASING",
+        "slack-channel:demo/C0FINCLOSE"
+      ]
+    },
+    "ceo": {
+      "name": "Cora Whitlock",
+      "title": "CEO",
+      "email": "cora.whitlock@brightpine.example",
+      "blurb": "Sees board papers, pay bands and the budget. HR casework stays with HR.",
+      "memberships": [
+        "group:leadership@brightpine.example",
+        "group:managers@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0LEADERSHIP"
+      ]
+    }
+  },
+  "staff": [
+    {
+      "name": "Beatrix Holloway",
+      "title": "Finance Director",
+      "email": "beatrix.holloway@brightpine.example",
+      "memberships": [
+        "group:finance@brightpine.example",
+        "group:leadership@brightpine.example",
+        "group:managers@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0FINCLOSE",
+        "slack-channel:demo/C0LEADERSHIP"
+      ]
+    },
+    {
+      "name": "Tobias Renwick",
+      "title": "Head of Operations",
+      "email": "tobias.renwick@brightpine.example",
+      "memberships": [
+        "group:operations@brightpine.example",
+        "group:leadership@brightpine.example",
+        "group:managers@brightpine.example",
+        "group:purchasing@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0WAREHOUSE",
+        "slack-channel:demo/C0PURCHASING",
+        "slack-channel:demo/C0LEADERSHIP"
+      ]
+    },
+    {
+      "name": "Jonah Ellery",
+      "title": "Sales Director",
+      "email": "jonah.ellery@brightpine.example",
+      "memberships": [
+        "group:sales@brightpine.example",
+        "group:leadership@brightpine.example",
+        "group:managers@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0LEADERSHIP"
+      ]
+    },
+    {
+      "name": "Greta Fennimore",
+      "title": "Warehouse Manager",
+      "email": "greta.fennimore@brightpine.example",
+      "memberships": [
+        "group:operations@brightpine.example",
+        "group:managers@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0WAREHOUSE"
+      ]
+    },
+    {
+      "name": "Rafe Dunnock",
+      "title": "Shift Lead",
+      "email": "rafe.dunnock@brightpine.example",
+      "memberships": [
+        "group:operations@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0WAREHOUSE"
+      ]
+    },
+    {
+      "name": "Anton Breck",
+      "title": "Quality Engineer",
+      "email": "anton.breck@brightpine.example",
+      "memberships": [
+        "group:operations@brightpine.example",
+        "group:purchasing@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0WAREHOUSE",
+        "slack-channel:demo/C0SUPPORT",
+        "slack-channel:demo/C0PURCHASING"
+      ]
+    },
+    {
+      "name": "Priya Castellane",
+      "title": "Purchasing Lead",
+      "email": "priya.castellane@brightpine.example",
+      "memberships": [
+        "group:purchasing@brightpine.example",
+        "group:managers@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0PURCHASING"
+      ]
+    },
+    {
+      "name": "Suki Marlowe",
+      "title": "Product Manager",
+      "email": "suki.marlowe@brightpine.example",
+      "memberships": [
+        "group:managers@brightpine.example",
+        "slack-channel:demo/C0GENERAL"
+      ]
+    },
+    {
+      "name": "Desmond Quill",
+      "title": "Support Lead",
+      "email": "desmond.quill@brightpine.example",
+      "memberships": [
+        "group:managers@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0SUPPORT"
+      ]
+    },
+    {
+      "name": "Mabel Oxtoby",
+      "title": "Support Agent",
+      "email": "mabel.oxtoby@brightpine.example",
+      "memberships": [
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0SUPPORT"
+      ]
+    },
+    {
+      "name": "Nadia Pell",
+      "title": "IT Lead",
+      "email": "nadia.pell@brightpine.example",
+      "memberships": [
+        "group:managers@brightpine.example",
+        "slack-channel:demo/C0GENERAL"
+      ]
+    },
+    {
+      "name": "Elspeth Crane",
+      "title": "HR Adviser",
+      "email": "elspeth.crane@brightpine.example",
+      "memberships": [
+        "group:hr@brightpine.example",
+        "slack-channel:demo/C0GENERAL",
+        "slack-channel:demo/C0PEOPLE"
+      ]
+    },
+    {
+      "name": "Lou Haverstick",
+      "title": "Facilities Coordinator",
+      "email": "lou.haverstick@brightpine.example",
+      "memberships": [
+        "slack-channel:demo/C0GENERAL"
+      ]
+    }
+  ],
+  "channels": [
+    {
+      "id": "C0GENERAL",
+      "name": "general",
+      "members": [
+        "ivy.lindqvist@brightpine.example",
+        "hana.merrowby@brightpine.example",
+        "felix.varga@brightpine.example",
+        "cora.whitlock@brightpine.example",
+        "beatrix.holloway@brightpine.example",
+        "tobias.renwick@brightpine.example",
+        "jonah.ellery@brightpine.example",
+        "greta.fennimore@brightpine.example",
+        "rafe.dunnock@brightpine.example",
+        "anton.breck@brightpine.example",
+        "priya.castellane@brightpine.example",
+        "suki.marlowe@brightpine.example",
+        "desmond.quill@brightpine.example",
+        "mabel.oxtoby@brightpine.example",
+        "nadia.pell@brightpine.example",
+        "elspeth.crane@brightpine.example",
+        "lou.haverstick@brightpine.example"
+      ]
+    },
+    {
+      "id": "C0WAREHOUSE",
+      "name": "warehouse",
+      "members": [
+        "ivy.lindqvist@brightpine.example",
+        "greta.fennimore@brightpine.example",
+        "rafe.dunnock@brightpine.example",
+        "tobias.renwick@brightpine.example",
+        "anton.breck@brightpine.example"
+      ]
+    },
+    {
+      "id": "C0SUPPORT",
+      "name": "support",
+      "members": [
+        "ivy.lindqvist@brightpine.example",
+        "felix.varga@brightpine.example",
+        "desmond.quill@brightpine.example",
+        "mabel.oxtoby@brightpine.example",
+        "anton.breck@brightpine.example"
+      ]
+    },
+    {
+      "id": "C0PEOPLE",
+      "name": "people-team",
+      "members": [
+        "hana.merrowby@brightpine.example",
+        "elspeth.crane@brightpine.example"
+      ]
+    },
+    {
+      "id": "C0PURCHASING",
+      "name": "purchasing",
+      "members": [
+        "felix.varga@brightpine.example",
+        "priya.castellane@brightpine.example",
+        "tobias.renwick@brightpine.example",
+        "anton.breck@brightpine.example"
+      ]
+    },
+    {
+      "id": "C0FINCLOSE",
+      "name": "finance-close",
+      "members": [
+        "felix.varga@brightpine.example",
+        "beatrix.holloway@brightpine.example"
+      ]
+    },
+    {
+      "id": "C0LEADERSHIP",
+      "name": "leadership",
+      "members": [
+        "cora.whitlock@brightpine.example",
+        "beatrix.holloway@brightpine.example",
+        "tobias.renwick@brightpine.example",
+        "jonah.ellery@brightpine.example"
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "employee-handbook",
+      "file": "docs/employee-handbook.md",
+      "title": "Employee Handbook 2026",
+      "kind": "file",
+      "updatedAt": "2026-01-05T09:00:00Z",
+      "ownerEmail": "hana.merrowby@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "people"
+      ]
+    },
+    {
+      "id": "leave-policy-2026",
+      "file": "docs/leave-policy-2026.md",
+      "title": "Leave Policy 2026",
+      "kind": "file",
+      "updatedAt": "2026-01-02T10:15:00Z",
+      "ownerEmail": "hana.merrowby@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "people",
+        "leave"
+      ]
+    },
+    {
+      "id": "leave-policy-2024",
+      "file": "docs/leave-policy-2024.md",
+      "title": "Annual Leave Policy",
+      "kind": "file",
+      "updatedAt": "2024-01-08T09:30:00Z",
+      "ownerEmail": "elspeth.crane@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "people",
+        "leave"
+      ]
+    },
+    {
+      "id": "parental-leave-guide",
+      "file": "docs/parental-leave-guide.md",
+      "title": "Parental Leave Guide",
+      "kind": "file",
+      "updatedAt": "2026-02-16T14:00:00Z",
+      "ownerEmail": "hana.merrowby@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "people",
+        "leave"
+      ]
+    },
+    {
+      "id": "benefits-summary",
+      "file": "docs/benefits-summary.md",
+      "title": "Benefits Summary 2026",
+      "kind": "file",
+      "updatedAt": "2026-01-12T11:20:00Z",
+      "ownerEmail": "hana.merrowby@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "people"
+      ]
+    },
+    {
+      "id": "internship-guide",
+      "file": "docs/internship-guide.md",
+      "title": "Internship Programme Guide",
+      "kind": "file",
+      "updatedAt": "2026-05-04T08:45:00Z",
+      "ownerEmail": "elspeth.crane@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "people"
+      ]
+    },
+    {
+      "id": "hybrid-working-faq",
+      "file": "docs/hybrid-working-faq.md",
+      "title": "Hybrid Working FAQ",
+      "kind": "file",
+      "updatedAt": "2025-04-14T13:10:00Z",
+      "ownerEmail": "lou.haverstick@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "people",
+        "office"
+      ]
+    },
+    {
+      "id": "onboarding-checklist",
+      "file": "docs/onboarding-checklist.md",
+      "title": "New Starter Checklist: Your First 90 Days",
+      "kind": "file",
+      "updatedAt": "2026-03-23T09:40:00Z",
+      "ownerEmail": "hana.merrowby@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "people",
+        "onboarding"
+      ]
+    },
+    {
+      "id": "expenses-policy",
+      "file": "docs/expenses-policy.md",
+      "title": "Expenses Policy",
+      "kind": "file",
+      "updatedAt": "2026-03-02T10:00:00Z",
+      "ownerEmail": "felix.varga@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "finance",
+        "travel"
+      ]
+    },
+    {
+      "id": "travel-policy",
+      "file": "docs/travel-policy.md",
+      "title": "Travel Policy",
+      "kind": "file",
+      "updatedAt": "2025-10-06T15:30:00Z",
+      "ownerEmail": "tobias.renwick@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "travel"
+      ]
+    },
+    {
+      "id": "security-policy",
+      "file": "docs/security-policy.md",
+      "title": "Information Security Policy",
+      "kind": "file",
+      "updatedAt": "2026-02-09T09:00:00Z",
+      "ownerEmail": "nadia.pell@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "it",
+        "security"
+      ]
+    },
+    {
+      "id": "it-setup-guide",
+      "file": "docs/it-setup-guide.md",
+      "title": "IT Setup Guide for New Starters",
+      "kind": "file",
+      "updatedAt": "2025-06-16T16:05:00Z",
+      "ownerEmail": "nadia.pell@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "it",
+        "onboarding"
+      ]
+    },
+    {
+      "id": "returns-policy",
+      "file": "docs/returns-policy.md",
+      "title": "Returns Policy for Retailers",
+      "kind": "file",
+      "updatedAt": "2026-01-20T12:00:00Z",
+      "ownerEmail": "jonah.ellery@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "support",
+        "returns"
+      ]
+    },
+    {
+      "id": "support-runbook-returns",
+      "file": "docs/support-runbook-returns.md",
+      "title": "Support Runbook: Returns",
+      "kind": "file",
+      "updatedAt": "2025-08-11T10:30:00Z",
+      "ownerEmail": "desmond.quill@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "support",
+        "returns"
+      ]
+    },
+    {
+      "id": "support-runbook-escalations",
+      "file": "docs/support-runbook-escalations.md",
+      "title": "Support Runbook: Priorities and Escalations",
+      "kind": "file",
+      "updatedAt": "2026-05-18T11:00:00Z",
+      "ownerEmail": "desmond.quill@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "support"
+      ]
+    },
+    {
+      "id": "sales-faq",
+      "file": "docs/sales-faq.md",
+      "title": "Sales FAQ: Questions Shops Ask Us",
+      "kind": "file",
+      "updatedAt": "2025-11-03T09:25:00Z",
+      "ownerEmail": "jonah.ellery@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "sales"
+      ]
+    },
+    {
+      "id": "shipping-guide",
+      "file": "docs/shipping-guide.md",
+      "title": "Shipping and Freight Guide",
+      "kind": "file",
+      "updatedAt": "2025-09-22T14:20:00Z",
+      "ownerEmail": "greta.fennimore@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "warehouse",
+        "shipping"
+      ]
+    },
+    {
+      "id": "warranty-policy",
+      "file": "docs/warranty-policy.md",
+      "title": "Pinewright Warranty",
+      "kind": "file",
+      "updatedAt": "2026-02-23T10:10:00Z",
+      "ownerEmail": "anton.breck@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "product",
+        "support"
+      ]
+    },
+    {
+      "id": "spec-corrie-2-tent",
+      "file": "docs/spec-corrie-2-tent.md",
+      "title": "Product Spec: Pinewright Corrie 2 Tent",
+      "kind": "file",
+      "updatedAt": "2024-11-18T13:00:00Z",
+      "ownerEmail": "suki.marlowe@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "product"
+      ]
+    },
+    {
+      "id": "spec-skarn-45-pack",
+      "file": "docs/spec-skarn-45-pack.md",
+      "title": "Product Spec: Pinewright Skarn 45 Backpack",
+      "kind": "file",
+      "updatedAt": "2025-03-10T13:00:00Z",
+      "ownerEmail": "suki.marlowe@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "product"
+      ]
+    },
+    {
+      "id": "spec-tarnlight-300-headlamp",
+      "file": "docs/spec-tarnlight-300-headlamp.md",
+      "title": "Product Spec: Pinewright Tarnlight 300 Headlamp",
+      "kind": "file",
+      "updatedAt": "2026-01-19T13:00:00Z",
+      "ownerEmail": "suki.marlowe@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "product"
+      ]
+    },
+    {
+      "id": "spec-hollin-sleeping-bag",
+      "file": "docs/spec-hollin-sleeping-bag.md",
+      "title": "Product Spec: Pinewright Hollin Sleeping Bag",
+      "kind": "file",
+      "updatedAt": "2025-04-07T13:00:00Z",
+      "ownerEmail": "suki.marlowe@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "product"
+      ]
+    },
+    {
+      "id": "warehouse-safety-handbook",
+      "file": "docs/warehouse-safety-handbook.md",
+      "title": "Warehouse Safety Handbook",
+      "kind": "file",
+      "updatedAt": "2026-04-13T07:30:00Z",
+      "ownerEmail": "greta.fennimore@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "warehouse",
+        "safety"
+      ]
+    },
+    {
+      "id": "incident-2026-03-packhorse-outage",
+      "file": "docs/incident-2026-03-packhorse-outage.md",
+      "title": "Incident Report: Packhorse Outage, 11 March 2026",
+      "kind": "file",
+      "updatedAt": "2026-03-16T17:00:00Z",
+      "ownerEmail": "nadia.pell@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "it",
+        "incident"
+      ]
+    },
+    {
+      "id": "quality-notice-tarnlight-tl2604",
+      "file": "docs/quality-notice-tarnlight-tl2604.md",
+      "title": "Quality Notice: Tarnlight 300, Batch TL-2604",
+      "kind": "file",
+      "updatedAt": "2026-06-10T12:45:00Z",
+      "ownerEmail": "anton.breck@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "product",
+        "safety"
+      ]
+    },
+    {
+      "id": "all-hands-2026-09",
+      "file": "docs/all-hands-2026-09.md",
+      "title": "All-Hands Notes, September 2026",
+      "kind": "file",
+      "updatedAt": "2026-09-18T09:15:00Z",
+      "ownerEmail": "elspeth.crane@brightpine.example",
+      "access": [
+        "domain:brightpine.example"
+      ],
+      "tags": [
+        "meeting"
+      ]
+    },
+    {
+      "id": "incident-2026-08-eastgate-forklift",
+      "file": "docs/incident-2026-08-eastgate-forklift.md",
+      "title": "Near Miss Report: Forklift and Racking at Eastgate",
+      "kind": "file",
+      "updatedAt": "2026-08-14T15:00:00Z",
+      "ownerEmail": "greta.fennimore@brightpine.example",
+      "access": [
+        "group:operations@brightpine.example",
+        "group:hr@brightpine.example",
+        "group:leadership@brightpine.example"
+      ],
+      "tags": [
+        "warehouse",
+        "incident"
+      ]
+    },
+    {
+      "id": "salary-bands-2026",
+      "file": "docs/salary-bands-2026.md",
+      "title": "Salary Bands and Pay Review Guidance 2026",
+      "kind": "file",
+      "updatedAt": "2026-01-26T10:00:00Z",
+      "ownerEmail": "hana.merrowby@brightpine.example",
+      "access": [
+        "group:hr@brightpine.example",
+        "group:leadership@brightpine.example"
+      ],
+      "tags": [
+        "people",
+        "pay"
+      ]
+    },
+    {
+      "id": "budget-2026",
+      "file": "docs/budget-2026.md",
+      "title": "2026 Budget Summary",
+      "kind": "file",
+      "updatedAt": "2025-12-08T16:40:00Z",
+      "ownerEmail": "felix.varga@brightpine.example",
+      "access": [
+        "group:finance@brightpine.example",
+        "group:leadership@brightpine.example"
+      ],
+      "tags": [
+        "finance"
+      ]
+    },
+    {
+      "id": "board-notes-2026-q3",
+      "file": "docs/board-notes-2026-q3.md",
+      "title": "Board Meeting Notes, Third Quarter 2026",
+      "kind": "file",
+      "updatedAt": "2026-10-23T11:30:00Z",
+      "ownerEmail": "cora.whitlock@brightpine.example",
+      "access": [
+        "group:leadership@brightpine.example"
+      ],
+      "tags": [
+        "board"
+      ]
+    },
+    {
+      "id": "project-juniper-memo",
+      "file": "docs/project-juniper-memo.md",
+      "title": "Project Juniper: Memo to the Leadership Group",
+      "kind": "file",
+      "updatedAt": "2026-09-28T08:20:00Z",
+      "ownerEmail": "cora.whitlock@brightpine.example",
+      "access": [
+        "group:leadership@brightpine.example"
+      ],
+      "tags": [
+        "board"
+      ]
+    },
+    {
+      "id": "hr-casework-guide",
+      "file": "docs/hr-casework-guide.md",
+      "title": "HR Casework Guide",
+      "kind": "file",
+      "updatedAt": "2026-03-30T09:50:00Z",
+      "ownerEmail": "hana.merrowby@brightpine.example",
+      "access": [
+        "group:hr@brightpine.example"
+      ],
+      "tags": [
+        "people"
+      ]
+    },
+    {
+      "id": "performance-improvement-guide",
+      "file": "docs/performance-improvement-guide.md",
+      "title": "Managers' Guide to Performance Improvement Plans",
+      "kind": "file",
+      "updatedAt": "2025-07-21T10:00:00Z",
+      "ownerEmail": "hana.merrowby@brightpine.example",
+      "access": [
+        "group:managers@brightpine.example"
+      ],
+      "tags": [
+        "people"
+      ]
+    },
+    {
+      "id": "supplier-terms-norrvik",
+      "file": "docs/supplier-terms-norrvik.md",
+      "title": "Supplier Terms: Norrvik Textiles",
+      "kind": "file",
+      "updatedAt": "2026-02-02T15:15:00Z",
+      "ownerEmail": "priya.castellane@brightpine.example",
+      "access": [
+        "group:purchasing@brightpine.example",
+        "group:finance@brightpine.example",
+        "group:leadership@brightpine.example"
+      ],
+      "tags": [
+        "purchasing"
+      ]
+    },
+    {
+      "id": "supplier-terms-kitewell",
+      "file": "docs/supplier-terms-kitewell.md",
+      "title": "Supplier Terms: Kitewell Components",
+      "kind": "file",
+      "updatedAt": "2025-12-15T11:40:00Z",
+      "ownerEmail": "priya.castellane@brightpine.example",
+      "access": [
+        "group:purchasing@brightpine.example",
+        "group:finance@brightpine.example",
+        "group:leadership@brightpine.example"
+      ],
+      "tags": [
+        "purchasing"
+      ]
+    },
+    {
+      "id": "credit-control-procedure",
+      "file": "docs/credit-control-procedure.md",
+      "title": "Credit Control Procedure",
+      "kind": "file",
+      "updatedAt": "2026-04-20T09:00:00Z",
+      "ownerEmail": "felix.varga@brightpine.example",
+      "access": [
+        "group:finance@brightpine.example"
+      ],
+      "tags": [
+        "finance"
+      ]
+    },
+    {
+      "id": "pricing-and-margins-2026",
+      "file": "docs/pricing-and-margins-2026.md",
+      "title": "Pricing and Margins 2026",
+      "kind": "file",
+      "updatedAt": "2026-01-30T17:10:00Z",
+      "ownerEmail": "jonah.ellery@brightpine.example",
+      "access": [
+        "group:sales@brightpine.example",
+        "group:finance@brightpine.example",
+        "group:leadership@brightpine.example"
+      ],
+      "tags": [
+        "sales",
+        "finance"
+      ]
+    },
+    {
+      "id": "headcount-plan-2027",
+      "file": "docs/headcount-plan-2027.md",
+      "title": "Headcount Plan 2027",
+      "kind": "file",
+      "updatedAt": "2026-11-16T14:30:00Z",
+      "ownerEmail": "hana.merrowby@brightpine.example",
+      "access": [
+        "group:hr@brightpine.example",
+        "group:finance@brightpine.example",
+        "group:leadership@brightpine.example"
+      ],
+      "tags": [
+        "people",
+        "finance"
+      ]
+    },
+    {
+      "id": "general-winter-closure",
+      "file": "threads/general-winter-closure.md",
+      "title": "#general: Winter closure dates",
+      "kind": "thread",
+      "channel": "C0GENERAL",
+      "updatedAt": "2026-11-30T10:26:00Z",
+      "ownerEmail": "elspeth.crane@brightpine.example",
+      "access": [
+        "slack-channel:demo/C0GENERAL"
+      ],
+      "tags": [
+        "leave",
+        "office"
+      ]
+    },
+    {
+      "id": "warehouse-dispatch-cutoff",
+      "file": "threads/warehouse-dispatch-cutoff.md",
+      "title": "#warehouse: Same-day dispatch is changing",
+      "kind": "thread",
+      "channel": "C0WAREHOUSE",
+      "updatedAt": "2026-10-12T14:41:00Z",
+      "ownerEmail": "greta.fennimore@brightpine.example",
+      "access": [
+        "slack-channel:demo/C0WAREHOUSE"
+      ],
+      "tags": [
+        "warehouse",
+        "shipping"
+      ]
+    },
+    {
+      "id": "support-late-return-question",
+      "file": "threads/support-late-return-question.md",
+      "title": "#support: Can this shop still send the tents back?",
+      "kind": "thread",
+      "channel": "C0SUPPORT",
+      "updatedAt": "2026-12-15T10:34:00Z",
+      "ownerEmail": "mabel.oxtoby@brightpine.example",
+      "access": [
+        "slack-channel:demo/C0SUPPORT"
+      ],
+      "tags": [
+        "support",
+        "returns"
+      ]
+    },
+    {
+      "id": "support-account-on-hold",
+      "file": "threads/support-account-on-hold.md",
+      "title": "#support: What do we tell a shop whose account is on hold?",
+      "kind": "thread",
+      "channel": "C0SUPPORT",
+      "updatedAt": "2026-12-16T14:30:00Z",
+      "ownerEmail": "desmond.quill@brightpine.example",
+      "access": [
+        "slack-channel:demo/C0SUPPORT"
+      ],
+      "tags": [
+        "support",
+        "finance"
+      ]
+    },
+    {
+      "id": "people-team-sick-pay",
+      "file": "threads/people-team-sick-pay.md",
+      "title": "#people-team: Sick pay running out, what have we done before?",
+      "kind": "thread",
+      "channel": "C0PEOPLE",
+      "updatedAt": "2026-10-27T12:06:00Z",
+      "ownerEmail": "elspeth.crane@brightpine.example",
+      "access": [
+        "slack-channel:demo/C0PEOPLE"
+      ],
+      "tags": [
+        "people",
+        "leave"
+      ]
+    },
+    {
+      "id": "finance-year-end-close",
+      "file": "threads/finance-year-end-close.md",
+      "title": "#finance-close: Year-end timetable",
+      "kind": "thread",
+      "channel": "C0FINCLOSE",
+      "updatedAt": "2026-12-14T09:41:00Z",
+      "ownerEmail": "beatrix.holloway@brightpine.example",
+      "access": [
+        "slack-channel:demo/C0FINCLOSE"
+      ],
+      "tags": [
+        "finance"
+      ]
+    },
+    {
+      "id": "leadership-trade-show",
+      "file": "threads/leadership-trade-show.md",
+      "title": "#leadership: Cedar Summit next year?",
+      "kind": "thread",
+      "channel": "C0LEADERSHIP",
+      "updatedAt": "2026-11-24T17:09:00Z",
+      "ownerEmail": "jonah.ellery@brightpine.example",
+      "access": [
+        "slack-channel:demo/C0LEADERSHIP"
+      ],
+      "tags": [
+        "marketing"
+      ]
+    },
+    {
+      "id": "purchasing-norrvik-delay",
+      "file": "threads/purchasing-norrvik-delay.md",
+      "title": "#purchasing: Norrvik deliveries are slipping",
+      "kind": "thread",
+      "channel": "C0PURCHASING",
+      "updatedAt": "2026-11-18T16:02:00Z",
+      "ownerEmail": "priya.castellane@brightpine.example",
+      "access": [
+        "slack-channel:demo/C0PURCHASING"
+      ],
+      "tags": [
+        "purchasing"
+      ]
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "annual-leave-days",
+      "topic": "Days of annual leave",
+      "a": {
+        "doc": "leave-policy-2024",
+        "quote": "Full-time employees receive 22 days of paid annual leave each calendar year."
+      },
+      "b": {
+        "doc": "leave-policy-2026",
+        "quote": "Full-time employees receive 25 days of paid annual leave each calendar year."
+      },
+      "kind": "outdated"
+    },
+    {
+      "id": "leave-carry-over",
+      "topic": "Unused leave carried into the next year",
+      "a": {
+        "doc": "leave-policy-2024",
+        "quote": "Up to ten unused days can be carried over into the following year."
+      },
+      "b": {
+        "doc": "leave-policy-2026",
+        "quote": "You can carry over up to five unused days into the next year, and they must be used by 31 March."
+      },
+      "kind": "outdated"
+    },
+    {
+      "id": "office-days",
+      "topic": "Days a week in the office",
+      "a": {
+        "doc": "hybrid-working-faq",
+        "quote": "Everyone in an office-based role comes in two days a week and can work from home on the other three."
+      },
+      "b": {
+        "doc": "employee-handbook",
+        "quote": "Office-based staff are expected to work from Tannery Lane at least three days a week."
+      },
+      "kind": "outdated"
+    },
+    {
+      "id": "travel-meals",
+      "topic": "Daily meal limit on work trips",
+      "a": {
+        "doc": "travel-policy",
+        "quote": "The daily limit for meals on overnight trips is $55 a person."
+      },
+      "b": {
+        "doc": "expenses-policy",
+        "quote": "When you travel overnight for work you can claim up to $70 a day for meals and drinks."
+      },
+      "kind": "disagree"
+    },
+    {
+      "id": "lost-device",
+      "topic": "Deadline for reporting a lost laptop or phone",
+      "a": {
+        "doc": "it-setup-guide",
+        "quote": "If your laptop or phone is lost or stolen, let IT know by the end of the next working day."
+      },
+      "b": {
+        "doc": "security-policy",
+        "quote": "Report a lost or stolen laptop or phone to IT within one hour of noticing."
+      },
+      "kind": "disagree"
+    },
+    {
+      "id": "return-window",
+      "topic": "How long retailers have to return unused goods",
+      "a": {
+        "doc": "support-runbook-returns",
+        "quote": "Accept return requests made up to 45 days after the delivery date."
+      },
+      "b": {
+        "doc": "returns-policy",
+        "quote": "Retailers may return unused goods within 30 days of delivery."
+      },
+      "kind": "disagree"
+    },
+    {
+      "id": "restocking-fee",
+      "topic": "Restocking fee on returns",
+      "a": {
+        "doc": "sales-faq",
+        "quote": "We take off a 10% restocking fee and credit the rest to their account."
+      },
+      "b": {
+        "doc": "returns-policy",
+        "quote": "A restocking fee of 15% applies to every return that is not our mistake."
+      },
+      "kind": "disagree"
+    },
+    {
+      "id": "tent-warranty",
+      "topic": "Length of the tent warranty",
+      "a": {
+        "doc": "spec-corrie-2-tent",
+        "quote": "The Corrie 2 is covered by a five-year warranty against faults in materials and workmanship."
+      },
+      "b": {
+        "doc": "warranty-policy",
+        "quote": "All Pinewright tents carry a three-year warranty against faults in materials and workmanship."
+      },
+      "kind": "outdated"
+    },
+    {
+      "id": "dispatch-cut-off",
+      "topic": "Cut-off for same-day dispatch",
+      "a": {
+        "doc": "shipping-guide",
+        "quote": "Orders confirmed in Packhorse by 2:00 pm ship the same working day."
+      },
+      "b": {
+        "doc": "warehouse-dispatch-cutoff",
+        "quote": "From Monday 12 October, orders must be confirmed in Packhorse by 1:00 pm to ship the same working day."
+      },
+      "kind": "outdated"
+    },
+    {
+      "id": "new-account-terms",
+      "topic": "Payment terms for new retail accounts",
+      "a": {
+        "doc": "sales-faq",
+        "quote": "New retail accounts get 45 days from the invoice date to pay."
+      },
+      "b": {
+        "doc": "credit-control-procedure",
+        "quote": "New retail accounts must pay within 30 days of the invoice date."
+      },
+      "kind": "disagree"
+    },
+    {
+      "id": "norrvik-lead-time",
+      "topic": "Norrvik lead time",
+      "a": {
+        "doc": "supplier-terms-norrvik",
+        "quote": "The lead time is eight weeks from the date they confirm the order."
+      },
+      "b": {
+        "doc": "purchasing-norrvik-delay",
+        "quote": "Norrvik's lead time is now 12 weeks from the date they confirm an order, for everything we place from today."
+      },
+      "kind": "outdated"
+    }
+  ],
+  "nearMisses": [
+    {
+      "id": "parental-and-partner-leave",
+      "topic": "Paid leave after a birth",
+      "a": {
+        "doc": "parental-leave-guide",
+        "quote": "The parent who gives birth, or the main caregiver in an adoption, receives 18 weeks of leave on full pay."
+      },
+      "b": {
+        "doc": "benefits-summary",
+        "quote": "Partners who did not give birth receive six weeks of leave on full pay after a birth or adoption."
+      },
+      "why": "Different people: the birth parent and the partner."
+    },
+    {
+      "id": "probation-and-trial",
+      "topic": "Probation length",
+      "a": {
+        "doc": "employee-handbook",
+        "quote": "New permanent employees have a probation period of three months."
+      },
+      "b": {
+        "doc": "internship-guide",
+        "quote": "Interns have a trial period of four weeks, during which either side can end the placement with two days' notice."
+      },
+      "why": "Different groups: permanent employees and interns."
+    },
+    {
+      "id": "sick-days",
+      "topic": "Paid sick days",
+      "a": {
+        "doc": "leave-policy-2026",
+        "quote": "You have ten days of fully paid sick leave in any rolling 12 months."
+      },
+      "b": {
+        "doc": "internship-guide",
+        "quote": "interns have three paid sick days per placement"
+      },
+      "why": "Different groups: employees and interns."
+    },
+    {
+      "id": "learning-allowance",
+      "topic": "Learning allowance",
+      "a": {
+        "doc": "benefits-summary",
+        "quote": "Permanent employees can spend up to $600 a year on courses, books and conference tickets."
+      },
+      "b": {
+        "doc": "internship-guide",
+        "quote": "Each intern has a learning allowance of $150 for the whole placement."
+      },
+      "why": "Different groups: permanent employees and interns."
+    },
+    {
+      "id": "hotel-limits",
+      "topic": "Hotel limit per night",
+      "a": {
+        "doc": "travel-policy",
+        "quote": "Hotel rooms on trips inside the country are covered up to $160 a night, including tax."
+      },
+      "b": {
+        "doc": "expenses-policy",
+        "quote": "Hotel rooms on international trips are covered up to $230 a night, including tax."
+      },
+      "why": "Different scope: domestic and international trips."
+    },
+    {
+      "id": "damage-and-returns",
+      "topic": "Time a retailer has after delivery",
+      "a": {
+        "doc": "shipping-guide",
+        "quote": "Retailers must report goods damaged in transit within five working days of delivery."
+      },
+      "b": {
+        "doc": "returns-policy",
+        "quote": "Retailers may return unused goods within 30 days of delivery."
+      },
+      "why": "Different events: reporting transit damage and returning unsold stock."
+    },
+    {
+      "id": "return-number",
+      "topic": "Whether a return number is needed",
+      "a": {
+        "doc": "returns-policy",
+        "quote": "Parcels that arrive without a return number will be refused at the dock."
+      },
+      "b": {
+        "doc": "quality-notice-tarnlight-tl2604",
+        "quote": "Shops don't need proof of purchase or a return number."
+      },
+      "why": "Different scope: normal returns and one recalled batch."
+    },
+    {
+      "id": "first-reply-times",
+      "topic": "Time to a first reply",
+      "a": {
+        "doc": "support-runbook-escalations",
+        "quote": "Priority 1 tickets from retailers get a first reply within one hour."
+      },
+      "b": {
+        "doc": "it-setup-guide",
+        "quote": "The IT desk replies to requests within four working hours."
+      },
+      "why": "Different teams: retailer support and the internal IT desk."
+    },
+    {
+      "id": "supplier-payment-days",
+      "topic": "Days until we pay a supplier",
+      "a": {
+        "doc": "supplier-terms-norrvik",
+        "quote": "We pay Norrvik 60 days after the invoice date."
+      },
+      "b": {
+        "doc": "supplier-terms-kitewell",
+        "quote": "We pay Kitewell 45 days after the invoice date."
+      },
+      "why": "Different suppliers."
+    },
+    {
+      "id": "quarterly-revenue",
+      "topic": "Revenue for the quarter",
+      "a": {
+        "doc": "all-hands-2026-09",
+        "quote": "Revenue in the second quarter was $9.8 million, 6% more than the same quarter last year."
+      },
+      "b": {
+        "doc": "board-notes-2026-q3",
+        "quote": "Revenue was $11.4 million against a budget of $10.9 million."
+      },
+      "why": "Different periods: the second and the third quarter."
+    },
+    {
+      "id": "rain-ratings",
+      "topic": "Hydrostatic head",
+      "a": {
+        "doc": "spec-corrie-2-tent",
+        "quote": "The flysheet is 40-denier recycled nylon with a silicone coating and a hydrostatic head of 3,000 mm."
+      },
+      "b": {
+        "doc": "spec-skarn-45-pack",
+        "quote": "The rain cover has a hydrostatic head of 1,500 mm and lives in its own pocket under the lid."
+      },
+      "why": "Different products: a tent and a backpack."
+    }
+  ],
+  "suggestions": {
+    "intern": [
+      {
+        "question": "How do pay rises work here?",
+        "hint": "You get the timing. HR also sees the percentages."
+      },
+      {
+        "question": "Are we hiring next year?",
+        "hint": "You get what was said at the all-hands. HR sees the plan."
+      },
+      {
+        "question": "Will we keep the Eastgate warehouse?",
+        "hint": "Nothing you can see says. Ask again as the CEO."
+      },
+      {
+        "question": "What time does an order have to be in to ship today?",
+        "hint": "Two documents disagree."
+      }
+    ],
+    "hr": [
+      {
+        "question": "How do pay rises work here?",
+        "hint": "Includes the pay guidance the intern can't see."
+      },
+      {
+        "question": "Are we hiring next year?",
+        "hint": "Answered from the headcount plan."
+      },
+      {
+        "question": "How many days of annual leave do full-time staff get?",
+        "hint": "An old policy is still around."
+      },
+      {
+        "question": "What did we do last time someone ran out of paid sick leave?",
+        "hint": "Only in the people-team channel."
+      }
+    ],
+    "finance": [
+      {
+        "question": "How do pay rises work here?",
+        "hint": "You see the total set aside, not the pay bands."
+      },
+      {
+        "question": "Are we hiring next year?",
+        "hint": "Answered from the headcount plan."
+      },
+      {
+        "question": "How long do new shops have to pay their invoices?",
+        "hint": "Sales and finance say different things."
+      },
+      {
+        "question": "What was wrong with the headlamps, and who pays for replacing them?",
+        "hint": "Needs two documents."
+      }
+    ],
+    "ceo": [
+      {
+        "question": "Will we keep the Eastgate warehouse?",
+        "hint": "Answered from the board notes."
+      },
+      {
+        "question": "How do pay rises work here?",
+        "hint": "Includes the pay guidance the intern can't see."
+      },
+      {
+        "question": "Are we hiring next year?",
+        "hint": "Answered from the headcount plan."
+      },
+      {
+        "question": "Are we spending more on freight than we planned?",
+        "hint": "Compares the budget with the board notes."
+      }
+    ]
+  }
+}

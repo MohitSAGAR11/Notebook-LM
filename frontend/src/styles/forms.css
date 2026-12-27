@@ -1,5 +1,4 @@
-/* Form fields, upload states and alerts: shared by the landing page's
-   "Start reading" block and the notebook. Solid #343232 fields, 8px radius,
+/* Form fields, upload states and alerts. Solid #343232 fields, 8px radius,
    small medium-weight labels, full-width orange action. */
 
 .field-label {
@@ -8,6 +7,31 @@
   font-size: var(--tiny);
   font-weight: 500;
   color: var(--ink);
+}
+
+.text-field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--field);
+  color: var(--ink);
+  font-size: 1rem;
+}
+.text-field::placeholder {
+  color: var(--field-muted);
+  opacity: 1;
+}
+.text-field:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+  border-radius: var(--r-m);
+}
+select.text-field {
+  appearance: none;
+  padding-right: 40px;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23b9afaf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center;
 }
 
 .intake {
@@ -25,7 +49,7 @@
   padding: 36px 20px;
   border-radius: var(--r-m);
   background: var(--field);
-  color: var(--muted);
+  color: var(--field-muted);
   text-align: center;
   cursor: pointer;
   outline-offset: 3px;
@@ -82,7 +106,7 @@
 }
 .progress__size {
   margin-left: auto;
-  color: var(--muted);
+  color: var(--field-muted);
   font-size: var(--small);
 }
 .progress__steps {
@@ -95,7 +119,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 6px 0;
-  color: var(--muted);
+  color: var(--field-muted);
   font-size: var(--small);
   font-variant-numeric: tabular-nums;
 }
@@ -107,7 +131,7 @@
   color: var(--lime);
 }
 .progress__note {
-  color: var(--muted);
+  color: var(--field-muted);
   font-size: var(--small);
 }
 

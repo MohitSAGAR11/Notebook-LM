@@ -1,48 +1,60 @@
-import { useEffect, useState } from "react";
 import LandingPage from "./components/landing/LandingPage";
-import Workspace from "./components/workspace/Workspace";
+import AppShell from "./components/shell/AppShell";
+import EntryScreen from "./components/shell/EntryScreen";
+import SignedInApp from "./components/shell/SignedInApp";
+import { useRoute } from "./hooks/useRoute.js";
+import { useSession, useSessionStep } from "./hooks/useSession.js";
 
-const DESK_HASH = "#/desk";
+const APP_HASH = "#/ask";
 
-function currentView() {
-  return window.location.hash.startsWith(DESK_HASH) ? "desk" : "landing";
+function openApp(event) {
+  event?.preventDefault?.();
+  window.location.hash = APP_HASH;
+}
+
+function announcementFor({ status, user, epoch }) {
+  if (status === "signed-in" && user.isDemo) return `You are now looking around as ${user.name}, ${user.title}.`;
+  return status === "signed-out" && epoch > 0 ? "You are signed out." : "";
 }
 
 export default function App() {
-  const [view, setView] = useState(currentView);
-  // The filed document lives here so an upload from the landing page carries into the notebook.
-  const [doc, setDoc] = useState(null);
+  const place = useRoute();
+  const account = useSession();
+  const { session } = account;
+  const { route, moves } = place;
+  const step = useSessionStep(account, place);
 
-  // Hash routing keeps Back working and lets Netlify serve one index.html.
-  useEffect(() => {
-    const onHash = () => {
-      const next = currentView();
-      setView((prev) => {
-        if (prev !== next) window.scrollTo(0, 0);
-        return next;
-      });
-    };
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
+  const landing = <LandingPage onLaunch={openApp} />;
+  // Focus follows a change of page or person, but not the very first screen.
+  const moveKey = moves + Math.max(0, session.epoch - 1);
 
-  useEffect(() => {
-    document.title = view === "desk" ? "Notebook · Notebook-LLM" : "Notebook-LLM · Ask your documents";
-  }, [view]);
+  // "enter" means a link asked for someone else: hide this person right away.
+  const isSignedIn = session.status === "signed-in" && step !== "enter";
 
-  const go = (hash) => (e) => {
-    e?.preventDefault();
-    if (window.location.hash !== hash) window.location.hash = hash;
-    else setView(currentView());
-  };
-
-  const fileAndOpen = (filed) => {
-    setDoc(filed);
-    window.location.hash = DESK_HASH;
-  };
-
-  if (view === "desk") {
-    return <Workspace doc={doc} onFiled={setDoc} onNewDoc={() => setDoc(null)} onHome={go("#/")} />;
+  let view = landing;
+  if (isSignedIn) {
+    view = <SignedInApp key={session.epoch} account={account} route={route} moveKey={moveKey} landing={landing} />;
+  } else if (step !== "none") {
+    view = (
+      <AppShell session={{ ...session, user: null }} route={route}>
+        <EntryScreen
+          session={session}
+          step={step}
+          moveKey={moveKey}
+          onEnter={account.enterAs}
+          onGoogle={account.enterWithGoogle}
+          onRetry={account.restore}
+        />
+      </AppShell>
+    );
   }
-  return <LandingPage onLaunch={go(DESK_HASH)} onFiled={fileAndOpen} />;
+
+  return (
+    <>
+      {view}
+      <p className="visually-hidden" role="status">
+        {announcementFor(session)}
+      </p>
+    </>
+  );
 }

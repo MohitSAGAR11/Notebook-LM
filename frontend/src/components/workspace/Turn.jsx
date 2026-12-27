@@ -1,105 +1,95 @@
-import { useEffect, useMemo, useState } from "react";
-import { useReveal } from "../../hooks/useReveal";
-import { renderMarkdown } from "../../lib/markdown";
-import { passageLabel } from "../../lib/sources";
-import SourceChip from "../ui/SourceChip";
-import { AlertIcon, RetryIcon, StopIcon } from "../ui/Icons";
+import { useEffect, useRef } from "react";
+import { useElapsed } from "../../hooks/useElapsed.js";
+import ActionButton from "../pages/shared/ActionButton.jsx";
+import { Failed } from "../pages/shared/States.jsx";
+import { RetryIcon, StopIcon } from "../ui/Icons";
+import Answer from "./Answer";
+import Passages from "./Passages";
+import Refused from "./Refused";
 
-function Pending({ startedAt, onCancel }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
+const SLOW_AFTER_S = 8;
+const VERY_SLOW_AFTER_S = 25;
+
+function slowNote(seconds) {
+  if (seconds >= VERY_SLOW_AFTER_S) return "The free server may be waking up, which can take a minute. You can stop and try again later.";
+  if (seconds >= SLOW_AFTER_S) return "Still working. Free language models are sometimes slow to reply.";
+  return null;
+}
+
+function Pending({ startedAt, onStop }) {
+  const seconds = useElapsed(startedAt);
+  const note = slowNote(seconds);
   return (
-    <div className="pending" role="status" aria-live="polite">
+    <div className="pending">
       <p className="pending__line">
         <span className="pending__bars" aria-hidden="true">
           <i />
           <i />
           <i />
         </span>
-        Searching the document and checking passages
+        Looking through your documents
         <span className="pending__time">{seconds}s</span>
       </p>
-      {seconds >= 15 && (
-        <p className="pending__note">
-          Each answer takes a vector search and several model calls on a free tier, so this can run
-          to a minute.
+      {note && (
+        <p className="pending__note" role="status">
+          {note}
         </p>
       )}
-      <button type="button" className="btn btn--plate btn--small" onClick={onCancel}>
+      <button type="button" className="btn btn--plate btn--small" onClick={onStop}>
         <StopIcon size={14} /> Stop
       </button>
     </div>
   );
 }
 
-function Answer({ turn, register, activeSource, onOpenSource, onRevealed }) {
-  const { shown, done } = useReveal(turn.answer, turn.isFresh);
-  const html = useMemo(() => renderMarkdown(shown), [shown]);
-
-  useEffect(() => {
-    if (done && turn.isFresh) onRevealed(turn.id);
-  }, [done, turn.isFresh, turn.id, onRevealed]);
-
+function Stopped({ isAsking, onRetry }) {
   return (
-    <>
-      {/* Model output is sanitized with DOMPurify in renderMarkdown. */}
-      <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
-      {done && turn.cited.length > 0 && (
-        <div className="turn__sources">
-          <span className="turn__sources-label">Sources</span>
-          {turn.cited.map((n) => {
-            const src = register.find((s) => s.number === n);
-            return (
-              <SourceChip
-                key={n}
-                number={n}
-                label={src ? passageLabel(src.chunkIndex) : undefined}
-                isActive={activeSource === n}
-                onOpen={(e) => onOpenSource(n, e.currentTarget)}
-              />
-            );
-          })}
-        </div>
-      )}
-      {done && turn.cited.length === 0 && (
-        <p className="turn__none">No passages were used for this answer.</p>
-      )}
-    </>
+    <div className="turn__note">
+      <p>You stopped this one before an answer came back.</p>
+      <ActionButton isSmall isUnavailable={isAsking} onClick={onRetry}>
+        <RetryIcon size={14} /> Ask again
+      </ActionButton>
+    </div>
   );
 }
 
-export default function Turn({ turn, onRetry, onCancel, ...answerProps }) {
+function Outcome({ turn, suggestions, isAsking, onAsk, onAskAgain, onStop, ...reading }) {
+  const retry = () => onAskAgain(turn.id);
+  switch (turn.status) {
+    case "pending":
+      return <Pending startedAt={turn.startedAt} onStop={onStop} />;
+    case "answered":
+      return <Answer turn={turn} {...reading} />;
+    case "refused":
+      return <Refused turn={turn} suggestions={suggestions} isAsking={isAsking} onAsk={onAsk} />;
+    case "passages":
+      return <Passages turn={turn} isAsking={isAsking} onRetry={retry} {...reading} />;
+    case "stopped":
+      return <Stopped isAsking={isAsking} onRetry={retry} />;
+    default:
+      return (
+        <Failed title="No answer this time" error={{ message: turn.error }} onRetry={retry} isRetryUnavailable={isAsking} />
+      );
+  }
+}
+
+export default function Turn({ turn, ...props }) {
+  const questionRef = useRef(null);
+
+  // Buttons such as "Ask again" and "Stop" vanish when pressed. Without this,
+  // a keyboard user would be sent back to the top of the page.
+  useEffect(() => {
+    if (document.activeElement === document.body) questionRef.current?.focus({ preventScroll: true });
+  }, [turn.status]);
+
   return (
-    <li className="turn">
-      <h2 className="turn__q">{turn.question}</h2>
+    <>
+      <h2 className="turn__q" ref={questionRef} tabIndex={-1}>
+        {turn.question}
+      </h2>
       <div className="turn__a">
-        {turn.status === "pending" && <Pending startedAt={turn.startedAt} onCancel={onCancel} />}
-        {turn.status === "answered" && <Answer turn={turn} {...answerProps} />}
-        {turn.status === "cancelled" && (
-          <div className="turn__note">
-            <p>Stopped before an answer came back.</p>
-            <button type="button" className="btn btn--plate btn--small" onClick={() => onRetry(turn.id)}>
-              <RetryIcon size={14} /> Ask again
-            </button>
-          </div>
-        )}
-        {turn.status === "failed" && (
-          <div className="alert" role="alert">
-            <AlertIcon size={18} />
-            <div>
-              <p className="alert__title">No answer this time</p>
-              <p>{turn.error}</p>
-              <button type="button" className="btn btn--plate btn--small" onClick={() => onRetry(turn.id)}>
-                <RetryIcon size={14} /> Try again
-              </button>
-            </div>
-          </div>
-        )}
+        <Outcome turn={turn} {...props} />
       </div>
-    </li>
+    </>
   );
 }

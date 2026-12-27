@@ -1,0 +1,102 @@
+# Put it online
+
+The backend runs on Render, the frontend on Netlify, and the database on Neon. All three have a free plan. Do the steps in this order: without a database the live site can't answer anything.
+
+You only need step 1 to 4 for the public demo. Google sign-in, Drive and Slack come after that.
+
+## 1. Create the database (Neon)
+
+1. Sign up at <https://neon.com> and create a project. Choose a region close to your Render server.
+2. Open **Connect**, keep **Connection pooling** on, and copy the connection string. It starts with `postgresql://`.
+
+This string contains a password. Don't commit it or paste it into a chat.
+
+The tables and the `vector` extension are created when the server starts.
+
+## 2. Load the demo company from your computer
+
+This way the demo is complete the moment the site goes live, and you know the database works:
+
+```bash
+cd backend
+npm ci
+cp .env.example .env        # then put the Neon string after DATABASE_URL=
+npm run migrate
+npm run seed
+```
+
+You can run `npm run seed` again at any time. It only processes what changed.
+
+If you skip this step, the server loads the demo itself. That takes about four minutes on the free plan, and until it is done answers are incomplete.
+
+## 3. Set up the backend (Render)
+
+Service settings: root directory `backend`, build command `npm ci`, start command `npm start`, health check path `/api/health`.
+
+Under **Environment**:
+
+| Variable | Needed | Value |
+|---|---|---|
+| `NODE_ENV` | yes | `production` |
+| `NODE_VERSION` | yes | `24` |
+| `DATABASE_URL` | **yes** | the Neon string. Without it only the health check works |
+| `SESSION_SECRET` | yes | 32 or more random characters. Without it everybody is signed out at each restart |
+| `ALLOWED_ORIGINS` | yes | your frontend's address, e.g. `https://rag-notebook-lm.netlify.app` |
+| `RERANK_ENABLED` | yes, on the free plan | `false`. See "Speed" below |
+| `OPENROUTER_API_KEY` | one of these three | <https://openrouter.ai/settings/keys> |
+| `GROQ_API_KEY` | | <https://console.groq.com/keys> |
+| `GEMINI_API_KEY` | | <https://aistudio.google.com/apikey> |
+| `LLM_DAILY_LIMITS` | no | the most requests per provider and day, e.g. `{"openrouter":50}` |
+| `LLM_VISITOR_SHARE_PERCENT` | no | how much of each daily limit visitors may use together, `0` to `100`. Default `60`; the rest is kept for `ADMIN_EMAILS` and `COMPANY_DOMAINS` |
+| `DEMO_MODE` | no | `true` lets visitors look around as an invented employee. `false` turns that off |
+| `ENCRYPTION_KEY` | for Drive and Slack | another 32 or more random characters |
+
+Make a random value with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+With several LLM keys, the next provider is used when one fails or its limit is reached. With none, people see the best passages instead of a written answer.
+
+`PINECONE_API_KEY` and `PINECONE_INDEX_NAME` from version 1 are no longer used. Keep them until you are sure you won't go back to version 1.
+
+## 4. Set up the frontend (Netlify)
+
+Base directory `frontend`, build command `npm run build`, publish directory `frontend/dist`. Set `VITE_API_URL` to the backend's address without a slash at the end, e.g. `https://notebook-lm-gity.onrender.com`. It is built into the page, so deploy again after changing it.
+
+## 5. Check it
+
+1. Open `https://YOUR-BACKEND/api/health`. It says `ok`.
+2. Open the site, choose **Intern** and ask "How do pay rises work here?".
+3. Use **View as** to become the HR manager and ask again. The second answer uses a document the intern can't see.
+
+## 6. Turn on the nightly checks (GitHub)
+
+In the repository, under **Settings > Secrets and variables > Actions**, add `DATABASE_URL` and the LLM keys you use. Every night the workflow then looks for contradicting documents and scores 20 answers with a language model. Without `DATABASE_URL` it does nothing. To run it now: **Actions > Nightly quality > Run workflow**.
+
+## 7. Connect real documents
+
+- Google sign-in and Drive: [SETUP_GOOGLE.md](SETUP_GOOGLE.md)
+- Slack: [SETUP_SLACK.md](SETUP_SLACK.md)
+
+## Speed
+
+The reranker reads the 20 best passages again and puts them in a better order. That takes about 3 seconds of CPU time per question, so about half a minute on a tenth of a CPU. That is why the free server runs without it and gives the language model 15 passages instead of 5. The quality page shows the scores for both. With one full CPU or more, set `RERANK_ENABLED=true`.
+
+Measured in a container with Render's free limits (0.1 CPU, 512 MB), without a language model:
+
+| | |
+|---|---|
+| From start to the first response | 72 s |
+| Search per question, once the model is loaded | 0.5 to 1.5 s |
+| A question asked while the model still loads | 36 s |
+| Memory in use | 148 MB, and up to about 240 MB while loading the demo |
+
+The language model's own time comes on top.
+
+A free Render server sleeps after 15 minutes without visitors. This one calls its own health check every 10 minutes to stay awake. That uses up most of the free hours of one month for one service, so don't run a second free service in the same workspace.
+
+## Go back to version 1
+
+The last version before this one is tagged `v1`. In Render, open **Events** and choose **Rollback** on the last v1 deploy; in Netlify, open **Deploys** and choose **Publish deploy** on it. Version 1 needs its Pinecone variables.

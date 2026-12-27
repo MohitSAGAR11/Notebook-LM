@@ -25,7 +25,7 @@ body {
 
 ::selection {
   background: var(--orange);
-  color: #fff;
+  color: var(--orange-ink);
 }
 
 a {
@@ -55,6 +55,10 @@ button:disabled {
   outline: 2px solid var(--lime);
   outline-offset: 3px;
   border-radius: 4px;
+}
+/* Lime can't be seen on white. */
+.id-card :focus-visible {
+  outline-color: var(--card-ink);
 }
 
 img,
@@ -400,6 +404,12 @@ button.row:hover .row__arrow {
   font-size: var(--small);
 }
 
+.list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* ── Source chip ────────────────────────────────────────────────── */
 
 .chip {
@@ -414,9 +424,15 @@ button.row:hover .row__arrow {
   font-size: var(--tiny);
   font-weight: 500;
   white-space: nowrap;
+  max-width: 100%;
   transition: background-color 200ms var(--ease), transform 200ms var(--ease);
 }
+.chip__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .chip__n {
+  flex: none;
   display: grid;
   place-items: center;
   min-width: 24px;
@@ -424,7 +440,8 @@ button.row:hover .row__arrow {
   padding: 0 6px;
   border-radius: var(--r-s);
   background: var(--orange);
-  color: #fff;
+  color: var(--orange-ink);
+  font-size: var(--tiny);
   font-weight: 600;
 }
 button.chip:hover {

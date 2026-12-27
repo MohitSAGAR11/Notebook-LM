@@ -1,0 +1,7 @@
+node_modules
+.env
+backend/eval/.cache/
+backend/.pglite/
+test-results/
+playwright-report/
+frontend/e2e/.shots/
