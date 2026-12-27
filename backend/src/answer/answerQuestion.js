@@ -47,15 +47,15 @@ export async function answerQuestion(ctx, { user, principals, question, history 
   const tracker = createTracker();
   const id = randomUUID();
   // What a guest asks about their own file is nobody else's business, and not a gap in anyone's documents.
-  const log = async (entry) => user.isGuest || logQuery(ctx, { id, user, question, ...tracker.snapshot(), ...entry });
+  const log = (entry) => user.isGuest || logQuery(ctx, { id, user, question, ...tracker.snapshot(), ...entry });
   try {
     const result = await preparedOrFresh(ctx, { user, principals, question, history, maxPassages }, services, tracker);
     const documentIds = [...new Set(result.citations.map((citation) => citation.documentId))];
     const conflicts = await conflictNotices(ctx, { principals, documentIds }, services);
-    await log({ outcome: result.status, rewritten: result.rewritten, topScore: result.topScore, citedDocumentIds: documentIds });
+    log({ outcome: result.status, rewritten: result.rewritten, topScore: result.topScore, citedDocumentIds: documentIds });
     return toResponse({ id, result, conflicts, cost: tracker.snapshot() });
   } catch (err) {
-    await log({ outcome: "error" });
+    log({ outcome: "error" });
     throw err;
   }
 }

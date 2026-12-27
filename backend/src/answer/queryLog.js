@@ -1,9 +1,21 @@
+const pending = new Set();
+
 /**
- * Record a question for the quality page and the knowledge gaps report.
- * Never throws: a person's answer matters more than the log line.
+ * Record a question for the quality page and the knowledge gaps report, without
+ * making the reader wait for it. A failure is logged and never reaches them.
  * @param {{ db: import("../db/client.js").Queryable }} ctx
  */
-export async function logQuery({ db }, entry) {
+export function logQuery(ctx, entry) {
+  const write = writeLog(ctx, entry).finally(() => pending.delete(write));
+  pending.add(write);
+}
+
+/** Resolves once every question logged so far is written, or has failed. */
+export async function queryLogWritten() {
+  await Promise.all(pending);
+}
+
+async function writeLog({ db }, entry) {
   try {
     await db.query(
       `insert into query_log

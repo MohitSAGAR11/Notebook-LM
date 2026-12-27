@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { answerQuestion, VISITORS_USED_UP } from "../../src/answer/answerQuestion.js";
+import { queryLogWritten } from "../../src/answer/queryLog.js";
 import { NO_ANSWER } from "../../src/answer/prompt.js";
 import { createLlm } from "../../src/llm/gateway.js";
 import { createTestDb, resetDb } from "../helpers/db.js";
@@ -50,6 +51,7 @@ test("a suggested question is answered once, then served without a model call", 
   assert.equal(second.response.answer, first.response.answer);
   assert.deepEqual(second.response.citations, JSON.parse(JSON.stringify(first.response.citations)));
   assert.notEqual(second.response.id, first.response.id);
+  await queryLogWritten();
   const { rows } = await db.query("select llm_calls from query_log order by created_at");
   assert.deepEqual(rows.map((r) => r.llm_calls), [1, 0]);
 });

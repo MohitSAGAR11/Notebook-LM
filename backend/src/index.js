@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { queryLogWritten } from "./answer/queryLog.js";
 import { createApp } from "./app.js";
 import { startGuestCleanup } from "./auth/guests.js";
 import { loadConfig } from "./config.js";
@@ -53,6 +54,7 @@ function stopCleanly(server, ctx) {
     setTimeout(() => process.exit(1), SHUTDOWN_GRACE_MS).unref();
     server.closeIdleConnections();
     server.close(async () => {
+      await queryLogWritten();
       await ctx.db.close();
       process.exit(0);
     });

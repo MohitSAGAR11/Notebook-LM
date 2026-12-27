@@ -1,3 +1,4 @@
+import { queryLogWritten } from "../../src/answer/queryLog.js";
 import { loadConfig } from "../../src/config.js";
 import { seedDemo } from "../../src/demo/seed.js";
 import { createEmbedder } from "../../src/embedder.js";
@@ -33,7 +34,11 @@ export async function createScratch(
     await db.close();
     throw err;
   }
-  return { ctx, close: () => db.close() };
+  const close = async () => {
+    await queryLogWritten();
+    await db.close();
+  };
+  return { ctx, close };
 }
 
 const NO_LLM = Object.freeze({

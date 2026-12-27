@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { answerQuestion, DEFAULT_MIN_RERANK_SCORE, VISITORS_USED_UP, PASSAGES_ONLY, REFUSAL } from "../../src/answer/answerQuestion.js";
+import { queryLogWritten } from "../../src/answer/queryLog.js";
 import { NO_ANSWER } from "../../src/answer/prompt.js";
 import { createTestDb, resetDb } from "../helpers/db.js";
 import { createFakeLlm, testConfig, testCtx } from "../helpers/fakes.js";
@@ -26,7 +27,10 @@ beforeEach(async () => {
 });
 
 const add = (title, passages, principals = [EVERYONE]) => addDocument(db, { sourceId: source.id, title, principals, passages });
-const lastLog = async () => (await db.query("select * from query_log order by created_at desc limit 1")).rows[0];
+const lastLog = async () => {
+  await queryLogWritten();
+  return (await db.query("select * from query_log order by created_at desc limit 1")).rows[0];
+};
 
 /** Ask as a person who can see everything shared with the company. */
 async function ask(question, { replies, llm = createFakeLlm(replies), history, deps, principals = [EVERYONE], as = user, ...ctx } = {}) {
@@ -269,6 +273,7 @@ test("a failed log line never fails the answer", async (t) => {
   const broken = { ...db, query: (sql, params) => (sql.includes("insert into query_log") ? Promise.reject(new Error("disk full")) : db.query(sql, params)) };
   const { response } = await ask("What is the hotel limit in London?", { db: broken });
   assert.equal(response.status, "answered");
+  await queryLogWritten();
   assert.match(logs(), /could not log a question: disk full/);
 });
 
