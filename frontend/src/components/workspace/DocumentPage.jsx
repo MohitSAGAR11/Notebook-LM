@@ -113,11 +113,12 @@ function Reading({ data, passageId, onDeleted }) {
 }
 
 /** One document as the brain reads it: passage by passage. */
-export default function DocumentPage({ user, documents, moveKey, id, passageId }) {
+export default function DocumentPage({ user, documents, moveKey, id, passageId, onDeleted }) {
   const load = useCallback((signal) => getDocument(id, signal), [id]);
   const resource = useResource(load);
 
   const leave = () => {
+    onDeleted();
     documents.reload();
     window.location.hash = LIBRARY_HASH;
   };

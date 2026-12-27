@@ -1,14 +1,16 @@
-import { STEPS } from "../guide/guideContent.js";
+import { GUEST } from "../../lib/session.js";
+import { FRONT_STEPS } from "../guide/guideContent.js";
 import Steps from "../guide/Steps";
+import { askAsHref } from "../shell/routes.js";
 import PillNav from "../ui/PillNav";
 import Reveal from "../ui/Reveal";
 import {
-  ArrowRight, BoxesIcon, ChartIcon, CompareIcon, GapIcon, GuideIcon, HelpIcon, HomeIcon, LayersIcon, LibraryIcon, NotebookIcon, QuoteIcon, ReplyIcon,
+  ArrowRight, BoxesIcon, ChartIcon, CompareIcon, GapIcon, GuideIcon, HelpIcon, HomeIcon, LayersIcon, LibraryIcon, NotebookIcon, ReplyIcon, UploadIcon,
 } from "../ui/Icons";
 import Heading from "./Heading";
 import IdCard from "./IdCard";
 import Row from "./Row";
-import { APP_HREF, EXAMPLE, FAQ, FEATURES, personaHref, PIPELINE, PROOF, REPO_URL, STACK_NOTE, STATS, V1_VIDEO_URL } from "./content";
+import { APP_HREF, EXAMPLE, FAQ, FEATURES, PIPELINE, PROOF, REPO_URL, STACK_NOTE, STATS, V1_VIDEO_URL } from "./content";
 import { STACK } from "./stackLogos";
 import "./landing.css";
 
@@ -57,8 +59,8 @@ function Hero() {
         ))}
       </Reveal>
       <div className="tiles">
-        <Tile tone="orange" href={personaHref("intern")} icon={LibraryIcon} label="Try it as the intern" lines={WAVES} delay={80} />
-        <Tile tone="lime" href={personaHref("ceo")} icon={QuoteIcon} label="Ask the same thing as the CEO" lines={ZIGZAG} delay={160} />
+        <Tile tone="orange" href={askAsHref(GUEST)} icon={UploadIcon} label="Try it with your own file" lines={WAVES} delay={80} />
+        <Tile tone="lime" href={askAsHref("intern")} icon={LibraryIcon} label="Look around as the intern" lines={ZIGZAG} delay={160} />
       </div>
     </section>
   );
@@ -68,9 +70,12 @@ function HowTo() {
   return (
     <section className="block" id="how-to" aria-labelledby="how-to-title">
       <Heading id="how-to-title" top="How to" dim="use it" />
-      <Steps steps={STEPS} />
+      <Steps steps={FRONT_STEPS} />
       <Reveal className="start">
-        <a className="btn btn--orange btn--block" href={personaHref("intern")}>
+        <a className="btn btn--orange btn--block" href={askAsHref(GUEST)}>
+          Use my own file
+        </a>
+        <a className="btn btn--plate btn--block" href={askAsHref("intern")}>
           Try it as the intern
         </a>
       </Reveal>
@@ -88,7 +93,7 @@ function WhoAsks() {
       </Reveal>
       <ul className="list">
         {EXAMPLE.people.map((p, i) => (
-          <Row key={p.key} href={personaHref(p.key)} title={p.title} body={p.body} delay={i * STAGGER_MS} />
+          <Row key={p.key} href={askAsHref(p.key)} title={p.title} body={p.body} delay={i * STAGGER_MS} />
         ))}
       </ul>
     </section>
@@ -195,7 +200,7 @@ function Start({ onLaunch }) {
         <a className="btn btn--orange btn--block" href={APP_HREF} onClick={onLaunch}>
           Open the app
         </a>
-        <p className="start__note">You choose who to be on the next screen. No sign-up is needed for the demo.</p>
+        <p className="start__note">Use your own file, or look around a made-up company. Neither needs a sign-up.</p>
       </Reveal>
     </section>
   );

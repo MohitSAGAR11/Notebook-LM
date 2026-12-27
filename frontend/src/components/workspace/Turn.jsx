@@ -53,7 +53,7 @@ function Stopped({ isAsking, onRetry }) {
   );
 }
 
-function Outcome({ turn, suggestions, isAsking, onAsk, onAskAgain, onStop, ...reading }) {
+function Outcome({ turn, isGuest, suggestions, isAsking, onAsk, onAskAgain, onStop, ...reading }) {
   const retry = () => onAskAgain(turn.id);
   switch (turn.status) {
     case "pending":
@@ -61,7 +61,7 @@ function Outcome({ turn, suggestions, isAsking, onAsk, onAskAgain, onStop, ...re
     case "answered":
       return <Answer turn={turn} {...reading} />;
     case "refused":
-      return <Refused turn={turn} suggestions={suggestions} isAsking={isAsking} onAsk={onAsk} />;
+      return <Refused turn={turn} isGuest={isGuest} suggestions={suggestions} isAsking={isAsking} onAsk={onAsk} />;
     case "passages":
       return <Passages turn={turn} isAsking={isAsking} onRetry={retry} {...reading} />;
     case "stopped":

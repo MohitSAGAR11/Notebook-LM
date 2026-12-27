@@ -12,8 +12,6 @@ export const V1_VIDEO_URL =
 const FILES = `${REPO_URL}/blob/main`;
 const SRC = `${FILES}/backend/src`;
 
-export const personaHref = (key) => `#/ask?as=${key}`;
-
 export const STATS = [
   { value: "1", label: ["Model call per", "new question"] },
   { value: "0", label: ["Leaks in the", "last test"] },
@@ -131,7 +129,17 @@ export const FAQ = [
     meta: ["Demo", "Invented data"],
   },
   {
-    q: "Can I connect my own Drive and Slack?",
+    q: "Can I use my own files?",
+    a: "Yes, without an account. Add up to three PDF, Markdown or text files, about 50 pages together, and ask about them. They are deleted after a day, or as soon as you click “Delete and leave”.",
+    meta: ["Your files", "No account"],
+  },
+  {
+    q: "Who can see my file?",
+    a: "Only your browser tab can open it, and only its text is stored. To write an answer, your question and the matching passages are sent to Groq, which runs the language model. Groq says it doesn't keep requests by default, but may log some for up to 30 days to look into faults or abuse. Don't add anything secret.",
+    meta: ["Your files", "Privacy"],
+  },
+  {
+    q: "Can I connect a whole Drive or Slack?",
     a: "Not in this public demo. The code for both is in the repository, but each needs an account only you can create: a Google service account, and an app in your own Slack workspace. Run your own copy to use them.",
     meta: ["Google Drive", "Slack"],
   },

@@ -13,6 +13,7 @@ function openApp(event) {
 }
 
 function announcementFor({ status, user, epoch }) {
+  if (status === "signed-in" && user.isGuest) return "You can add your own file now.";
   if (status === "signed-in" && user.isDemo) return `You are now looking around as ${user.name}, ${user.title}.`;
   return status === "signed-out" && epoch > 0 ? "You are signed out." : "";
 }

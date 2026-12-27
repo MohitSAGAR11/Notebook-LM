@@ -42,6 +42,17 @@ select.text-field {
   margin-bottom: -4px;
 }
 
+.intake__privacy,
+.drive__note {
+  color: var(--muted);
+  font-size: var(--small);
+}
+.drive {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
 .dropzone {
   display: grid;
   justify-items: center;

@@ -78,8 +78,10 @@ ctx = {
 | `domain:<domain>` | Google's verified `hd` claim matches, the domain is in `COMPANY_DOMAINS`, or the user is a demo persona |
 | `group:<email>` | a source recorded the membership |
 | `slack-channel:<team>/<channel>` | a source recorded the membership |
-| `anyone` | every real account; never demo personas, so public visitors can't reach real files |
+| `anyone` | every real account; never demo personas or guests, so public visitors can't reach real files |
 | `admin` | the email is in `ADMIN_EMAILS`, and is a Gmail address or matches Google's `hd` claim |
+
+A guest, someone without an account, holds exactly one principal: `user:<their made-up address>`. That address ends in `@guest.invalid`, a name that can never exist, and `principalsForEmail` returns before it looks at memberships, domains or admins.
 
 Link-only sharing (Drive `allowFileDiscovery: false`) is not treated as `anyone`: people with the link can open the file, but search must not reveal it to others.
 
@@ -90,11 +92,13 @@ JSON, `Authorization: Bearer <token>`. Errors are `{ error: string, code?: strin
 | Route | Who | Response |
 |---|---|---|
 | `GET /api/health` | anyone | `{ status, version }`, never touches the database |
-| `GET /api/config` | anyone | `{ demoMode, googleClientId, llmConfigured, upload: { maxBytes, extensions } }` |
+| `GET /api/config` | anyone | `{ demoMode, googleClientId, googlePicker: { apiKey, appId } \| null, guest: { hours, maxFiles } \| null, llmConfigured, upload: { maxBytes, extensions } }` |
 | `GET /api/auth/personas` | anyone | `{ personas: [{ key, name, title, email, blurb }] }` |
 | `POST /api/auth/google` `{ credential }` | anyone | `{ token, user }` |
 | `POST /api/auth/demo` `{ persona }` | anyone | `{ token, user }` |
+| `POST /api/auth/guest` | anyone, 20 an hour per address | `{ token, user }` for a visit of 24 hours |
 | `GET /api/me` | signed in | `{ user }` |
+| `DELETE /api/me` | guest | 204, and the visit and its files are gone |
 | `GET /api/suggestions` | signed in | `{ suggestions: [{ question, hint }] }` |
 | `POST /api/chat` `{ question, history }` | signed in | chat response |
 | `GET /api/documents` | signed in | `{ documents: [Document] }` |
@@ -122,7 +126,7 @@ Codes a client may act on: `rate_limited`, `invalid_input`, `llm_unavailable`, `
 ### Shapes
 
 ```js
-User     = { id, email, name, pictureUrl, isAdmin, isDemo, personaKey, title, canUpload }
+User     = { id, email, name, pictureUrl, isAdmin, isDemo, isGuest, guestExpiresAt, personaKey, title, canUpload }
 Document = { id, title, url, connector, kind, sourceName, updatedAt, chunkCount, access: [{ principal, label }],
              aclStatus, aclNote, isMine }
 Source   = { id, connector, name, status, lastError, lastSyncedAt, stats: { added, updated, removed, unchanged, embedded, restricted } }
@@ -170,4 +174,8 @@ Personas: `intern`, `hr`, `finance`, `ceo`. They are read-only, and see only the
 - **CPU.** Reranking 20 passages takes about 3 CPU-seconds, half a minute on Render's free 0.1 CPU. `RERANK_ENABLED` defaults to on only when the server has more than one CPU; without it the merged search order is used and the language model gets 15 passages instead of 5, so the right one still reaches it as often. The evaluation reports both. Slack drafts always use 5, because everything the model sees must be open to the whole channel.
 - **Memory.** Embedder + reranker measured 163 MB resident together, so both fit a 512 MB server. Embedded Postgres (PGlite) peaked at about 1.15 GB, so it is for local use only and production requires `DATABASE_URL`.
 - **Sessions are Bearer tokens,** because the frontend and API are on different sites and third-party cookies are blocked in some browsers. A token carries the user id and a random session id, never permissions: those are read from the database on every request. The session id has one job: visitors share the demo accounts, so each browser session sees and changes only its own demo drafts. Signing in again, or switching the demo person, starts a new session. Real accounts see their drafts from any session.
+- **Guests are ordinary user rows with an end date.** The permission checks that keep accounts apart then keep guests apart too, with nothing new to get wrong. The end is checked on every request, so it doesn't depend on the cleaning. A file that is still being read when its guest leaves is deleted right after it is stored; a row lock makes the two wait for each other. Nothing from a guest's file outlives it: questions aren't logged and the contradiction scan skips the files, because its verdicts quote them.
+- **Private documents, private models.** The gateway takes `isPrivate` and skips every provider that may learn from what it is sent. It is set for everyone but the demo personas, whose documents are invented.
+- **The Drive button runs in the browser.** The visitor's token stays there, covers only files they pick, and the file goes through the same upload route as any other.
+- **Visitor addresses.** Behind Render a request passes Cloudflare and Render's balancer, so `trust proxy` is 3 there and 1 elsewhere. The `RateLimit-Policy` header names whom a request was counted as (`pk`, a hash of the address), which is how to check it on a live server.
 - **`backend/eval/`, not a top-level `eval/`,** so the server can seed the demo when only `backend/` is deployed.

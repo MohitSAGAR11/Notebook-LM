@@ -22,6 +22,9 @@ export const getPersonas = once(() => request("/api/auth/personas"));
 
 export const getMe = () => request("/api/me");
 export const signInAsPersona = (persona) => request("/api/auth/demo", { method: "POST", body: { persona } });
+export const startVisit = () => request("/api/auth/guest", { method: "POST" });
+/** Deletes a guest's files and ends their visit. */
+export const deleteVisit = (signal) => request("/api/me", { method: "DELETE", signal });
 export const signInWithGoogle = (credential) => request("/api/auth/google", { method: "POST", body: { credential } });
 
 export const getSuggestions = (signal) => request("/api/suggestions", { signal });

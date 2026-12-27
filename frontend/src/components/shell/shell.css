@@ -81,6 +81,7 @@
   }
 }
 .account__toggle,
+.account__visit,
 .account--own {
   display: flex;
   align-items: center;
@@ -92,6 +93,7 @@
   background: rgba(30, 28, 27, 0.72);
   font-size: var(--small);
 }
+.account__visit,
 .account--own {
   padding-right: 8px;
 }
@@ -321,6 +323,10 @@
 }
 .entry__note {
   color: var(--muted);
+}
+.entry__go {
+  justify-self: start;
+  margin-top: 6px;
 }
 .entry__part .list {
   margin: 6px -16px 0;

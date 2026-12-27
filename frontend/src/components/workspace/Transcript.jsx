@@ -1,7 +1,10 @@
 import { useEffect, useRef } from "react";
+import { getConfig } from "../../lib/api.js";
 import { plural } from "../pages/shared/format.js";
+import { useResource } from "../pages/shared/useResource.js";
 import { ArrowUpRight, RetryIcon } from "../ui/Icons";
 import Reveal from "../ui/Reveal";
+import Intake from "./Intake";
 import Turn from "./Turn";
 
 function Carried({ carried, user, onAsk }) {
@@ -18,20 +21,43 @@ function Carried({ carried, user, onAsk }) {
   );
 }
 
+/** When everything is deleted stands on the card next to this. */
+function visitLine(documents) {
+  const count = documents.data?.documents.length;
+  if (count === undefined) return "Answers only use files you add. Only this browser tab can open them.";
+  if (count === 0) return "Add a file, then ask about it. Only this browser tab can open it.";
+  return `Answers only use the ${plural(count, "file")} you added. Only this browser tab can open ${count === 1 ? "it" : "them"}.`;
+}
+
 function reachLine(user, documents) {
+  if (user.isGuest) return visitLine(documents);
   const who = user.title ? `You're ${user.name}, ${user.title}.` : `You're signed in as ${user.name || user.email}.`;
   const count = documents.data?.documents.length;
   if (count === undefined) return `${who} Answers only use documents you can open.`;
-  if (count === 0) return `${who} There are no documents you can open yet, so there is nothing to answer from.`;
+  if (count === 0) {
+    const next = user.canUpload ? "Add one to start." : "So there is nothing to answer from.";
+    return `${who} There are no documents you can open yet. ${next}`;
+  }
   return `${who} Answers only use the ${plural(count, "document")} you can open.`;
 }
 
-function Empty({ user, documents, carried, suggestions, onAsk }) {
+/** Someone with nothing to ask about needs a way to add something first. */
+function wantsFiles({ user, documents, upload }) {
+  if (!user.canUpload) return false;
+  return user.isGuest || upload.phase.name !== "idle" || documents.data?.documents.length === 0;
+}
+
+function AddFile({ upload }) {
+  const config = useResource(getConfig);
+  return <Intake config={config} upload={upload} next="Ask about it below." />;
+}
+
+function Empty({ user, documents, upload, carried, suggestions, onAsk }) {
   const others = suggestions.filter((s) => s.question !== carried?.question);
   return (
     <div className="empty">
       <h1 className="display display--l">
-        <span>Ask the</span> <span className="dim">company</span>
+        <span>Ask {user.isGuest ? "your" : "the"}</span> <span className="dim">{user.isGuest ? "own files" : "company"}</span>
       </h1>
       {carried && <Carried carried={carried} user={user} onAsk={onAsk} />}
       <p className="lede">
@@ -40,26 +66,29 @@ function Empty({ user, documents, carried, suggestions, onAsk }) {
           See how to use this site
         </a>
       </p>
-      <ul className="list empty__starters" aria-label="Questions to try">
-        {others.map((s, i) => (
-          <Reveal as="li" key={s.question} delay={i * 70}>
-            <button type="button" className="row" onClick={() => onAsk(s.question)}>
-              <span className="row__title">{s.question}</span>
-              {s.hint && <span className="row__body">{s.hint}</span>}
-              <span className="row__arrow" aria-hidden="true">
-                <ArrowUpRight size={18} />
-              </span>
-            </button>
-          </Reveal>
-        ))}
-      </ul>
+      {wantsFiles({ user, documents, upload }) && <AddFile upload={upload} />}
+      {others.length > 0 && (
+        <ul className="list empty__starters" aria-label="Questions to try">
+          {others.map((s, i) => (
+            <Reveal as="li" key={s.question} delay={i * 70}>
+              <button type="button" className="row" onClick={() => onAsk(s.question)}>
+                <span className="row__title">{s.question}</span>
+                {s.hint && <span className="row__body">{s.hint}</span>}
+                <span className="row__arrow" aria-hidden="true">
+                  <ArrowUpRight size={18} />
+                </span>
+              </button>
+            </Reveal>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
 const wantsLessMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-export default function Transcript({ user, documents, carried, suggestions, turns, onAsk, ...turnProps }) {
+export default function Transcript({ user, documents, upload, carried, suggestions, turns, onAsk, ...turnProps }) {
   const lastRef = useRef(null);
   const lastId = turns.at(-1)?.id;
   const seenRef = useRef(lastId);
@@ -73,7 +102,7 @@ export default function Transcript({ user, documents, carried, suggestions, turn
   }, [lastId]);
 
   if (turns.length === 0) {
-    return <Empty user={user} documents={documents} carried={carried} suggestions={suggestions} onAsk={onAsk} />;
+    return <Empty {...{ user, documents, upload, carried, suggestions, onAsk }} />;
   }
   return (
     <>
@@ -81,7 +110,7 @@ export default function Transcript({ user, documents, carried, suggestions, turn
       <ol className="transcript">
         {turns.map((turn) => (
           <li key={turn.id} className="turn" ref={turn.id === lastId ? lastRef : undefined}>
-            <Turn turn={turn} suggestions={suggestions} onAsk={onAsk} {...turnProps} />
+            <Turn turn={turn} isGuest={user.isGuest} suggestions={suggestions} onAsk={onAsk} {...turnProps} />
           </li>
         ))}
       </ol>

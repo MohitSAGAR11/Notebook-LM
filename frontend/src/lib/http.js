@@ -2,31 +2,40 @@
 
 const API = (import.meta.env?.VITE_API_URL || "").replace(/\/+$/, "");
 const TOKEN_KEY = "brain.token";
+const VISIT_KEY = "brain.visit"; // set when the token is a guest's, to say the right thing when it ends
 
 export const SESSION_EXPIRED = "brain:session-expired";
 
 // sessionStorage: the token goes away with the tab. Storage can be blocked, so
 // a copy in memory keeps the page working without it.
-let memoryToken = null;
+const memory = new Map();
 
-export function getToken() {
-  if (memoryToken) return memoryToken;
+function read(key) {
+  if (memory.get(key)) return memory.get(key);
   try {
-    memoryToken = sessionStorage.getItem(TOKEN_KEY);
+    memory.set(key, sessionStorage.getItem(key));
   } catch {
     return null; // storage blocked: memory only
   }
-  return memoryToken;
+  return memory.get(key);
 }
 
-export function setToken(token) {
-  memoryToken = token;
+function keep(key, value) {
+  memory.set(key, value);
   try {
-    if (token) sessionStorage.setItem(TOKEN_KEY, token);
-    else sessionStorage.removeItem(TOKEN_KEY);
+    if (value) sessionStorage.setItem(key, value);
+    else sessionStorage.removeItem(key);
   } catch {
     // storage blocked: memory only
   }
+}
+
+export const getToken = () => read(TOKEN_KEY);
+export const isVisitToken = () => Boolean(read(VISIT_KEY));
+
+export function setToken(token, { isVisit = false } = {}) {
+  keep(TOKEN_KEY, token);
+  keep(VISIT_KEY, isVisit ? "yes" : null);
 }
 
 export class ApiError extends Error {

@@ -3,6 +3,7 @@ import { getPersonas } from "../../lib/api.js";
 import { Failed } from "../pages/shared/States.jsx";
 import { useResource } from "../pages/shared/useResource.js";
 import { ChevronIcon } from "../ui/Icons";
+import GuestBar from "./GuestBar";
 
 function People({ user, switchingTo, onSwitch }) {
   const { status, data, error, reload } = useResource(getPersonas);
@@ -115,8 +116,9 @@ function ViewAs({ session, onSwitch, onSignOut, onDismissError }) {
 }
 
 /** Who you are, top right: a switch for demo people, a way out for everyone. */
-export default function AccountBar({ session, onSwitch, onSignOut, onDismissError }) {
+export default function AccountBar({ session, onSwitch, onSignOut, onEndVisit, onDismissError }) {
   const { user } = session;
+  if (user.isGuest) return <GuestBar user={user} onEndVisit={onEndVisit} />;
   if (user.isDemo) {
     return <ViewAs session={session} onSwitch={onSwitch} onSignOut={onSignOut} onDismissError={onDismissError} />;
   }

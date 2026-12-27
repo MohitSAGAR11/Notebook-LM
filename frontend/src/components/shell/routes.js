@@ -51,6 +51,9 @@ export function withoutPersona(hash) {
   return rest ? `${path}?${rest}` : path;
 }
 
+/** The question page as someone in particular: a demo person, or a guest with their own file. */
+export const askAsHref = (key) => `#/ask?as=${key}`;
+
 export function documentHref(documentId, chunkId) {
   const base = `#/library/${encodeURIComponent(documentId)}`;
   return chunkId ? `${base}?p=${encodeURIComponent(chunkId)}` : base;

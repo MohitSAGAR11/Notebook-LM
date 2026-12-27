@@ -47,8 +47,10 @@ Under **Environment**:
 | `GEMINI_API_KEY` | | <https://aistudio.google.com/apikey> |
 | `OPENROUTER_API_KEY` | | <https://openrouter.ai/settings/keys>. Its free models can take half a minute |
 | `LLM_DAILY_LIMITS` | no | the most requests per provider and day, e.g. `{"openrouter":50}` |
+| `LLM_PRIVATE_PROVIDERS` | no | who may see people's own documents, e.g. `groq,gemini`. Default: only Groq, because Google learns from its free tier and OpenRouter's free models vary. Without a Groq key, people see passages of their own files instead of written answers |
 | `LLM_VISITOR_SHARE_PERCENT` | no | how much of each daily limit visitors may use together, `0` to `100`. Default `60`; the rest is kept for `ADMIN_EMAILS` and `COMPANY_DOMAINS` |
 | `DEMO_MODE` | no | `true` lets visitors look around as an invented employee. `false` turns that off |
+| `GUEST_MODE` | no | `true` lets visitors try their own files without an account, for a day. Follows `DEMO_MODE` unless you set it |
 | `ENCRYPTION_KEY` | for Drive and Slack | another 32 or more random characters |
 
 Make a random value with:
@@ -57,7 +59,7 @@ Make a random value with:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-With several LLM keys, they are tried in this order: the next one is used when one fails or its limit is reached. With none, people see the best passages instead of a written answer.
+With several LLM keys, they are tried in this order: the next one is used when one fails or its limit is reached. The demo company's invented documents may go to any of them, everyone else's only to private ones. With none, people see the best passages instead of a written answer.
 
 `PINECONE_API_KEY` and `PINECONE_INDEX_NAME` from version 1 are no longer used. Keep them until you are sure you won't go back to version 1.
 
@@ -70,6 +72,7 @@ Base directory `frontend`, build command `npm run build`, publish directory `fro
 1. Open `https://YOUR-BACKEND/api/health`. It says `ok`.
 2. Open the site, choose **Intern** and ask "How do pay rises work here?".
 3. Use **View as** to become the HR manager and ask again. The second answer uses a document the intern can't see.
+4. Choose **Try it with your own file** on the front page, add a text file and ask about it. Then click **Delete and leave**.
 
 ## 6. Turn on the nightly checks (GitHub)
 
@@ -79,6 +82,16 @@ In the repository, under **Settings > Secrets and variables > Actions**, add `DA
 
 - Google sign-in and Drive: [SETUP_GOOGLE.md](SETUP_GOOGLE.md)
 - Slack: [SETUP_SLACK.md](SETUP_SLACK.md)
+
+## Visitors with their own files
+
+- Each visit is an account of its own that ends after 24 hours. Its files, passages and account are deleted then, or at once when the visitor leaves. The server cleans up when it starts and whenever a visit ends.
+- A visitor gets room for 3 files and 200 passages, about 50 pages. All visitors together get 4,000 of the 20,000 passages that uploads may take, so they can't crowd out people with an account. The numbers are in `backend/src/documents/limits.js`.
+- One address can start 20 visits an hour, and add 10 files and ask 30 questions a day without an account. These are counted per address because starting a new visit is free. People who share an address, such as a school, share them too.
+- Only one guest's file at a time stands in the line for uploads, so people with an account wait for one of them at most.
+- `GUEST_MODE=false` switches this off on the server. The front page is static and still mentions it, so change `frontend/src/components/landing` too.
+- What visitors ask isn't logged, and the nightly scan leaves their files out.
+- Neon keeps a history for restoring the database, so deleted rows can be brought back by the owner until that window has passed.
 
 ## Speed
 

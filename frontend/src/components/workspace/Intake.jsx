@@ -5,24 +5,26 @@ import { formatBytes, listExtensions } from "../../lib/api.js";
 import { Failed, ResourceView } from "../pages/shared/States.jsx";
 import { useRefocus } from "../pages/shared/useRefocus.js";
 import { FileIcon, UploadIcon } from "../ui/Icons";
+import DriveButton from "./DriveButton";
 
 const SLOW_AFTER_S = 12;
 const IN_PLACE = Object.freeze({ preventScroll: true });
 
-function Dropzone({ limits, onFiles }) {
+function Dropzone({ limits, isUnavailable, onFiles }) {
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef(null);
   const drop = (e) => {
     e.preventDefault();
     setIsDragging(false);
-    onFiles([...e.dataTransfer.files]);
+    if (!isUnavailable) onFiles([...e.dataTransfer.files]);
   };
   return (
     <>
       <button
         type="button"
         className={`dropzone${isDragging ? " is-dragging" : ""}`}
-        onClick={() => inputRef.current?.click()}
+        aria-disabled={isUnavailable || undefined}
+        onClick={() => !isUnavailable && inputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
           setIsDragging(true);
@@ -109,11 +111,14 @@ function Progress({ phase, onCancel }) {
   );
 }
 
-function Choose({ limits, phase, onSend }) {
+function Choose({ config, upload, onSend }) {
+  const { phase, drive } = upload;
+  const { upload: limits, googleClientId, googlePicker } = config;
   const send = (files) => onSend(files, limits);
   return (
     <>
-      <Dropzone limits={limits} onFiles={send} />
+      <Dropzone limits={limits} isUnavailable={drive.isBusy} onFiles={send} />
+      {googleClientId && googlePicker && <DriveButton config={config} drive={drive} />}
       {phase.name === "failed" && (
         <Failed
           title="Nothing was uploaded"
@@ -132,22 +137,23 @@ const STATUS = {
 
 /**
  * Upload form. The upload itself belongs to the app, see hooks/upload.js.
- * @param {{ config: object, upload: ReturnType<import("../../hooks/useUpload.js").useUpload> }} props
+ * @param {{ config: object, upload: ReturnType<import("../../hooks/useUpload.js").useUpload>, next?: string }} props
+ *   `next` says what to do once a file is ready
  */
-export default function Intake({ config, upload }) {
+export default function Intake({ config, upload, next = "" }) {
   const { phase, send, cancel } = upload;
   const panelRef = useRef(null);
   // Each step replaces the control that started it.
   useRefocus(panelRef, phase.name, IN_PLACE);
 
-  const done = phase.name === "done" ? `“${phase.document.title}” is ready. Only you can see it.` : "";
+  const done = phase.name === "done" ? `“${phase.document.title}” is ready. Only you can see it. ${next}`.trim() : "";
   return (
     <div className="intake" role="group" aria-label="Upload a file" tabIndex={-1} ref={panelRef}>
       {isUploading(phase) ? (
         <Progress phase={phase} onCancel={cancel} />
       ) : (
         <ResourceView resource={config} loading="Checking the size limit…" failedTitle="Uploading isn't available">
-          {({ upload: limits }) => <Choose limits={limits} phase={phase} onSend={send} />}
+          {(data) => <Choose config={data} upload={upload} onSend={send} />}
         </ResourceView>
       )}
       <p className="visually-hidden" role="status">
@@ -158,6 +164,10 @@ export default function Intake({ config, upload }) {
           {done}
         </p>
       )}
+      <p className="intake__privacy">
+        To write an answer, your question and the matching passages are sent to an outside language model. Don&apos;t add
+        anything secret.
+      </p>
     </div>
   );
 }

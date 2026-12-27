@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
-import { getMe, signInAsPersona, signInWithGoogle } from "../lib/api.js";
-import { SESSION_EXPIRED, getToken, setToken } from "../lib/http.js";
-import { createGuard, initialSession, nextStep, sessionReducer } from "../lib/session.js";
+import { deleteVisit, getMe, signInAsPersona, signInWithGoogle, startVisit } from "../lib/api.js";
+import { SESSION_EXPIRED, getToken, isVisitToken, setToken } from "../lib/http.js";
+import { createGuard, GUEST, initialSession, nextStep, refusalFor, sessionReducer } from "../lib/session.js";
 
-const OWN_ACCOUNT = "You're signed in with your own account. Sign out first to look around as a demo person.";
+const VISIT_DELETED = "Your files are deleted.";
 
 function useSignIn(dispatch, guard) {
   // Only the newest attempt may set a token, so two quick clicks can't mix people up.
@@ -13,7 +13,7 @@ function useSignIn(dispatch, guard) {
       try {
         const { token, user } = await load();
         if (!isCurrent()) return;
-        setToken(token);
+        setToken(token, { isVisit: user.isGuest });
         dispatch({ type: "signed-in", user });
       } catch (err) {
         if (isCurrent()) dispatch({ type: "failed", error: err.message });
@@ -26,7 +26,7 @@ function useSignIn(dispatch, guard) {
     (persona, { isFresh = false } = {}) => {
       if (isFresh) setToken(null);
       dispatch({ type: "entering", persona, isFresh });
-      return enter(() => signInAsPersona(persona));
+      return enter(() => (persona === GUEST ? startVisit() : signInAsPersona(persona)));
     },
     [dispatch, enter],
   );
@@ -50,9 +50,10 @@ export function useSession() {
 
   useEffect(() => {
     const onExpired = () => {
+      const isVisit = isVisitToken();
       guard.invalidate();
       setToken(null);
-      dispatch({ type: "expired" });
+      dispatch({ type: "expired", isVisit });
     };
     window.addEventListener(SESSION_EXPIRED, onExpired);
     return () => window.removeEventListener(SESSION_EXPIRED, onExpired);
@@ -70,17 +71,30 @@ export function useSession() {
     }
   }, [guard]);
 
-  const signOut = useCallback(() => {
-    guard.invalidate();
-    setToken(null);
-    window.google?.accounts?.id?.disableAutoSelect();
-    dispatch({ type: "signed-out" });
-  }, [guard]);
+  const endSession = useCallback(
+    (notice) => {
+      guard.invalidate();
+      setToken(null);
+      window.google?.accounts?.id?.disableAutoSelect();
+      dispatch({ type: "signed-out", notice });
+    },
+    [guard],
+  );
+  const signOut = useCallback(() => endSession(null), [endSession]);
+
+  /** A guest leaves, and their files go with them. Rejects when they couldn't be deleted. */
+  const endVisit = useCallback(
+    async (signal) => {
+      await deleteVisit(signal);
+      endSession(VISIT_DELETED);
+    },
+    [endSession],
+  );
 
   const noteQuestion = useCallback((question) => dispatch({ type: "asked", question }), []);
   const notice = useCallback((text) => dispatch({ type: "noticed", notice: text }), []);
 
-  return { session, restore, enterAs, enterWithGoogle, signOut, noteQuestion, notice };
+  return { session, restore, enterAs, enterWithGoogle, signOut, endVisit, noteQuestion, notice };
 }
 
 /**
@@ -95,9 +109,9 @@ export function useSessionStep({ session, restore, enterAs, notice }, { route, d
   useEffect(() => {
     if (step === "restore") restore();
     if (step === "enter") enterAs(as, { isFresh: true });
-    if (step === "refuse-link") notice(OWN_ACCOUNT);
+    if (step === "refuse-link") notice(refusalFor(session.user, as));
     if (step === "enter" || step === "drop-link" || step === "refuse-link") dropPersona();
-  }, [step, as, restore, enterAs, notice, dropPersona]);
+  }, [step, as, session.user, restore, enterAs, notice, dropPersona]);
 
   return step;
 }

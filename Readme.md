@@ -2,7 +2,7 @@
 
 > It answers questions from your company's Google Drive and Slack, shows the passage behind every answer, and never shows you a document you can't open. A test on every commit checks that.
 
-**Live demo:** [rag-notebook-lm.netlify.app](https://rag-notebook-lm.netlify.app/) (no sign-up: look around an invented company as its intern, HR manager, finance lead or CEO)
+**Live demo:** [rag-notebook-lm.netlify.app](https://rag-notebook-lm.netlify.app/) (no sign-up: ask about your own file, or look around an invented company as its intern, HR manager, finance lead or CEO)
 
 ![The question "What are the salary bands?" asked by two people. The HR manager gets the salary bands document. The intern gets the benefits summary and the handbook, and no sign that the other document exists.](docs/view-as.png)
 
@@ -12,6 +12,7 @@
 
 - **Answers with sources.** Every statement links to the exact passage. When the documents don't cover a question, it says so.
 - **Respects permissions.** Access comes from Google Drive sharing and Slack channel membership, and is applied inside the search query, before anything is ranked. Remove someone from a file and it is gone from their answers at the next sync.
+- **Works with your own files.** Add a PDF, Markdown or text file without an account and ask about it. Only you can open it, and it is deleted after a day.
 - **"View as".** In the demo, switch person and ask the same question again.
 - **Spots contradictions.** A nightly job looks for documents that disagree and shows both sides, only to people who can open both.
 - **Drafts Slack replies.** It writes a reply from your policies. You edit it, and nothing is posted until you approve. It is blocked when someone in the channel couldn't open a document it draws on.
@@ -74,7 +75,7 @@ flowchart LR
 | Passages | Split along headings, with a little overlap. Only changed passages are processed again |
 | Search | Exact vector search and full-text search in one statement, merged by rank |
 | Reranking | A small cross-encoder that runs on the server. Off when there is too little CPU |
-| Answer | One call with the five best passages, or fifteen without the reranker. Groq, Gemini and OpenRouter take over from each other; without any, you see the passages |
+| Answer | One call with the five best passages, or fifteen without the reranker. Groq, Gemini and OpenRouter take over from each other; without any, you see the passages. People's own documents go only to Groq or a local model |
 | Contradictions | Similar passages from SQL, a small local model, then a language model that must confirm and a second prompt that tries to refute |
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -95,7 +96,7 @@ The first start downloads the models (about 50 MB) and loads the demo. For writt
 | Guide | |
 |---|---|
 | [Put it online](docs/DEPLOY.md) | Neon, Render, Netlify |
-| [Google sign-in and Drive](docs/SETUP_GOOGLE.md) | about 20 minutes |
+| [Google sign-in and Drive](docs/SETUP_GOOGLE.md) | 5 to 25 minutes, depending on how much you want |
 | [Slack](docs/SETUP_SLACK.md) | your own workspace |
 
 ### Tests
@@ -111,7 +112,7 @@ cd frontend && npm run test:e2e    # the whole app in a browser, with a stand-in
 - Google Groups: a file shared only with a group is shown to admins only, because the app can't see who is in the group.
 - Scanned PDFs need text recognition first. Sheets and Slides aren't read.
 - Removing access takes effect at the next sync for Drive (30 minutes by default) and within seconds for Slack.
-- Free language models may use what you send for training. Use test documents until you have a paid plan.
+- Free language models may use what you send for training, so people's own documents go only to Groq, which [doesn't keep requests by default](https://console.groq.com/docs/your-data). It may log some for up to 30 days to look into faults or abuse, so don't upload anything secret.
 - Tested against stand-ins for Google Drive and Slack. The setup guides have a checklist for the real ones.
 
 ## Version 1

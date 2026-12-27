@@ -54,7 +54,7 @@ test("the guide is one click from the question box, and every page it names open
 
 test("nothing sticks out sideways on a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const address of ["/", "/#/ask?as=intern", "/#/guide"]) {
+  for (const address of ["/", "/#/ask?as=intern", "/#/guide", "/#/library"]) {
     await page.goto(address);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(320);

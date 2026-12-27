@@ -64,6 +64,7 @@ export function createUploader({ upload, onPhase, onFiled, now = Date.now }) {
       run(files[0]);
       return true;
     },
+    isBusy: () => current !== null,
     cancel: () => current?.cancel(),
     /** The person left. A file the server already has is still added to their library. */
     close() {
@@ -75,7 +76,8 @@ export function createUploader({ upload, onPhase, onFiled, now = Date.now }) {
 }
 
 /** How the upload ended, for someone who is no longer looking at the library. */
-export function uploadNotice({ name, document, error }) {
+export function uploadNotice({ name, document, error }, drive = null) {
+  if (drive?.status === "failed") return `Nothing was added from Google Drive. ${drive.error.message}`;
   if (name === "done") return `“${document.title}” is ready. Only you can see it.`;
   return name === "failed" ? `Your file wasn't added. ${error}` : null;
 }

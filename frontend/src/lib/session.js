@@ -12,7 +12,11 @@ export const initialSession = Object.freeze({
   carried: null,
 });
 
-const EXPIRED = "Your session has ended. Sign in again to carry on.";
+const EXPIRED = "Your session has ended. Choose how to carry on.";
+const VISIT_OVER = "Your visit is over and your files are deleted. You can start again with a new file.";
+
+/** Stands where a link names a demo person, and means "me, with my own file and no account". */
+export const GUEST = "guest";
 
 /**
  * Hands out tickets, and only the newest one is good. A reply checks its
@@ -72,18 +76,28 @@ export function sessionReducer(state, action) {
     case "noticed":
       return { ...state, notice: action.notice, error: null };
     case "expired":
-      return leave(state, { status: "signed-out", notice: EXPIRED });
+      return leave(state, { status: "signed-out", notice: action.isVisit ? VISIT_OVER : EXPIRED });
     case "signed-out":
-      return leave(state, { status: "signed-out", lastQuestion: null });
+      return leave(state, { status: "signed-out", lastQuestion: null, notice: action.notice ?? null });
     default:
       return state;
   }
 }
 
+const keyOf = (user) => (user.isGuest ? GUEST : user.personaKey);
+
+/** Why a link didn't change who is signed in. */
+export function refusalFor(user, as) {
+  if (user.isGuest) return "You're using your own files. Leave first to look around as a demo person.";
+  return as === GUEST
+    ? "You're signed in, so you can already add your own files."
+    : "You're signed in with your own account. Sign out first to look around as a demo person.";
+}
+
 /**
  * What an app page has to do before it can show anything.
  * @param {typeof initialSession} session
- * @param {{ hasToken: boolean, as: string | null }} context `as` is the persona named in the address
+ * @param {{ hasToken: boolean, as: string | null }} context `as` is who the address names: a persona, or GUEST
  */
 export function nextStep(session, { hasToken, as }) {
   switch (session.status) {
@@ -98,8 +112,8 @@ export function nextStep(session, { hasToken, as }) {
       return as ? "enter" : "choose";
     default:
       if (!as) return "ready";
-      if (as === session.user.personaKey) return "drop-link";
-      // A link must not sign someone out of their own account.
+      if (as === keyOf(session.user)) return "drop-link";
+      // A link must not sign someone out of their own account, or away from their own files.
       return session.user.isDemo ? "enter" : "refuse-link";
   }
 }

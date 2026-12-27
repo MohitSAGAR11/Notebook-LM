@@ -70,6 +70,13 @@ export const UploadIcon = (p) => (
   </Svg>
 );
 
+export const DriveIcon = (p) => (
+  <Svg {...p}>
+    <path d="M9 3.5h6l6.5 11-3 5.5h-13l-3-5.5z" />
+    <path d="M9 3.5l6.5 11h6M15 3.5l-9.5 16.5M2.5 14.5h13" />
+  </Svg>
+);
+
 export const ArrowUpRight = (p) => (
   <Svg {...p}>
     <path d="M7 17 17 7M8 7h9v9" />

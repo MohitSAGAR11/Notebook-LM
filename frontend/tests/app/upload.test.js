@@ -28,10 +28,12 @@ function harness() {
 test("a file goes from sending to reading to done, and the list is told once", async () => {
   const { uploader, filed, requests, names, phases } = harness();
   assert.equal(uploader.start([file()], LIMITS), true);
+  assert.equal(uploader.isBusy(), true);
   requests[0].onProgress(0.5);
   requests[0].onSent();
   requests[0].resolve({ document: { title: "notes.txt" } });
   await settle();
+  assert.equal(uploader.isBusy(), false);
   assert.deepEqual(names(), ["sending", "sending", "reading", "done"]);
   assert.equal(phases[2].since, 1000);
   assert.deepEqual(filed, [{ title: "notes.txt" }]);
@@ -102,6 +104,9 @@ test("someone who left the library still hears how the upload ended", () => {
   assert.match(uploadNotice({ name: "done", document: { title: "notes.txt" } }), /“notes\.txt” is ready/);
   assert.match(uploadNotice({ name: "failed", error: "The server is full." }), /The server is full/);
   assert.equal(uploadNotice({ name: "reading", file: file() }), null);
+  const drive = { status: "failed", error: new Error("“Plan” is too large.") };
+  assert.match(uploadNotice({ name: "idle" }, drive), /Google Drive.*“Plan” is too large/);
+  assert.equal(uploadNotice({ name: "idle" }, { status: "fetching", error: null }), null);
   assert.equal(isUploading({ name: "reading" }), true);
   assert.equal(isUploading({ name: "done" }), false);
 });

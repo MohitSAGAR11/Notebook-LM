@@ -28,7 +28,7 @@ function useSourceViewer(fallbackRef) {
   return { activeSource, setActiveSource, openSource, closeSource };
 }
 
-export default function Workspace({ user, documents, session, conversation, suggestions, moveKey }) {
+export default function Workspace({ user, documents, session, conversation, suggestions, upload, moveKey }) {
   const { turns, register, isAsking, ask, askAgain, stop, clear, markRead } = conversation;
   const [draft, setDraft] = useState("");
   const [clears, setClears] = useState(0);
@@ -64,6 +64,7 @@ export default function Workspace({ user, documents, session, conversation, sugg
         <Transcript
           user={user}
           documents={documents}
+          upload={upload}
           carried={session.carried}
           suggestions={suggestions.data?.suggestions ?? []}
           turns={turns}

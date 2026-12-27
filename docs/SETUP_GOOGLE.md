@@ -1,13 +1,16 @@
 # Set up Google sign-in and Google Drive
 
-About 20 minutes. You need a Google account and a folder in Google Drive with a few test files. No billing account is needed.
+You need a Google account. No billing account is needed. Everything happens in one Google Cloud project, and you can stop after any part:
 
-You will create two separate things in one Google Cloud project:
+| Part | What people get | Steps | Time |
+|---|---|---|---|
+| Sign-in | "Sign in with Google", and files that stay until they delete them | 1 and 2 | 5 minutes |
+| Drive button | "Add from Google Drive" next to the upload box: anyone picks single files from their own Drive | 3 | 5 minutes |
+| Synced folder | one shared folder that is kept up to date for your whole company, with its permissions | 4 to 9 | 15 minutes |
 
-- an **OAuth client ID**, so people can sign in with Google;
-- a **service account**, a robot account that reads the one folder you share with it.
+The first two need no service account, no key file and no review by Google. For the last one you create a **service account**, a robot account that reads the one folder you share with it.
 
-> **Use test files first.** Questions and the matching passages are sent to the language model you configure. Free tiers may use them for training: [Google's terms](https://ai.google.dev/gemini-api/terms) say that content sent to the unpaid Gemini API is used to improve its products, may be read by human reviewers, and must not be confidential. Don't connect private company files while you use a free tier.
+> **Use test files first.** Questions and the matching passages are sent to a language model. For everything except the demo company the app uses only Groq or a local model, because [Groq doesn't keep requests by default](https://console.groq.com/docs/your-data), except up to 30 days to look into faults or abuse. You can switch even that off under [Data Controls](https://console.groq.com/settings/data-controls). `LLM_PRIVATE_PROVIDERS` allows other providers. Think twice about free ones: [Google's terms](https://ai.google.dev/gemini-api/terms) say that content sent to the unpaid Gemini API is used to improve its products, may be read by human reviewers, and must not be confidential.
 
 ## 1. Create the project
 
@@ -28,17 +31,37 @@ You will create two separate things in one Google Cloud project:
    - `https://rag-notebook-lm.netlify.app` (your live site)
 7. Leave **Authorized redirect URIs** empty and click **Create**.
 8. Copy the **Client ID**. It ends in `.apps.googleusercontent.com`. This is `GOOGLE_CLIENT_ID`. It isn't a secret. You don't need the client secret.
+9. In Render, under **Environment**, add `GOOGLE_CLIENT_ID` with that value and save. For local work, put it in `backend/.env`.
 
-A new origin can take a few minutes to start working.
+A new origin can take a few minutes to start working. Then the entry page shows Google's button.
 
-The app can stay in testing. Because it only asks for a name and email address, [people don't have to be on the test user list](https://support.google.com/cloud/answer/15549945).
+## 3. Let people add files from their own Drive
 
-## 3. Turn on the Drive API
+The button opens Google's own file window in the visitor's browser. The app gets access only to the file they pick (`drive.file`), and Google's token never reaches the server.
+
+1. In the same project, enable the [Google Picker API](https://console.cloud.google.com/apis/library/picker.googleapis.com) and the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).
+2. Open <https://console.cloud.google.com/auth/scopes>, click **Add or remove scopes**, tick `.../auth/drive.file`, then **Update** and **Save**. Google lists it as non-sensitive, so it needs no review.
+3. Open <https://console.cloud.google.com/auth/audience> and click **Publish app**. While the app is in testing, only the people on its test user list can use the Drive button.
+4. Open <https://console.cloud.google.com/apis/credentials> and click **Create credentials** > **API key**.
+5. Under **Application restrictions**, choose **Websites** and add each of these:
+   - `https://rag-notebook-lm.netlify.app/*` (your live site)
+   - `http://localhost:5173/*`
+   - `https://docs.google.com/*` (Google's window runs there; without it you get "API developer key is invalid")
+6. Under **API restrictions**, choose **Restrict key** and select only **Google Picker API** and **Google Drive API**. Click **Create** and copy the key.
+7. In Render, add it as `GOOGLE_PICKER_API_KEY`.
+
+This key is visible to every visitor's browser, which is how Google means it to be used. The restrictions make it useless anywhere else, so don't skip them, and don't use the key of a language model here.
+
+Until Google has checked your brand, its permission window shows your site's address instead of the app's name. That is optional and changes nothing else.
+
+## 4. Turn on the Drive API
+
+Skip this if you did step 3.
 
 1. Open <https://console.cloud.google.com/apis/library/drive.googleapis.com>.
 2. Check the project name at the top and click **Enable**.
 
-## 4. Create the service account and its key
+## 5. Create the service account and its key
 
 1. Open <https://console.cloud.google.com/iam-admin/serviceaccounts> and click **Create service account**.
 2. Name it, for example `drive-reader`, then click **Create and continue**.
@@ -50,7 +73,7 @@ This file is a password. Don't commit it, email it or paste it into a chat. If i
 
 **If creating a key is blocked:** organizations created since 3 May 2024 forbid service account keys by default. An organization policy administrator has to [allow it for this project](https://cloud.google.com/iam/docs/keys-create-delete#allow-creation). A personal Google account without an organization isn't affected.
 
-## 5. Share the folder with the service account, as Editor
+## 6. Share the folder with the service account, as Editor
 
 1. In Google Drive, create a folder with only test files in it.
 2. Right-click it > **Share** > **Share**.
@@ -64,13 +87,14 @@ The app asks Google for the read-only permission (`drive.readonly`), so it can't
 
 **In a shared drive:** the service account needs the **Contributor** role or higher. If you add it as a member of the drive, changes are noticed through the drive's own change log.
 
-## 6. Set the environment variables
+## 7. Set the environment variables
 
 In `backend/.env` for local work, and in Render under **Environment** for the live server:
 
 | Variable | Value |
 |---|---|
 | `GOOGLE_CLIENT_ID` | the client ID from step 2 |
+| `GOOGLE_PICKER_API_KEY` | optional. The browser key from step 3 |
 | `ADMIN_EMAILS` | your Gmail or Google Workspace address (others are never made admin). Admins connect sources and see files whose permissions couldn't be read |
 | `ENCRYPTION_KEY` | 32 or more random characters. Needed if you paste the key file into the app |
 | `SESSION_SECRET` | another 32 or more random characters |
@@ -98,7 +122,7 @@ node -e "console.log(JSON.stringify(JSON.parse(require('fs').readFileSync(proces
 
 Keep `ENCRYPTION_KEY` the same from then on. If it changes, saved keys can't be opened and each source has to be connected again.
 
-## 7. Connect the folder
+## 8. Connect the folder
 
 1. Restart the backend, open the app and sign in with the address in `ADMIN_EMAILS`.
 2. Open **Sources**, give the folder a name and paste its link.
@@ -107,7 +131,7 @@ Keep `ENCRYPTION_KEY` the same from then on. If it changes, saved keys can't be 
 
 You can also sync from the terminal with `npm run sync` in `backend/`.
 
-## 8. Check it by hand (5 minutes)
+## 9. Check it by hand (5 minutes)
 
 The automated tests run against a stand-in for Google Drive. These steps check the real one. You need a second Google account; use a private window for it. Click **Sync now** once after each change.
 
@@ -121,6 +145,8 @@ The automated tests run against a stand-in for Google Drive. These steps check t
 | Change nothing | look at **Sources** | "Nothing changed" |
 
 If any of these is wrong, stop and find out why before you add real files.
+
+**The Drive button:** open the site without signing in, choose **Use my own file**, then **Add from Google Drive**. Pick a Google Doc, ask about it, and check that the answer cites it.
 
 ## What gets synced
 
@@ -145,9 +171,11 @@ From 1 February 2027 Google requires "external AI agents" that read Workspace da
 
 | Message | What to do |
 |---|---|
-| Google Drive can't find that folder | Share it with the service account's address, as Editor (step 5) |
-| The app can open this folder but can't see who it is shared with | Change Viewer to Editor, and let editors share (step 5) |
-| The Google Drive API isn't turned on | Step 3, in the same project as the service account |
+| Google Drive can't find that folder | Share it with the service account's address, as Editor (step 6) |
+| The app can open this folder but can't see who it is shared with | Change Viewer to Editor, and let editors share (step 6) |
+| The Google Drive API isn't turned on | Step 4, in the same project as the service account |
 | Google didn't accept the service account key | The key was deleted, or this computer's clock is wrong. Set the clock, or create a new key |
 | The saved Google key can't be read | `ENCRYPTION_KEY` changed. Put the old value back, or connect the folder again |
 | "origin is not allowed" when signing in | The address in the browser must match step 2 exactly, including the port |
+| "API developer key is invalid" in the file window | `https://docs.google.com/*` or your site is missing from the key's websites (step 3), or the change is a few minutes old |
+| "Access blocked" or "has not completed the Google verification process" with the Drive button | The app is still in testing: publish it (step 3) |

@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createGuard, initialSession, nextStep, sessionReducer } from "../../src/lib/session.js";
+import { createGuard, initialSession, nextStep, refusalFor, sessionReducer } from "../../src/lib/session.js";
 
 const intern = { id: "1", name: "Priya", isDemo: true, personaKey: "intern" };
 const hr = { id: "2", name: "Tomas", isDemo: true, personaKey: "hr" };
 const real = { id: "3", name: "Asha", isDemo: false, personaKey: null };
+const guest = { id: "5", name: "Guest", isDemo: false, isGuest: true, personaKey: null };
 const other = { id: "4", name: "Ben", isDemo: false, personaKey: null };
 
 const play = (...actions) => actions.reduce(sessionReducer, initialSession);
@@ -95,4 +96,31 @@ test("decides what an app page should do next", () => {
   assert.equal(step(inAs(real), { as: "intern" }), "refuse-link");
   assert.equal(step(play({ type: "restoring" }), { as: "hr" }), "wait");
   assert.equal(step(play({ type: "restoring" }, { type: "failed", error: "x", canRetry: true }), { hasToken: true }), "retry");
+});
+
+test("a link for guests starts a visit once, and never throws anybody's own files away", () => {
+  const step = (session, as) => nextStep(session, { hasToken: false, as });
+  assert.equal(step(initialSession, "guest"), "enter");
+  assert.equal(step(play(signIn(hr)), "guest"), "enter");
+  assert.equal(step(play(signIn(guest)), "guest"), "drop-link");
+  assert.equal(step(play(signIn(guest)), "intern"), "refuse-link");
+  assert.equal(step(play(signIn(real)), "guest"), "refuse-link");
+  assert.match(refusalFor(guest, "intern"), /Leave first/);
+  assert.match(refusalFor(real, "guest"), /already add your own files/);
+  assert.match(refusalFor(real, "intern"), /your own account/);
+});
+
+test("a guest's question goes to nobody else", () => {
+  assert.equal(play(signIn(guest), asked("Q"), signIn(intern)).carried, null);
+  assert.equal(play(signIn(intern), asked("Q"), signIn(guest)).carried, null);
+});
+
+test("a visit that ended says the files are gone, and leaving says so too", () => {
+  assert.match(play(signIn(guest), { type: "expired", isVisit: true }).notice, /files are deleted/);
+  // After a reload nobody is signed in yet when the server says that the visit is over.
+  assert.match(play({ type: "restoring" }, { type: "expired", isVisit: true }).notice, /files are deleted/);
+  assert.doesNotMatch(play(signIn(real), { type: "expired" }).notice, /deleted/);
+  const left = play(signIn(guest), { type: "signed-out", notice: "Your files are deleted." });
+  assert.deepEqual([left.status, left.notice, left.user], ["signed-out", "Your files are deleted.", null]);
+  assert.equal(play(signIn(real), { type: "signed-out" }).notice, null);
 });

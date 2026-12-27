@@ -1,4 +1,4 @@
-import { lazy, useState } from "react";
+import { lazy, useCallback, useState } from "react";
 import { uploadNotice } from "../../hooks/upload.js";
 import { useConversation } from "../../hooks/useConversation.js";
 import { useUnloadWarning } from "../../hooks/useUnloadWarning.js";
@@ -65,25 +65,36 @@ function Notice({ text, onDismiss }) {
  * change of person throws away every answer, source, title and open request.
  */
 export default function SignedInApp({ account, route, moveKey, landing }) {
-  const { session, enterAs, signOut, noteQuestion, notice } = account;
+  const { session, enterAs, signOut, endVisit, noteQuestion, notice } = account;
   const { user } = session;
-  const conversation = useConversation(noteQuestion);
   const documents = useResource(getDocuments);
   const suggestions = useResource(getSuggestions);
   const upload = useUpload(documents.reload);
+  const { dismiss: putUploadAway } = upload;
+  const onAsked = useCallback(
+    (question) => {
+      noteQuestion(question);
+      putUploadAway(); // they have read how it ended, on the page this question replaces
+    },
+    [noteQuestion, putUploadAway],
+  );
+  const conversation = useConversation(onAsked);
   const [draftEdits, setDraftEdits] = useState({}); // reply text typed but not saved
   useUnloadWarning(Object.keys(draftEdits).length > 0);
 
   if (route.name === "landing") return landing;
 
   const shared = { user, documents, moveKey };
-  const uploadEnd = route.name === "library" ? null : uploadNotice(upload.phase); // the library shows it itself
+  const showsUpload = route.name === "library" || (route.name === "ask" && conversation.turns.length === 0);
+  const uploadEnd = showsUpload ? null : uploadNotice(upload.phase, upload.drive); // those pages show it themselves
   const page = () => {
     if (route.name === "ask") {
-      return <Workspace {...shared} session={session} conversation={conversation} suggestions={suggestions} />;
+      return (
+        <Workspace {...shared} session={session} conversation={conversation} suggestions={suggestions} upload={upload} />
+      );
     }
     if (route.name === "library") return <Library {...shared} upload={upload} onSignOut={signOut} />;
-    if (route.name === "document") return <DocumentPage key={route.id} {...shared} id={route.id} passageId={route.passage} />;
+    if (route.name === "document") return <DocumentPage key={route.id} {...shared} id={route.id} passageId={route.passage} onDeleted={putUploadAway} />;
     return (
       <Columns aside={<AccessCard user={user} documents={documents} />} moveKey={moveKey}>
         <OtherPage
@@ -98,7 +109,14 @@ export default function SignedInApp({ account, route, moveKey, landing }) {
   };
 
   return (
-    <AppShell session={session} route={route} onSwitch={enterAs} onSignOut={signOut} onDismissError={() => notice(null)}>
+    <AppShell
+      session={session}
+      route={route}
+      onSwitch={enterAs}
+      onSignOut={signOut}
+      onEndVisit={endVisit}
+      onDismissError={() => notice(null)}
+    >
       {session.notice && <Notice text={session.notice} onDismiss={() => notice(null)} />}
       {!session.notice && uploadEnd && <Notice text={uploadEnd} onDismiss={upload.dismiss} />}
       {page()}

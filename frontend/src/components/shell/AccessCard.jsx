@@ -1,4 +1,4 @@
-import { formatDate, plural } from "../pages/shared/format.js";
+import { formatDate, formatDateTime, plural } from "../pages/shared/format.js";
 import { LibraryIcon } from "../ui/Icons";
 import { byNewest } from "../workspace/documentList.js";
 import { documentHref } from "./routes.js";
@@ -38,6 +38,11 @@ function countLine({ status, data }) {
   return status === "failed" ? "Your documents didn't load" : "Counting your documents…";
 }
 
+function titleOf(user) {
+  if (user.isGuest) return `Files deleted on ${formatDateTime(user.guestExpiresAt)}`;
+  return user.title || (user.isAdmin ? "Admin" : user.email);
+}
+
 /** The white card: who you are, what you can see, and whatever the page adds. */
 export default function AccessCard({ user, documents, isInLibrary = false, children }) {
   const { status, data, reload } = documents;
@@ -49,7 +54,7 @@ export default function AccessCard({ user, documents, isInLibrary = false, child
       </div>
       <div className="access__who">
         <p className="id-card__name">{user.name || user.email}</p>
-        <p className="access__title">{user.title || (user.isAdmin ? "Admin" : user.email)}</p>
+        <p className="access__title">{titleOf(user)}</p>
       </div>
       <div className={`access__docs${isInLibrary ? " is-list-only" : ""}`}>
         {data && <Recent documents={data.documents} />}

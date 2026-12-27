@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Which API the page may call. The build fills in VITE_API_URL, so this
-         can't live in public/_headers. Browsers enforce both policies together. -->
+    <!-- Which addresses the page may call: the API, Google sign-in and Google Drive.
+         The build fills in VITE_API_URL, so this can't live in public/_headers.
+         Browsers enforce both policies together. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="connect-src 'self' %VITE_API_URL% https://accounts.google.com/gsi/"
+      content="connect-src 'self' %VITE_API_URL% https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/files/"
     />
     <title>Notebook-LLM · Ask your company's documents</title>
     <meta
